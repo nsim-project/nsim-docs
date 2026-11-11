@@ -5,8 +5,6 @@ sidebar:
   order: 7
 ---
 
-import { Tabs, TabItem } from '@astrojs/starlight/components';
-
 USSD 是拨 `*100#` 这类代码查余额、开通业务的方式。网络回一屏文字，有时是一个要你选序号的菜单。这页讲怎么在 nSIM 里发 USSD 并回复菜单。
 
 开始之前：
@@ -16,18 +14,9 @@ USSD 是拨 `*100#` 这类代码查余额、开通业务的方式。网络回一
 
 ## 发送代码
 
-<Tabs syncKey="device-layout">
-<TabItem label="桌面">
-
 1. 在「设备」页点这台设备，打开「USSD 终端」页签。读卡器设备的页签叫「USSD」。
 
-</TabItem>
-<TabItem label="手机">
-
-1. 在「设备」页点这台设备，在功能页签里点「USSD」。
-
-</TabItem>
-</Tabs>
+   手机上：这个页签也叫「USSD」。
 
 2. 在输入框里输入代码，例如 `*100#`，点「发送」。
 

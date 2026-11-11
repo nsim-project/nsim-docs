@@ -5,8 +5,6 @@ sidebar:
   order: 1
 ---
 
-import { Tabs, TabItem } from '@astrojs/starlight/components';
-
 模组插上主机后，nSIM 不会自动管理它。这页讲怎么接管一台模组，让它出现在设备列表里，以及怎么停止接管。
 
 开始之前：
@@ -18,19 +16,7 @@ nSIM 只管理你点名接管的模组，这样不会误碰同一台主机上别
 
 ## 接管模组
 
-<Tabs syncKey="device-layout">
-<TabItem label="桌面">
-
 1. 在「设备」页，点「添加设备」。对话框打开后会自动扫描。
-
-</TabItem>
-<TabItem label="手机">
-
-1. 在「设备」页，点搜索框旁的「添加设备」。对话框打开后会自动扫描。
-
-</TabItem>
-</Tabs>
-
 2. 在「未接管的设备」里点要接管的那一行。每行写着网卡名、IMEI 和端口，便于你认出是哪块模组。
 3. 可选：在「名称」里填一个好认的名字，例如「办公室主机」。留空时与 ID 相同，以后可以改。
 4. 「控制面」保持 nSIM 预选的值。控制面是 nSIM 和模组通信的方式，各选项的区别见 [设备状态与指示器](/reference/device-status/#模组页)。
