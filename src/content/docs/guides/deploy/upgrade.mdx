@@ -1,0 +1,116 @@
+---
+title: 升级与回退
+description: 把 nSIM 换成新版本；新版本有问题时，回到升级前的版本和数据。
+sidebar:
+  order: 6
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+nSIM 没有在线自动更新。升级就是换上新的镜像或程序，再重启。这一页同时写了出问题时怎么回到升级前的状态。
+
+## 开始之前
+
+- 在「设置 › 关于」里记下「版本」一行，回退时要用。
+- 准备好新版本的镜像地址或程序文件：`<发布地址待定>`。
+- 升级要重启 nSIM。进行中的通话会断开，VoWiFi 会在重启后自动重新注册。
+
+## 升级
+
+升级前先停机，把配置和数据整个打包。这是回退的唯一可靠途径。新版本第一次启动时会升级数据库结构，旧版本就无法再使用它。
+
+<Tabs syncKey="deploy">
+<TabItem label="Docker">
+
+1. 把 `/opt/nsim/docker-compose.yml` 里 `image:` 一行改成新版本，然后拉取镜像：
+
+   ```bash
+   cd /opt/nsim
+   docker compose pull
+   ```
+
+2. 停止 nSIM，打包配置和数据：
+
+   ```bash
+   docker compose stop
+   tar czf /root/nsim-before-upgrade.tar.gz config data
+   ```
+
+3. 用新镜像启动：
+
+   ```bash
+   docker compose up -d
+   ```
+
+</TabItem>
+<TabItem label="二进制文件">
+
+1. 停止 nSIM，打包配置和数据，并留一份旧程序：
+
+   ```bash
+   systemctl stop nsim
+   tar czf /root/nsim-before-upgrade.tar.gz -C /opt/nsim config data
+   cp /opt/nsim/nsim /opt/nsim/nsim.old
+   ```
+
+2. 换上新程序并启动：
+
+   ```bash
+   install -m 0755 nsim_<新版本>_linux_amd64 /opt/nsim/nsim
+   systemctl start nsim
+   ```
+
+</TabItem>
+</Tabs>
+
+## 完成后
+
+1. 在主机上执行 `curl -fsS http://127.0.0.1:7575/ready`，返回 `"status":"ok"`。数据库升级和启动流程走完之前，这里会返回 503。
+2. 「设置 › 关于」里的「版本」是新版本。
+
+界面可能比 `/ready` 先打开。`/ready` 返回 `ok` 之前，代理等功能可能还没准备好。
+
+## 回退到升级前
+
+只能连同数据一起回退。不要直接用旧版本程序打开新版本升级过的数据库，结果不可预期。回退会丢掉升级之后收到的短信和做过的修改。
+
+<Tabs syncKey="deploy">
+<TabItem label="Docker">
+
+1. 停止 nSIM，换回升级前的配置和数据：
+
+   ```bash
+   cd /opt/nsim
+   docker compose down
+   rm -rf config data
+   tar xzf /root/nsim-before-upgrade.tar.gz
+   ```
+
+2. 把 `docker-compose.yml` 里 `image:` 一行改回旧版本，然后启动：
+
+   ```bash
+   docker compose up -d
+   ```
+
+</TabItem>
+<TabItem label="二进制文件">
+
+1. 停止 nSIM，换回升级前的配置、数据和程序：
+
+   ```bash
+   systemctl stop nsim
+   rm -rf /opt/nsim/config /opt/nsim/data
+   tar xzf /root/nsim-before-upgrade.tar.gz -C /opt/nsim
+   mv -f /opt/nsim/nsim.old /opt/nsim/nsim
+   ```
+
+2. 启动：
+
+   ```bash
+   systemctl start nsim
+   ```
+
+</TabItem>
+</Tabs>
+
+完成后，「设置 › 关于」里的「版本」与升级前记下的一致。

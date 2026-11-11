@@ -7,11 +7,16 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "lint": "autocorrect --lint src/content/docs",
+    "check": "astro build && python3 -I scripts/check-links.py && autocorrect --lint src/content/docs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.10",
     "astro": "^7.3.6",
     "sharp": "^0.35.3"
+  },
+  "devDependencies": {
+    "autocorrect-node": "^2.14.0"
   }
 }

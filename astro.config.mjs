@@ -16,22 +16,22 @@ export default defineConfig({
 			customCss: ['./src/styles/custom.css'],
 			lastUpdated: true,
 			sidebar: [
+				// 按 Diátaxis 分组（见 AGENTS.md 第一节）；组内顺序由各页 frontmatter 的 sidebar.order 决定。
+				{ label: '入门', items: [{ autogenerate: { directory: 'start' } }] },
 				{
-					label: '部署',
-					items: ['deployment', 'deployment-first-run', 'deployment-operations'],
+					label: '操作指南',
+					items: [
+						{ label: '安装与维护', items: [{ autogenerate: { directory: 'guides/deploy' } }] },
+						{ label: '设备与卡', items: [{ autogenerate: { directory: 'guides/devices' } }] },
+						{ label: '短信', items: [{ autogenerate: { directory: 'guides/sms' } }] },
+						{ label: '通话', items: [{ autogenerate: { directory: 'guides/calls' } }] },
+						{ label: '代理', items: [{ autogenerate: { directory: 'guides/proxy' } }] },
+						{ label: '系统', items: [{ autogenerate: { directory: 'guides/system' } }] },
+					],
 				},
-				{
-					label: '使用',
-					items: ['devices-and-sim', 'devices-and-sim-esim', 'sms', 'voice', 'voice-settings', 'voice-experimental', 'proxy'],
-				},
-				{
-					label: '系统',
-					items: ['settings', 'automation', 'diagnostics'],
-				},
-				{
-					label: '排查',
-					items: ['troubleshooting'],
-				},
+				{ label: '概念', items: [{ autogenerate: { directory: 'concepts' } }] },
+				{ label: '参考', items: [{ autogenerate: { directory: 'reference' } }] },
+				{ label: '排查', items: [{ autogenerate: { directory: 'troubleshooting' } }] },
 			],
 		}),
 	],

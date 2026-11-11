@@ -1,0 +1,69 @@
+---
+title: 卸载
+description: 停止并删除 nSIM，并把它写进模组和 SIM 卡里的设置恢复原状。
+sidebar:
+  order: 8
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+不再使用 nSIM 时，按这一页删除服务和数据。nSIM 往模组和 SIM 卡里写过几项设置，卸载程序不会还原它们；打算把模组或卡拿去别处用的，也要按这一页处理。
+
+## 开始之前
+
+- 可选：先[导出一份备份](/guides/deploy/backup-restore/)，以防之后还要用。
+- 打算把某张卡拿去手机上用的，先在 nSIM 里改它的卡策略。改成「蜂窝待机」或「蜂窝联网」，等一分钟再继续。
+
+  卡策略是「飞行模式」或「VoWiFi」时，nSIM 有时会改写卡里的禁止网络表。表里写上本地运营商，卡在本地就搜不到网。改成允许驻网的模式后，nSIM 会把表还原。详见[卡策略](/reference/card-policy/)。
+
+:::caution
+改成「蜂窝待机」或「蜂窝联网」会打开射频，卡会立即尝试驻网。卡在国外时会产生漫游。改之前确认这张卡在当地可以驻网。
+:::
+
+## 停止并删除服务
+
+<Tabs syncKey="deploy">
+<TabItem label="Docker">
+
+```bash
+cd /opt/nsim
+docker compose down
+docker image rm <发布地址待定>
+```
+
+</TabItem>
+<TabItem label="二进制文件">
+
+```bash
+systemctl disable --now nsim
+rm /etc/systemd/system/nsim.service
+systemctl daemon-reload
+```
+
+</TabItem>
+</Tabs>
+
+## 删除数据
+
+确认不再需要配置、数据库和日志后，删除整个部署目录：
+
+```bash
+rm -rf /opt/nsim
+```
+
+## 让模组开机不再进入飞行模式
+
+nSIM 会在模组里写入「开机即飞行」。模组每次开机时射频都关着，等 nSIM 按卡策略再打开。卸载后，模组开机会一直处于飞行模式。
+
+要在别的设备或软件里正常使用这台模组：
+
+1. 用任意串口工具打开模组的 AT 串口，发送：
+
+   ```
+   AT+QCFG="airplane",0
+   ```
+
+   模组回复 `OK`。
+2. 重启模组，或把它断电再接上。
+
+完成后，模组开机即可驻网。nSIM 写入的 USB 声卡、SIM 热插拔检测等其他设置，一般不影响别的用途。
