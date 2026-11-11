@@ -31,7 +31,7 @@ import { Badge } from '@astrojs/starlight/components';
 
 1. 在「读卡器」一组里点这台设备，打开「状态」页签。
 2. 打开「VoWiFi」。读卡器设备的卡策略只有这一个开关。
-3. 确认「VoWiFi 出口」有可用的出口。默认只用卡归属国的节点，没有节点就不建立 VoWiFi。设置方法见 [为 VoWiFi 配置出口节点](/guides/proxy/vowifi-egress-nodes/)。
+3. 确认「VoWiFi 出口」有可用的出口。卡的归属国就是「所在地区」时，它写着「自动 · 本国直连」，不需要节点。其他卡默认只用归属国的节点，没有节点就不建立 VoWiFi，设置方法见 [为 VoWiFi 配置出口节点](/guides/proxy/vowifi-egress-nodes/)。
 
 完成后，横幅显示「WiFi-Calling · 已连接」，下面写着「读卡器鉴权，经 ePDG 隧道」。
 

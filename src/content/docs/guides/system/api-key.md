@@ -61,25 +61,23 @@ curl -fsS -X POST http://192.0.2.10:7575/api/devices/<设备ID>/actions/rotate-i
 ## 让 Prometheus 抓取指标
 
 1. 按上面的步骤建一把 Key，只勾选「系统」的「读」。
-2. 在 Prometheus 的配置里加一个抓取任务，用 `X-API-Key` 请求头带上这把 Key：
+2. 打开「设置 › API 与监控」，在「监控指标」里复制「prometheus.yml」一行给出的抓取任务，加进 Prometheus 的配置。把 `credentials` 后面的占位值换成刚建的 Key：
 
    ```yaml
    scrape_configs:
      - job_name: nsim
        scheme: http
        metrics_path: /api/system/metrics
-       http_headers:
-         X-API-Key:
-           values: ['vpk_xxxxxxxx.xxxxxxxx']
+       authorization:
+         type: Bearer
+         credentials: vpk_xxxxxxxx.xxxxxxxx
        static_configs:
          - targets: ['192.0.2.10:7575']
    ```
 
 3. 重载 Prometheus。
 
-:::caution
-「监控指标」里「prometheus.yml」一行复制出的配置把 Key 放在 `authorization` 里。nSIM 目前只从 `X-API-Key` 头读取 API Key，照那份配置抓取会返回 401。按上面的写法改。`http_headers` 需要较新版本的 Prometheus。
-:::
+nSIM 从 `Authorization: Bearer` 和 `X-API-Key` 两个请求头都能读出 API Key。习惯用 `http_headers` 写 `X-API-Key` 的，照样可用。
 
 完成后，在 Prometheus 的 Targets 页里，`nsim` 这个任务显示为 UP。想先看看有哪些指标，在「监控指标」的「当前指标」一行点「查看」。
 

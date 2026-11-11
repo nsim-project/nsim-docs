@@ -34,18 +34,19 @@ curl -fsS http://127.0.0.1:7575/ready
 | `database` | `failing` | 数据库打不开。看日志里的报错，常见原因是磁盘满了。 |
 | `data_dir` | `failing` | 数据目录不可写。检查磁盘空间，以及 `data` 目录的权限和挂载。 |
 
-## 改了端口后容器一直显示 unhealthy
+## 容器一直显示 unhealthy
 
-镜像自带的健康检查固定访问 7575 端口，改了 `server.port` 后就一直失败。nSIM 本身不受影响，Docker 也不会因此重启容器。
+镜像自带的健康检查会读容器里的 `/app/config/config.yaml`，按其中的 `server.port` 访问 `/ready`。改了端口不影响它。Docker 不会因为 unhealthy 重启容器。
 
-要让状态正确，在 `docker-compose.yml` 的 `nsim` 下加一段，把 `8080` 换成你的端口：
+可能的原因：
 
-```yaml
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/ready"]
-```
+- `/ready` 没有返回 `ok`，见上一节。
+- 配置文件没有挂载到容器里的 `/app/config/`，健康检查读不到它。
 
-然后执行 `docker compose up -d`。
+怎么处理：
+
+1. 在主机上执行 `docker inspect --format '{{json .State.Health}}' nsim`。`Log` 里写着最近几次检查失败的原因。
+2. 原因是读取配置失败时，按[用 Docker 安装](/guides/deploy/install-docker/)核对 `./config:/app/config` 这一行挂载。
 
 ## 提示「用户名或密码错误」
 

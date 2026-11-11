@@ -22,6 +22,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 1. 在 Telegram 里找 `@BotFather`，发 `/newbot` 建一个机器人，记下它给的 token。
 2. 给你的机器人发一条消息。
 3. 在浏览器打开 `https://api.telegram.org/bot<token>/getUpdates`，在返回内容的 `chat` 下找到 `id`。这就是 Chat ID。
+4. 可选：要把机器人放进群里用时，在同一份返回内容的 `from` 下找到 `id`。这是你自己的用户 ID，填进「只认此用户的命令」。
 
 </TabItem>
 <TabItem label="Bark">
@@ -45,7 +46,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 1. 打开「设置 › 通知」，在「通知渠道」里点你选的渠道。
 2. 填写表单：
-   - Telegram Bot：在「Bot Token」「Chat ID」里填准备好的值。主机直连不了 Telegram 时，展开「网络」，填「TG API 反代」或「HTTP 代理」。
+   - Telegram Bot：在「Bot Token」「Chat ID」里填准备好的值。「Chat ID」填的是群时，在「只认此用户的命令」里填你自己的用户 ID。主机直连不了 Telegram 时，展开「网络」，填「TG API 反代」或「HTTP 代理」。
    - Bark：点「添加地址」，粘贴推送地址。
    - 浏览器推送：可以什么都不填。
 3. 点「保存」。
@@ -59,7 +60,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 - 浏览器推送：点「发测试推送」。这台设备会弹出一条通知。
 
 :::caution
-Telegram、飞书、QQ 机器人能接收命令，会真的发短信、拨号、切换 eSIM。所以 Chat ID 只填你自己的私聊，不要填多人群。命令清单见[通知渠道参数](/reference/notification-channels/#机器人命令)。
+Telegram、飞书、QQ 机器人能接收命令，会真的发短信、拨号、切换 eSIM。Telegram 的「Chat ID」是群、「只认此用户的命令」又留空时，群里任何人都能下命令。最稳妥的是「Chat ID」只填你自己的私聊；要用群，就一定填上「只认此用户的命令」。命令清单见[通知渠道参数](/reference/notification-channels/#机器人命令)。
 :::
 
 ## 完成后

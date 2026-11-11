@@ -95,7 +95,7 @@ usb_recovery:
 
 | 键 | 作用 |
 | --- | --- |
-| `server.port` | 管理界面的端口。和别的服务不冲突就保持 7575。 |
+| `server.port` | 管理界面的端口。和别的服务不冲突就保持 7575。改了它，镜像的健康检查会跟着用新端口；下文命令和网址里的 `7575` 换成你的端口。 |
 | `web.username`、`web.password` | 管理界面的账号和口令。口令可以写明文。 |
 | `usb_recovery.sysfs_write_root` | 让 nSIM 通过 compose 里另挂的 `/hostsys` 重置 USB 端口。 |
 

@@ -29,7 +29,7 @@ sidebar:
 | --- | --- | --- |
 | 「Bot Token」 | 是 | `@BotFather` 建机器人时给的 token，形如 `123456:ABC…` |
 | 「Chat ID」 | 是 | 接收通知的会话 ID，纯数字；群是负数。给机器人发一条消息后，打开 `https://api.telegram.org/bot<token>/getUpdates`，在 `chat` 下的 `id` 里找到 |
-| 「Admin ID」 | 否 | 当前版本的命令鉴权只看「Chat ID」，这一格可以不填 |
+| 「只认此用户的命令」 | 否 | 你的 Telegram 用户 ID，纯数字。填了之后，只执行这个用户在「Chat ID」那个会话里发的命令；匿名管理员和转发来的消息一律不执行。留空时，「Chat ID」那个会话里谁发的命令都执行 |
 | 「TG API 反代」 | 否 | 在「网络」里。替代 `api.telegram.org` 的地址，主机直连不了 Telegram 时用 |
 | 「HTTP 代理」 | 否 | 在「网络」里。经这个代理访问 Telegram |
 
@@ -138,7 +138,7 @@ OpenID 的取法：先保存 App ID 与 App Secret。再用 QQ 给机器人发�
 
 Telegram、飞书、QQ 机器人能接收以下命令。机器人只认配置里的会话：
 
-- Telegram：「Chat ID」里的会话。
+- Telegram：「Chat ID」里的会话。填了「只认此用户的命令」时，还必须是那个用户发的。
 - 飞书：「Chat IDs」里的群。
 - QQ：「接收人」里的 OpenID。
 
