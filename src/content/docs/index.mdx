@@ -1,0 +1,36 @@
+---
+title: nSIM 文档
+description: nSIM 的部署与使用手册：管理 4G / 5G 模组、SIM 与 eSIM、短信、通话与代理。
+template: splash
+hero:
+  tagline: 在自己的主机上管理 4G / 5G 模组：SIM 与 eSIM、短信、VoWiFi / VoLTE 通话、按卡出网的代理。
+  image:
+    file: ../../assets/logo.svg
+  actions:
+    - text: 开始部署
+      link: /deployment/
+      icon: right-arrow
+    - text: 在线体验
+      link: https://preview.nsim.cc
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## 从哪里读起
+
+<CardGrid>
+	<LinkCard title="部署与上手" description="需要什么硬件、用 Docker 或二进制安装、配置文件、第一次登录。" href="/deployment/" />
+	<LinkCard title="设备与 SIM 卡" description="接管模组、看懂设备页、卡策略、eSIM、流量与额度。" href="/devices-and-sim/" />
+	<LinkCard title="短信" description="收发、转发、拦截、模板、彩信。" href="/sms/" />
+	<LinkCard title="语音" description="VoWiFi、VoLTE 与模组通话的区别，拨号、接听、通话记录。" href="/voice/" />
+	<LinkCard title="代理与网络" description="经每张卡出网的 SOCKS5 / HTTP 代理，节点、订阅与 VoWiFi 出口。" href="/proxy/" />
+	<LinkCard title="设置" description="账号与安全、通知、AI 服务、API Key、备份与恢复。" href="/settings/" />
+	<LinkCard title="自动化" description="按时间或事件自动执行的脚本。" href="/automation/" />
+	<LinkCard title="常见问题与排查" description="按现象查：模组不出现、短信发不出、VoWiFi 建不起来、代理连不上。" href="/troubleshooting/" />
+</CardGrid>
+
+:::note
+[在线体验](https://preview.nsim.cc) 是同一套界面配演示数据，后端在浏览器里模拟，不连接真实的卡和网络，可以放心点。
+:::
