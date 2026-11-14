@@ -21,7 +21,7 @@ sidebar:
 | 「代理」 | `proxy:read` / `proxy:write` | 代理实例、流量、节点 | 起停代理实例、改流量额度、改节点与订阅、改 VoWiFi 出口 |
 | 「短信」 | `sms:read` / `sms:write` / `sms:send` | 短信与会话 | `write`：标已读、置顶、拦截规则、黄页标记，不花钱；`send`：发短信，会计费 |
 | 「语音」 | `voice:read` / `voice:write` / `voice:call` | 通话记录、录音、转写 | `write`：录音与转写开关、删录音，不花钱；`call`：拨号、接听、挂断，会计费 |
-| 「自动化」 | `automation:read` / `automation:write` | 脚本与运行历史 | 改脚本、手动运行脚本 |
+| 「自动化」 | `automation:read` / `automation:write` | 自动化与运行记录 | 改自动化、立即运行 |
 | 「系统」 | `system:read` / `system:write` | 系统信息、监控指标、审计日志 | AI 服务设置、浏览器推送订阅、所在地区 |
 
 - 有同组的「写」「发短信（计费）」或「打电话（计费）」，就自动有同组的「读」。
