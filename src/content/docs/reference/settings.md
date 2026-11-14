@@ -68,7 +68,7 @@ nSIM 只有一个管理员账号。用户名和口令写在配置文件 `web` �
 
 ## 通知
 
-通知渠道（含每个渠道接收的消息）和短信转发规则不在设置里，在侧栏的「通知与转发」（手机在「更多」里）。见[接收通知](/guides/system/notifications/)与[把短信转发到其他渠道](/guides/sms/forward-sms/)；各渠道的字段见[通知渠道参数](/reference/notification-channels/)。设置里搜渠道名、「接收的消息」或「短信转发」，会直接跳过去。
+通知渠道（含每个渠道的推送内容）和短信转发规则不在设置里，在侧栏的「通知」（手机在「更多」里）。见[接收通知](/guides/system/notifications/)与[把短信转发到其他渠道](/guides/sms/forward-sms/)；各渠道的字段见[通知渠道参数](/reference/notification-channels/)。设置里搜渠道名、「推送内容」或「短信转发」，会直接跳过去。
 
 ## AI 服务
 
