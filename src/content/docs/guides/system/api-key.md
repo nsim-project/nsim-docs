@@ -14,9 +14,9 @@ sidebar:
 
 ## 建一把 API Key
 
-![新建 API Key 的表单：名称、有效天数与按功能分组的权限](./images/api-key/new-api-key-form.png)
+![添加 API Key 的表单：名称、有效天数与按功能分组的权限](./images/api-key/new-api-key-form.png)
 
-1. 打开「设置 › API 与监控」，点「新建 API Key」。
+1. 打开「设置 › API 与监控」，点「添加 API Key」。
 2. 在「名称」里填一个认得出用途的名字，例如 `backup-script`。审计日志用这个名字标明是哪把 Key 做的事。
 3. 可选：在「有效天数」里填天数。留空表示不过期。
 4. 在「权限」里展开要改的分组，勾选需要的权限。默认已勾选全部的「读」。用不到的「读」可以取消。

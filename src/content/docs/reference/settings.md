@@ -68,7 +68,7 @@ nSIM 只有一个管理员账号。用户名和口令写在配置文件 `web` �
 
 ## 通知
 
-通知渠道、「推送什么」和短信转发规则不在设置里，在侧栏的「通知与转发」（手机在「更多」里）。见[接收通知](/guides/system/notifications/)与[把短信转发到其他渠道](/guides/sms/forward-sms/)；各渠道的字段见[通知渠道参数](/reference/notification-channels/)。设置里搜渠道名、「推送什么」或「短信转发」，会直接跳过去。
+通知渠道、「消息类型」和短信转发规则不在设置里，在侧栏的「通知与转发」（手机在「更多」里）。见[接收通知](/guides/system/notifications/)与[把短信转发到其他渠道](/guides/sms/forward-sms/)；各渠道的字段见[通知渠道参数](/reference/notification-channels/)。设置里搜渠道名、「消息类型」或「短信转发」，会直接跳过去。
 
 ## AI 服务
 
@@ -100,7 +100,7 @@ nSIM 只有一个管理员账号。用户名和口令写在配置文件 `web` �
 
 | 设置项 | 说明 |
 | --- | --- |
-| 「API Key」 | 列出可用的 Key，每把写着编号、能做什么、最近使用时间和过期时间。编号以 `vpk_` 开头。能做什么写成「只读」或「可写 …」，带计费权限时加「含计费」。吊销过的收在「已吊销」里。新建时「有效天数」为 1–3650，留空不过期。用法见[用 API Key 调用接口](/guides/system/api-key/)，权限见[API 权限范围](/reference/api-scopes/) |
+| 「API Key」 | 列出可用的 Key，每把写着编号、能做什么、最近使用时间和过期时间。编号以 `vpk_` 开头。能做什么写成「只读」或「可写 …」，带计费权限时加「含计费」。吊销过的收在「已吊销」里。添加时「有效天数」为 1–3650，留空不过期。用法见[用 API Key 调用接口](/guides/system/api-key/)，权限见[API 权限范围](/reference/api-scopes/) |
 | 「API 文档」 | 点「打开」在新标签页打开交互式接口文档 `/api/docs`。机器可读的规格在 `/api/openapi.yaml` 与 `/api/openapi.json` |
 | 「监控指标」 | 「抓取地址」是 `/api/system/metrics` 的完整网址，Prometheus 文本格式，需要带 `system:read` 的 API Key。「当前指标」点「查看」显示指标原文 |
 
