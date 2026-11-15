@@ -16,7 +16,7 @@ sidebar:
 
 ## 开始之前
 
-- 已按[用 Docker 安装](/guides/deploy/install-docker/)装好 nSIM，并完成[第一次登录与初始设置](/guides/deploy/first-login/)。
+- 已按[用 Docker 安装](/guides/deploy/install-docker/)装好 nSIM，并完成[首次使用引导](/guides/deploy/first-login/)。
 - 一块支持的模组，见[支持的模组与主机](/reference/supported-modems/)。
 - 一张本地运营商的 SIM 卡。它在手机上能正常收发短信，并且已关闭 PIN 码。
 - 一部能收发短信的手机。
