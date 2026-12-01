@@ -140,3 +140,4 @@ docker compose logs -f
 
 - [第一次登录与初始设置](/guides/deploy/first-login/)
 - [从插上模组到收发第一条短信](/start/first-sms/)
+- [放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/)，以便在浏览器里打电话、收推送、扫码添加 eSIM

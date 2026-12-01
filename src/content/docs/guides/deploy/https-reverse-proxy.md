@@ -1,11 +1,11 @@
 ---
 title: 放到 HTTPS 反向代理后面
-description: 用 nginx 给 nSIM 配一个 HTTPS 地址，让浏览器开放麦克风和推送通知。
+description: 用 nginx 给 nSIM 配一个 HTTPS 地址，让浏览器开放麦克风、摄像头和推送通知。
 sidebar:
   order: 5
 ---
 
-浏览器只在 HTTPS 地址或 `localhost` 下开放麦克风和推送通知。用 `http://192.0.2.10:7575` 这类局域网地址打开 nSIM 时，管理功能都能用，但网页通话和浏览器推送用不了。按这一页给 nSIM 配一个 HTTPS 入口。
+浏览器只在 HTTPS 地址或 `localhost` 下开放麦克风、摄像头和推送通知。用 `http://192.0.2.10:7575` 这类局域网地址打开 nSIM 时，管理功能都能用，但网页通话、浏览器推送和 eSIM 扫码用不了，页面顶部会提示「当前连接未使用 HTTPS」。按这一页给 nSIM 配一个 HTTPS 入口。
 
 :::caution
 管理界面能读取全部短信，也能用你的卡发短信、打电话。不要把 7575 端口直接暴露到公网。要在外面访问时，优先用 Tailscale、WireGuard 这类 VPN 连回家里的网络。必须经公网访问时，放在 HTTPS 反向代理后面，并[开启两步验证](/guides/system/two-factor/)。
