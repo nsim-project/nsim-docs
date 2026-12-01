@@ -50,7 +50,7 @@ nSIM 只在 Linux 上运行。模组插在 Mac 上时，可以借 [OrbStack](htt
 
 ## 完成后
 
-在 Mac 的浏览器里打开 `http://127.0.0.1:7575`，能看到登录页。OrbStack 会把端口映射到 Mac 本机，不需要额外设置。
+在 Mac 的浏览器里打开 `http://127.0.0.1:7575`，能看到首次使用引导。OrbStack 会把端口映射到 Mac 本机，不需要额外设置。
 
 用 `127.0.0.1` 打开时，浏览器把它当作安全环境，网页通话可以直接使用麦克风。
 
@@ -60,5 +60,5 @@ nSIM 只在 Linux 上运行。模组插在 Mac 上时，可以借 [OrbStack](htt
 
 ## 接下来
 
-- [第一次登录与初始设置](/guides/deploy/first-login/)
+- [完成首次使用引导](/guides/deploy/first-login/)
 - [从插上模组到收发第一条短信](/start/first-sms/)

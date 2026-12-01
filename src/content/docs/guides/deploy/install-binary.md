@@ -30,13 +30,23 @@ install -m 0755 nsim_<版本>_linux_amd64 /opt/nsim/nsim
 ```yaml
 server:
   port: 7575
+```
 
+这里没写管理界面的口令。第一次打开网页时，nSIM 会让你在引导里创建管理员，并把口令写回这个文件。
+
+:::caution
+装好到建好管理员之间，谁能访问这台主机的端口，谁就能抢先创建管理员。不想留这段空当，就在第一次启动前写好口令：
+
+```yaml
 web:
   username: admin
   password: 换成你自己的长口令
 ```
 
-`web.password` 是管理界面的登录口令，可以写明文。启动前就把它改掉。口令仍是 `admin` 或 `change-me` 时，谁能访问这台主机，谁就能抢先登录并改掉口令。
+口令可以写明文，在界面里改过后会变成加密后的哈希。写了口令，网页里就没有创建管理员这一步。
+:::
+
+文件之后会存放口令，把权限收紧：
 
 ```bash
 chmod 600 /opt/nsim/config/config.yaml
@@ -121,14 +131,14 @@ systemctl enable --now nsim
 
    返回 `"status":"ok"` 就是已就绪。启动后的一两分钟里返回 503 是正常的，稍等再试。
 2. 执行 `systemctl status nsim`，状态应为 `active (running)`。
-3. 在另一台电脑的浏览器里打开 `http://<主机地址>:7575`，能看到登录页。
+3. 在另一台电脑的浏览器里打开 `http://<主机地址>:7575`，能看到首次使用引导。预先写了口令的，看到的是登录页。
 
-程序输出用 `journalctl -u nsim -f` 查看；同样的内容也按天写进 `/opt/nsim/logs/app.log`。日志里出现「安全警告」，说明口令还是出厂值，改好配置文件后执行 `systemctl restart nsim`。
+程序输出用 `journalctl -u nsim -f` 查看；同样的内容也按天写进 `/opt/nsim/logs/app.log`。没写口令时，日志会提示尽快打开网页完成首次设置。
 
 要用 USB 读卡器管理卡的，读卡器的准备见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
 
 ## 接下来
 
-- [第一次登录与初始设置](/guides/deploy/first-login/)
+- [完成首次使用引导](/guides/deploy/first-login/)
 - [从插上模组到收发第一条短信](/start/first-sms/)
 - [放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/)，以便在浏览器里打电话、收推送、扫码添加 eSIM
