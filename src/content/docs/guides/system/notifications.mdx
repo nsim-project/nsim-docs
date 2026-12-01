@@ -42,7 +42,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ## 在 nSIM 里配置渠道
 
-1. 打开「通知」（电脑在侧栏；手机在「更多」里），点「添加渠道」，再点你选的渠道类型。
+1. 打开「通知」（手机上在「更多」里），点「添加渠道」，再点你选的渠道类型。
 2. 只填这种渠道自己的字段：
    - Telegram Bot：在「Bot Token」「Chat ID」里填准备好的值。「Chat ID」填的是群时，在「仅接受此用户的命令」里填你自己的用户 ID。主机直连不了 Telegram 时，展开「网络」，填「TG API 反代」或「HTTP 代理」。
    - Bark：点「添加地址」，粘贴推送地址。
@@ -116,7 +116,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 | 验证码短信通知上的「复制验证码」按钮 | 无 | 有 | 无 |
 | 手机原生的全屏来电和持续铃声 | 无 | 无 | 无 |
 
-iPhone 键盘上方的验证码一键填写，不读取浏览器推送里的验证码。iOS 26 及以上只读取已安装应用的通知。要在 iPhone 上一键填写短信验证码，用 Bark 接收验证码短信。
+iPhone 键盘上方的验证码自动填写，不读取浏览器推送里的验证码。iOS 26 及以上只读取已安装应用的通知。要在 iPhone 上自动填写短信验证码，用 Bark 接收验证码短信。
 
 在 iPhone 上，主屏幕应用锁屏或切到后台后，网页通话的声音和麦克风会被系统挂起。要锁屏也能接电话，见[在手机上接电话](/guides/calls/answer-on-phone/)。
 

@@ -9,18 +9,32 @@ sidebar:
 
 ## 开始之前
 
-- 一台使用 systemd 的 Linux 主机，CPU 架构是 amd64、arm64 或 armv7。完整要求见[支持的模组与主机](/reference/supported-modems/)。
-- 至少一台模组已经用 USB 接到这台主机，`ls /dev/ttyUSB*` 能列出设备。
-- 从 `<发布地址待定>` 下载与主机架构对应的程序，文件名形如 `nsim_<版本>_linux_amd64`。
+- 一台使用 systemd 的 Linux 主机，可用内存建议 512 MiB 及以上，CPU 架构见[支持的模组与主机](/reference/supported-modems/)。
+- `/opt/nsim/data` 位于本地 POSIX 文件系统（如 ext4、xfs、btrfs），支持 `0600` 文件权限位；不支持 NFS、SMB 或 exFAT。
+- 主机已停用 `ModemManager`，避免它抢占模组串口与控制口：
+
+  ```bash
+  systemctl disable --now ModemManager
+  ```
+
+- 至少一台模组或 USB 读卡器已经接到主机。模组可执行 `ls /dev/ttyUSB* /dev/ttyACM* /dev/cdc-wdm* 2>/dev/null` 确认设备节点存在。
+- 从 `<发布地址待定>` 下载与主机架构对应的程序和校验文件 `SHA256SUMS`，文件名形如 `nsim_<版本>_linux_amd64`。
 
 下面的命令都以 root 身份执行。
 
-## 放置程序和目录
+## 校验并放置程序和目录
 
 ```bash
+sha256sum -c --ignore-missing SHA256SUMS
 install -d -m 0755 /opt/nsim
 install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
 install -m 0755 nsim_<版本>_linux_amd64 /opt/nsim/nsim
+```
+
+可选：启动服务前，可以先跑一次只读零隐私硬件探测，确认驱动与控制面形态：
+
+```bash
+/opt/nsim/nsim probe
 ```
 
 ## 写配置文件
@@ -56,7 +70,7 @@ chmod 600 /opt/nsim/config/config.yaml
 
 ## 安装 qmi-proxy
 
-nSIM 借 libqmi 里的 `qmi-proxy`，让多个功能共用模组的控制口。管理 eSIM 时尤其需要它。缺了它不会报错，只会悄悄退回直连，eSIM 操作可能因此失败。
+nSIM 借 libqmi 里的 `qmi-proxy`，让多个功能共用模组的 QMI 控制口。管理 eSIM 时尤其需要它。缺了它时，nSIM 会退回直连并在日志里告警，eSIM 通道可能不可用。
 
 1. 在 Debian 或 Ubuntu 上安装：
 
@@ -107,12 +121,12 @@ WantedBy=multi-user.target
 
 | 设置 | 为什么 |
 | --- | --- |
-| `WorkingDirectory` | 数据库固定在工作目录下的 `data/nsim.db`，日志在 `logs/`。换了工作目录，就等于换了一个空数据库。 |
-| `User=root` | 把代理绑到模组网卡、配置模组网卡、重置 USB 端口都需要 root。 |
+| `WorkingDirectory` | 数据库固定在工作目录下的 `data/nsim.db`，主密钥在 `data/secrets/master.key`，日志在 `logs/`。换了工作目录，就等于换了一个空数据库。 |
+| `User=root` | 把代理绑到模组网卡、配置模组网卡、重置 USB 端口与直连 USB 读卡器都需要 root。 |
 | `TimeoutStopSec=20`、`KillMode=mixed` | nSIM 退出时要先让每台模组释放连接，最长约 12 秒。被提前强行结束，模组上会留下释放不掉的连接，积多了只能重启模组。 |
 | `LimitNOFILE=65536` | 多张卡同时跑代理时，默认的 1024 个文件句柄不够用。 |
 
-`TZ` 改成你所在的时区。不要加 `HTTP_PROXY` 或 `HTTPS_PROXY` 环境变量：它们会把 nSIM 的全部出站请求塞进同一个代理。
+`TZ` 改成你所在的时区。不要加 `HTTP_PROXY` 或 `HTTPS_PROXY` 环境变量：它们会把 nSIM 的出站请求统一劫持到同一个代理。
 
 ## 启动
 
@@ -135,7 +149,7 @@ systemctl enable --now nsim
 
 程序输出用 `journalctl -u nsim -f` 查看；同样的内容也按天写进 `/opt/nsim/logs/app.log`。没写口令时，日志会提示尽快打开网页完成首次设置。
 
-要用 USB 读卡器管理卡的，读卡器的准备见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
+要用 USB 读卡器管理卡的，符合标准的 CCID 读卡器由 nSIM 直接访问；需要 PC/SC 驱动的型号在宿主机安装 `pcscd` 和 `libccid`，见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
 
 ## 接下来
 

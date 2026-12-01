@@ -9,7 +9,7 @@ sidebar:
 
 ## 开始之前
 
-- 想清楚这把 Key 要做什么，对照[API 权限范围](/reference/api-scopes/)挑出需要的权限。
+- 想清楚这把 Key 要做什么，对照 [API 权限范围](/reference/api-scopes/) 挑出需要的权限。
 - 有一个能发 HTTP 请求的工具，下面的例子用 `curl`。
 
 ## 建一把 API Key
@@ -20,7 +20,7 @@ sidebar:
 2. 在「名称」里填一个认得出用途的名字，例如 `backup-script`。审计日志用这个名字标明是哪把 Key 做的事。
 3. 可选：在「有效天数」里填天数。留空表示不过期。
 4. 在「权限」里展开要改的分组，勾选需要的权限。默认已勾选全部的「读」。用不到的「读」可以取消。
-5. 点「创建」。页面显示新 Key 的明文，以 `vpk_` 开头。
+5. 点「创建」。页面显示新 Key 的明文，以 `nsk_` 开头。
 6. 点「复制」，把明文存好，再点「已保存」。
 
 :::caution
@@ -34,7 +34,7 @@ sidebar:
 把 Key 放在 `X-API-Key` 请求头里。下面的地址与 Key 都是占位值：
 
 ```bash
-curl -fsS -H 'X-API-Key: vpk_xxxxxxxx.xxxxxxxx' \
+curl -fsS -H 'X-API-Key: nsk_xxxxxxxx.xxxxxxxx' \
      http://192.0.2.10:7575/api/devices
 ```
 
@@ -51,12 +51,12 @@ curl -fsS -H 'X-API-Key: vpk_xxxxxxxx.xxxxxxxx' \
 
 ```bash
 curl -fsS -X POST http://192.0.2.10:7575/api/devices/<设备ID>/actions/rotate-ip \
-     -H 'X-API-Key: vpk_xxxxxxxx.xxxxxxxx' \
+     -H 'X-API-Key: nsk_xxxxxxxx.xxxxxxxx' \
      -H 'X-NSIM-Confirm: <设备ID>' \
      -H "Idempotency-Key: $(uuidgen)"
 ```
 
-哪些接口需要这两个头、填错时返回什么，见[API 权限范围](/reference/api-scopes/#危险操作)。
+哪些接口需要这两个头、填错时返回什么，见 [API 权限范围](/reference/api-scopes/#危险操作)。
 
 ## 让 Prometheus 抓取指标
 
@@ -70,7 +70,7 @@ curl -fsS -X POST http://192.0.2.10:7575/api/devices/<设备ID>/actions/rotate-i
        metrics_path: /api/system/metrics
        authorization:
          type: Bearer
-         credentials: vpk_xxxxxxxx.xxxxxxxx
+         credentials: nsk_xxxxxxxx.xxxxxxxx
        static_configs:
          - targets: ['192.0.2.10:7575']
    ```

@@ -1,6 +1,6 @@
 ---
 title: 打不开界面或登录不了
-description: 浏览器打不开 nSIM、建不了管理员、登录被拒、账号被锁、忘了口令或丢了两步验证时怎么处理。
+description: 浏览器打不开 nSIM、主密钥或存储告警、建不了管理员、登录被拒、账号被锁、忘了口令或丢了两步验证时怎么处理。
 sidebar:
   order: 1
 ---
@@ -31,8 +31,10 @@ curl -fsS http://127.0.0.1:7575/ready
 | --- | --- | --- |
 | `startup` | `in_progress` | 还在启动，要枚举模组、建立 VoWiFi 连接。模组多时要一两分钟，稍等再试。 |
 | `shutdown` | `in_progress` | 正在退出或重启，等它重新起来。 |
-| `database` | `failing` | 数据库打不开。看日志里的报错，常见原因是磁盘满了。 |
+| `database` | `failing` | 数据库打不开。看日志里的报错，常见原因是磁盘满了或使用了过旧版本打开新库。 |
 | `data_dir` | `failing` | 数据目录不可写。检查磁盘空间，以及 `data` 目录的权限和挂载。 |
+
+升级后首次启动整理数据库期间，`/ready` 会返回 HTTP 200 且 `"status":"maintenance"`，等整理完自动恢复为 `ok`，不是故障。
 
 ## 容器一直显示 unhealthy
 
@@ -48,9 +50,49 @@ curl -fsS http://127.0.0.1:7575/ready
 1. 在主机上执行 `docker inspect --format '{{json .State.Health}}' nsim`。`Log` 里写着最近几次检查失败的原因。
 2. 原因是读取配置失败时，按[用 Docker 安装](/guides/deploy/install-docker/)核对 `./config:/app/config` 这一行挂载。
 
+## 界面提示「主密钥」缺失或权限异常
+
+现象：界面或「设置 › 数据与备份」出现「主密钥」提示，身份验证器登录报错、通知与 AI 凭据读不出，入站代理无法启动。
+
+可能的原因：
+
+- `data/secrets/master.key` 丢失（常见于 Docker 只挂载了 `nsim.db` 单个文件，重建容器后主密钥丢失）。
+- `data/secrets/master.key` 权限过宽或属主不对，且所在文件系统（如 exFAT、SMB）不支持 POSIX 权限位。
+
+怎么处理：
+
+- 能找回原密钥：把原来的 `master.key`（加密备份包里包含 `data/secrets/master.key`）放回 `data/secrets/`，设为 `0600` 权限后重启 nSIM。
+- 权限或属主问题：按「设置 › 数据与备份」里「主密钥」给出的原因修正属主与权限，或把 `data/` 迁到本地 ext4 / xfs / btrfs 磁盘后重启。
+- 确实找不回原密钥：停止服务，在工作目录运行离线重置命令（先复制一份 `data/` 留底）：
+
+  ```bash
+  # 二进制部署
+  systemctl stop nsim
+  cd /opt/nsim && ./nsim -reset-secrets
+  systemctl start nsim
+
+  # Docker 部署
+  cd /opt/nsim
+  docker compose stop
+  docker compose run --rm --entrypoint /app/nsim nsim -reset-secrets
+  docker compose start
+  ```
+
+  按提示输入确认词 `reset-secrets`。这会清除库里无法解密的密文凭据和身份验证器绑定，不影响短信、通话记录与卡策略；启动后重新绑定身份验证器并补填通知、AI、节点与代理凭据。
+
+## 界面提示「存储位置」告警
+
+在「设置 › 数据与备份」出现「存储位置」告警时，按提示处理：
+
+| 提示 | 怎么处理 |
+| --- | --- |
+| 「数据目录未挂载到宿主机」 | 按[用 Docker 安装](/guides/deploy/install-docker/)把整个 `./data:/app/data` 挂载出来，不要留在容器层里 |
+| 「主密钥与数据库不在同一挂载点」 | 改成挂载整个 `/app/data` 目录，不要只单独挂载 `nsim.db` |
+| 「数据目录位于网络文件系统」 | 把 `data/` 迁到本地磁盘；SQLite 在 NFS、SMB 上可能损坏（定时备份目录 `backup.dir` 仍可指向网络盘） |
+
 ## 打开后直接进入引导，没有登录框
 
-原因：配置文件里没有 `web.password`，或者它还是出厂口令 `admin`、示例里的 `change-me`。nSIM 把这当作还没创建管理员。
+原因：配置文件里没有 `web.password`，或者它还是出厂口令 `admin`、旧示例里的 `change-me`。nSIM 把这当作还没创建管理员。
 
 怎么处理：在引导里创建管理员，见[完成首次使用引导](/guides/deploy/first-login/#创建管理员)。以前登录过、现在却进入引导时，说明配置文件里的口令被删掉或改回了出厂值。先到主机上核对配置文件。
 
@@ -74,12 +116,13 @@ curl -fsS http://127.0.0.1:7575/ready
 可能的原因：
 
 - 账号被锁定。从第 5 次失败起锁定，先锁 1 分钟，之后每次翻倍，最长 30 分钟。锁定期间输入正确的口令也会被拒，重启 nSIM 也不会解锁。哪些算失败、何时清零，见[登录失败锁定](/reference/settings/#登录失败锁定)。
-- 同一个来源地址 2 分钟内尝试登录超过 10 次。这道限流重启 nSIM 后清零。
+- 同一个来源地址 2 分钟内尝试登录超过 10 次。这道限流重启 nSIM 后清零。如果放在反向代理后面却没配 `server.trusted_proxies`，所有访客共用代理 IP，外部扫描也会触发你的限流。
 
 怎么处理：
 
 1. 有另一台设备还登录着时，在那台设备上打开「设置 › 账号与安全」。在「登录中的设备」里的「登录失败」一行，点「解除锁定」。
 2. 没有的话，等锁定到期，期间不要再试。锁定后再输错，下一次锁定时间会翻倍。最后一次失败后 24 小时内没有新的失败，失败次数清零。
+3. 使用了反向代理时，按[配置可信反向代理](/guides/deploy/https-reverse-proxy/#配置可信反向代理)把代理 IP 写进 `server.trusted_proxies`。
 
 自己没输错过却总被锁定，说明有人在试你的口令。不要把 nSIM 直接暴露在公网，见[放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/)。
 
@@ -141,4 +184,4 @@ nSIM 只有一个账号，没有「找回密码」。口令在主机上的配置
 
 原因：反向代理缓冲了实时推送用的长连接，或者过早断开了它。
 
-怎么处理：在代理配置里关闭缓冲、加长读超时。nginx 的写法见[放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/#配置-nginx)。
+怎么处理：在代理配置里关闭缓冲、加长读超时。nginx 的写法见[放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/#配置-https-入口)。
