@@ -65,7 +65,7 @@ sidebar:
 | `username` | 管理界面的用户名。 | `admin` | 按需。 |
 | `password` | 管理界面的口令，可写明文。在引导里创建管理员或在界面改过口令后，这里是加密后的哈希。 | 无。示例配置里写的是 `password: ""`（留空） | 留空时，第一次打开网页在引导里设置。要避免装好到建好管理员之间被人抢先，就在第一次启动前写好。忘了口令时，删掉这一行或改成新的明文，再重启。 |
 | `two_factor.enabled` | 登录时经通知渠道发一次性验证码。 | `false` | 在界面里开即可。 |
-| `two_factor.channel` | 发验证码用的通知渠道名，如 `telegram`、`bark`、`email`。 | 空 | 同上。渠道要先在「设置 › 通知」里配好。 |
+| `two_factor.channel` | 发验证码用的通知渠道名，如 `telegram`、`bark`、`email`。 | 空 | 同上。渠道要先在「通知」里配好。 |
 | `two_factor.code_ttl_seconds` | 验证码有效期，秒。 | `300` | 一般不改。 |
 | `two_factor.max_attempts` | 一次登录最多能试几次验证码。 | `5` | 一般不改。 |
 
