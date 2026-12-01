@@ -100,7 +100,7 @@ npm run build                                       # 产出 dist/ 与搜索索�
 
 ## 十二、事实来源
 
-以 nSIM 源码为准（`~/Projects/nsim`）：界面文案看 `web/src/i18n/locales/zh-CN.ts` 与 `web/src/views/`，行为看 `internal/`，配置看 `config/config.example.yaml`。拿不准的不写。
+以 nSIM 源码为准（`~/Projects/nsim-workspace/nsim`）：界面文案看 `web/src/i18n/locales/zh-CN.ts` 与 `web/src/views/`，行为看 `internal/`，配置看 `config/config.example.yaml`。拿不准的不写。
 
 ## 十三、提交前自查
 
