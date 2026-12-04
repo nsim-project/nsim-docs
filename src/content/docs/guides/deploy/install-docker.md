@@ -25,7 +25,7 @@ sidebar:
   ```
 
   一个都没有时，nSIM 也认不到模组，先看[模组不出现或不识卡](/troubleshooting/modems-and-sim/)。
-- 镜像地址：`<发布地址待定>`。
+- 镜像地址：`ghcr.io/nsim-project/nsim:latest`（生产环境建议改为具体版本标签）。
 
 下面的命令都以 root 身份执行。
 
@@ -45,7 +45,7 @@ cd /opt/nsim
 ```yaml
 services:
   nsim:
-    image: <发布地址待定>
+    image: ghcr.io/nsim-project/nsim:latest
     container_name: nsim
     restart: unless-stopped
     network_mode: host

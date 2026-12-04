@@ -18,7 +18,7 @@ sidebar:
   ```
 
 - 至少一台模组或 USB 读卡器已经接到主机。模组可执行 `ls /dev/ttyUSB* /dev/ttyACM* /dev/cdc-wdm* 2>/dev/null` 确认设备节点存在。
-- 从 `<发布地址待定>` 下载与主机架构对应的程序和校验文件 `SHA256SUMS`，文件名形如 `nsim_<版本>_linux_amd64`。
+- 从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载与主机架构对应的程序和校验文件 `SHA256SUMS`，文件名形如 `nsim_<版本>_linux_amd64`。
 
 下面的命令都以 root 身份执行。
 
