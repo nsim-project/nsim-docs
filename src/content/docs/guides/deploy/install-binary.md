@@ -5,22 +5,23 @@ sidebar:
   order: 2
 ---
 
-不想用 Docker 时，按这一页把 nSIM 程序直接装到 Linux 主机上。systemd 负责开机自启，以及崩溃后重新拉起。
+不想用 Docker 时，可以直接在 Linux 主机上运行 nSIM 二进制文件，并用 systemd 负责开机自启与异常重启。
 
 ## 开始之前
 
-- 一台使用 systemd 的 Linux 主机，可用内存建议 512 MiB 及以上，CPU 架构见[支持的模组与主机](/reference/supported-modems/)。
+- 一台使用 systemd 的 Linux 主机，可用内存建议 512 MiB 及以上，支持的 CPU 架构见[支持的模组与主机](/reference/supported-modems/)。
 - `/opt/nsim/data` 位于本地 POSIX 文件系统（如 ext4、xfs、btrfs），支持 `0600` 文件权限位；不支持 NFS、SMB 或 exFAT。
-- 主机已停用 `ModemManager`，避免它抢占模组串口与控制口：
+- 停用宿主机上的 `ModemManager`，避免它抢占模组串口与控制口：
 
   ```bash
   systemctl disable --now ModemManager
   ```
 
-- 至少一台模组或 USB 读卡器已经接到主机。模组可执行 `ls /dev/ttyUSB* /dev/ttyACM* /dev/cdc-wdm* 2>/dev/null` 确认设备节点存在。
-- 从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载与主机架构对应的程序和校验文件 `SHA256SUMS`，文件名形如 `nsim_<版本>_linux_amd64`。
+  如果提示服务不存在，说明系统原本没装 `ModemManager`，跳过即可。
+- 至少一台模组或 USB 读卡器已经接到主机。插好模组后可用 `ls /dev/ttyUSB* /dev/ttyACM* /dev/cdc-wdm* 2>/dev/null` 确认设备节点存在。
+- 从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应主机架构的程序文件和 `SHA256SUMS`（文件名形如 `nsim_<版本>_linux_amd64`）。
 
-下面的命令都以 root 身份执行。
+以下命令需要 root 权限，普通用户可先执行 `sudo -i` 切换，或在每条命令前加 `sudo`。
 
 ## 校验并放置程序和目录
 
@@ -31,60 +32,38 @@ install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
 install -m 0755 nsim_<版本>_linux_amd64 /opt/nsim/nsim
 ```
 
-可选：启动服务前，可以先跑一次只读零隐私硬件探测，确认驱动与控制面形态：
-
-```bash
-/opt/nsim/nsim probe
-```
-
 ## 写配置文件
 
-新建 `/opt/nsim/config/config.yaml`：
+新建 `/opt/nsim/config/config.yaml` 并收紧权限：
 
 ```yaml
 server:
   port: 7575
 ```
 
-这里没写管理界面的口令。第一次打开网页时，nSIM 会让你在引导里创建管理员，并把口令写回这个文件。
-
-:::caution
-装好到建好管理员之间，谁能访问这台主机的端口，谁就能抢先创建管理员。不想留这段空当，就在第一次启动前写好口令：
-
-```yaml
-web:
-  username: admin
-  password: 换成你自己的长口令
-```
-
-口令可以写明文，在界面里改过后会变成加密后的哈希。写了口令，网页里就没有创建管理员这一步。
-:::
-
-文件之后会存放口令，把权限收紧：
-
 ```bash
 chmod 600 /opt/nsim/config/config.yaml
 ```
 
-其余配置项都有默认值，见[配置文件](/reference/config-file/)。
+密码不用手写，启动后第一次打开网页时会引导你创建管理员账号，并自动把加密后的密码写回这个文件。如果主机处在多人共用的网络里，或需要无人值守自动化部署，也可以在首次启动前直接写入 `web.username` 和 `web.password`（见[配置文件](/reference/config-file/#web)）。其余配置项均有默认值，需要时再查[配置文件](/reference/config-file/)。
 
 ## 安装 qmi-proxy
 
-nSIM 借 libqmi 里的 `qmi-proxy`，让多个功能共用模组的 QMI 控制口。管理 eSIM 时尤其需要它。缺了它时，nSIM 会退回直连并在日志里告警，eSIM 通道可能不可用。
+使用 QMI 模组或 eSIM 时推荐安装 `qmi-proxy`，让多个功能共用模组的 QMI 控制口；如果只用纯 AT 模组或 USB 读卡器，可以跳过这一步。未安装时，nSIM 会退回直连模式并在日志中告警，eSIM 通道可能不可用。
 
-1. 在 Debian 或 Ubuntu 上安装：
+1. 在 Debian 或 Ubuntu 上安装（其他发行版请用对应包管理器安装 `libqmi`）：
 
    ```bash
    apt install libqmi-proxy libqmi-utils
    ```
 
-2. 确认程序在默认位置：
+2. 确认可执行文件位于默认路径：
 
    ```bash
    ls -l /usr/libexec/qmi-proxy
    ```
 
-   发行版把它装在别处时，在设备配置里写 `qmi_proxy_executable`，见[配置文件](/reference/config-file/#devices)。
+   如果发行版把它装在了别的路径，可以在设备配置里通过 `qmi_proxy_executable` 指定（见[配置文件](/reference/config-file/#devices)）。
 
 ## 安装 systemd 服务
 
@@ -117,39 +96,34 @@ Environment=TZ=Asia/Shanghai
 WantedBy=multi-user.target
 ```
 
-这几行不要随手改：
+其中几项关键配置建议保持原样：
 
-| 设置 | 为什么 |
+| 设置 | 原因 |
 | --- | --- |
-| `WorkingDirectory` | 数据库固定在工作目录下的 `data/nsim.db`，主密钥在 `data/secrets/master.key`，日志在 `logs/`。换了工作目录，就等于换了一个空数据库。 |
-| `User=root` | 把代理绑到模组网卡、配置模组网卡、重置 USB 端口与直连 USB 读卡器都需要 root。 |
-| `TimeoutStopSec=20`、`KillMode=mixed` | nSIM 退出时要先让每台模组释放连接，最长约 12 秒。被提前强行结束，模组上会留下释放不掉的连接，积多了只能重启模组。 |
-| `LimitNOFILE=65536` | 多张卡同时跑代理时，默认的 1024 个文件句柄不够用。 |
+| `WorkingDirectory` | 数据库固定保存在工作目录下的 `data/nsim.db`，主密钥在 `data/secrets/master.key`，日志在 `logs/`；换工作目录等于换了一个空数据库。 |
+| `User=root` | 代理绑定模组网卡、配置网卡路由、重置 USB 端口及直连 USB 读卡器都需要 root 权限。 |
+| `TimeoutStopSec=20`、`KillMode=mixed` | 退出时 nSIM 需要给每台模组释放连接（最长约 12 秒）；被提前强杀会导致模组残留未释放连接，积多后只能重启模组。 |
+| `LimitNOFILE=65536` | 多张卡同时跑代理时，系统默认的 1024 文件句柄数不够用。 |
 
-`TZ` 改成你所在的时区。不要加 `HTTP_PROXY` 或 `HTTPS_PROXY` 环境变量：它们会把 nSIM 的出站请求统一劫持到同一个代理。
+`TZ` 请改成你所在的时区。不要在服务里加 `HTTP_PROXY` 或 `HTTPS_PROXY`，否则会把 nSIM 按卡选路的出站请求统一劫持到同一个代理。
 
-## 启动
+## 启动并访问
 
 ```bash
 systemctl daemon-reload
 systemctl enable --now nsim
 ```
 
-## 完成后
+等待 10–30 秒后，在浏览器里打开 `http://<主机 IP>:7575`（例如 `http://192.168.1.10:7575`），即可进入首次使用引导。如果预先配置了密码，看到的会是登录页。
 
-1. 在主机上执行：
+如果页面打不开，可以按下面几条排查：
 
-   ```bash
-   curl -fsS http://127.0.0.1:7575/ready
-   ```
+- 运行 `systemctl status nsim`，确认服务处于 `active (running)`。
+- 用 `journalctl -u nsim -f` 查看实时日志（同样的内容也会按天写入 `/opt/nsim/logs/app.log`）。
+- 在主机上执行 `curl -fsS http://127.0.0.1:7575/ready`，返回 `"status":"ok"` 表示已就绪（刚启动几十秒内返回 503 属正常过程）。
+- 想确认主机有没有正确识别模组或读卡器，可以运行 `/opt/nsim/nsim probe`（只读检测硬件，输出已自动隐藏号码、卡号等隐私信息，方便直接贴出来求助）。
 
-   返回 `"status":"ok"` 就是已就绪。启动后的一两分钟里返回 503 是正常的，稍等再试。
-2. 执行 `systemctl status nsim`，状态应为 `active (running)`。
-3. 在另一台电脑的浏览器里打开 `http://<主机地址>:7575`，能看到首次使用引导。预先写了口令的，看到的是登录页。
-
-程序输出用 `journalctl -u nsim -f` 查看；同样的内容也按天写进 `/opt/nsim/logs/app.log`。没写口令时，日志会提示尽快打开网页完成首次设置。
-
-要用 USB 读卡器管理卡的，符合标准的 CCID 读卡器由 nSIM 直接访问；需要 PC/SC 驱动的型号在宿主机安装 `pcscd` 和 `libccid`，见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
+使用 USB 读卡器时，标准 CCID 读卡器由 nSIM 直接访问；需要 PC/SC 驱动的型号在宿主机安装 `pcscd` 和 `libccid` 即可，见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
 
 ## 接下来
 

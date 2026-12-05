@@ -1,33 +1,32 @@
 ---
 title: 用 Docker 安装
-description: 在 Linux 主机上用 Docker Compose 运行 nSIM，并确认服务已经就绪。
+description: 在 Linux 主机或 NAS 上用 Docker Compose 运行 nSIM，并打开管理界面完成初始化。
 sidebar:
   order: 1
 ---
 
-这一页带你在一台 Linux 主机上用 Docker Compose 跑起 nSIM。大多数人选这种方式；不想用 Docker 的，看[用二进制文件安装](/guides/deploy/install-binary/)。
+大多数人会在 Linux 主机或家用 NAS 上用 Docker Compose 运行 nSIM。不想用 Docker 的话，可以看[用二进制文件安装](/guides/deploy/install-binary/)；模组插在 Mac 上则看[在 Mac 上试用](/guides/deploy/try-on-mac/)。
 
 ## 开始之前
 
-- 一台 Linux 主机，可用内存建议 512 MiB 及以上，CPU 架构见[支持的模组与主机](/reference/supported-modems/)。
-- 主机上装好了 Docker 和 Compose 插件，能运行 `docker compose`。
-- 主机已停用 `ModemManager`（否则它会抢占模组串口和控制口）：
+- 一台 Linux 主机，可用内存建议 512 MiB 及以上，支持的 CPU 架构见[支持的模组与主机](/reference/supported-modems/)。
+- 已安装 Docker 与 Compose 插件（支持 `docker compose` 命令）。
+- 停用宿主机上的 `ModemManager`，避免它抢占模组的串口与控制口：
 
   ```bash
   systemctl disable --now ModemManager
   ```
 
-  主机上另有模组需要 `ModemManager` 管理时，改用 udev 规则只排除给 nSIM 用的模组。
-- 至少一台模组或 USB 读卡器已经接到主机。模组执行下面的命令，应能列出设备节点：
+  如果提示服务不存在，说明系统原本没装 `ModemManager`，跳过即可。主机上另有模组需要 `ModemManager` 管理时，改用 udev 规则只排除给 nSIM 用的模组。
+- 至少一台模组或 USB 读卡器已经接到主机。插好模组后执行下面的命令，确认设备节点已经出现：
 
   ```bash
   ls /dev/ttyUSB* /dev/ttyACM* /dev/cdc-wdm* 2>/dev/null
   ```
 
-  一个都没有时，nSIM 也认不到模组，先看[模组不出现或不识卡](/troubleshooting/modems-and-sim/)。
-- 镜像地址：`ghcr.io/nsim-project/nsim:latest`（生产环境建议改为具体版本标签）。
+  如果什么都没输出，说明宿主机还没识别到模组，先看[模组不出现或不识卡](/troubleshooting/modems-and-sim/)。
 
-下面的命令都以 root 身份执行。
+以下命令需要 root 权限，普通用户可先执行 `sudo -i` 切换，或在每条命令前加 `sudo`。
 
 ## 准备目录
 
@@ -36,11 +35,13 @@ mkdir -p /opt/nsim/config /opt/nsim/data /opt/nsim/logs
 cd /opt/nsim
 ```
 
-之后的文件都放在 `/opt/nsim` 下。`/opt/nsim/data` 必须位于本地磁盘（如 ext4、xfs、btrfs），支持 POSIX 文件权限位；不要放在 NFS、SMB 或 exFAT 上。
+:::caution
+`/opt/nsim/data` 必须位于本地磁盘（如 ext4、xfs、btrfs），不要放在 NFS、SMB 或 exFAT 上，并且必须把整个 `./data` 目录挂载到容器的 `/app/data`（不要只挂 `nsim.db` 单文件）。目录里除了数据库，还保存着用于加密身份验证器、通知渠道和代理凭据的主密钥 `data/secrets/master.key`；一旦丢失或权限位无法保留，已保存的凭据将全部无法读取。
+:::
 
 ## 写 compose 文件
 
-新建 `/opt/nsim/docker-compose.yml`，内容如下：
+新建 `/opt/nsim/docker-compose.yml`：
 
 ```yaml
 services:
@@ -74,33 +75,11 @@ services:
       - NSIM_PCSC_MODE=auto
 ```
 
-每一项为什么这样写：
-
-| 选项 | 为什么 |
-| --- | --- |
-| `network_mode: host` | 代理要把流量绑到具体的模组网卡上，容器必须直接看到主机网卡。不写 `ports:`，写了也不生效。 |
-| `cap_add: [NET_ADMIN]` | 给模组网卡配置 IP、路由与 MTU，以及接收内核 USB 热插拔事件都需要这项权限，不需要 `privileged: true`。 |
-| `device_cgroup_rules` | 容器默认打不开模组、声卡和读卡器的设备节点。放行这五类就够了，不需要 `privileged: true`。 |
-| `/dev:/dev` | 模组重启后设备节点常换编号。只有挂载整个 `/dev`，容器才看得到新节点。不要改成 `devices:` 列表。 |
-| `./config`、`./data`、`./logs` | 配置、数据库、主密钥与日志。`./data` 必须挂载整个目录，不能只挂 `nsim.db`：目录里还存着库内凭据的主密钥 `data/secrets/master.key`。`./config` 不能加 `:ro`，创建管理员和改口令都要写这个文件。 |
-| `/run/pcscd` | 主机运行着 PC/SC 服务时复用它；没有也不影响，镜像自带读卡器驱动。 |
-| `/sys/devices:/hostsys/devices` | 模组所在的 USB 端口卡死时，nSIM 会重置该端口自愈。容器里的 `/sys` 默认只读，所以另挂一份可写的。 |
-| `logging` | Docker 默认不轮转容器日志，会一直增长到磁盘写满。 |
-| `TZ`、`NSIM_PCSC_MODE` | `TZ` 是日志时区；`NSIM_PCSC_MODE=auto` 在有宿主 PC/SC 时复用它，否则按需启动镜像自带的驱动。 |
-
-:::caution
-必须挂载整个 `/app/data` 目录到本地磁盘，不要只挂 `nsim.db` 单个文件，也不要放到 NFS 或 SMB 上。主密钥 `data/secrets/master.key` 留在容器层里时，重建容器就会丢失，已加密的身份验证器密钥、通知渠道与代理凭据将全部无法读取。
-:::
-
-不要在 `environment` 里加 `HTTP_PROXY` 或 `HTTPS_PROXY`。nSIM 会按卡和用途自己选路，这两个变量会把它的出站请求统一劫持到同一个代理。
-
-:::note
-容器内的 `/sys` 默认只读。如果使用 QMI 模组并需要由 nSIM 动态切换 `raw_ip` 或启用 QMAP 主机侧 VoLTE，改用[用二进制文件安装](/guides/deploy/install-binary/)，或在确认安全边界后放开可写 `/sys`。
-:::
+不要在 `environment` 里加 `HTTP_PROXY` 或 `HTTPS_PROXY`，否则会把 nSIM 按卡选路的出站请求统一劫持到同一个代理。各项参数的作用见页尾[配置说明](#配置说明)。
 
 ## 写配置文件
 
-新建 `/opt/nsim/config/config.yaml`，写入下面几行：
+新建 `/opt/nsim/config/config.yaml`：
 
 ```yaml
 server:
@@ -110,63 +89,57 @@ usb_recovery:
   sysfs_write_root: /hostsys
 ```
 
-| 键 | 作用 |
-| --- | --- |
-| `server.port` | 管理界面的端口。和别的服务不冲突就保持 7575。改了它，镜像的健康检查会跟着用新端口；下文命令和网址里的 `7575` 换成你的端口。 |
-| `usb_recovery.sysfs_write_root` | 让 nSIM 通过 compose 里另挂的 `/hostsys` 重置 USB 端口。 |
-
-这里没写管理界面的口令。第一次打开网页时，nSIM 会让你在引导里创建管理员，并把口令写回这个文件。
-
-:::caution
-装好到建好管理员之间，谁能访问这台主机的端口，谁就能抢先创建管理员。不想留这段空当，就在第一次启动前写好口令：
-
-```yaml
-web:
-  username: admin
-  password: 换成你自己的长口令
-```
-
-口令可以写明文，在界面里改过后会变成加密后的哈希。写了口令，网页里就没有创建管理员这一步。
-:::
-
-文件之后会存放口令，把权限收紧：
+将配置文件权限收紧：
 
 ```bash
 chmod 600 config/config.yaml
 ```
 
-其余配置项都有默认值，需要时再查[配置文件](/reference/config-file/)。
+- `server.port` 是管理界面端口，和其他服务不冲突就保持 7575；改了端口后，容器内置的健康检查会自动跟随新端口。
+- `usb_recovery.sysfs_write_root` 让 nSIM 通过上面挂载的 `/hostsys` 在 USB 端口卡死时执行自愈。
 
-## 启动
+密码不用手写，启动后第一次打开网页时会引导你创建管理员账号，并自动把加密后的密码写回这个文件。如果主机处在多人共用的网络里，或需要无人值守自动化部署，也可以在首次启动前直接写入 `web.username` 和 `web.password`（见[配置文件](/reference/config-file/#web)）。其余配置项均有默认值，需要时再查[配置文件](/reference/config-file/)。
+
+## 启动并访问
 
 ```bash
 docker compose up -d
-docker compose logs -f
 ```
 
-日志持续输出、容器没有反复重启，就说明在正常启动。按 Ctrl+C 退出日志，容器会继续运行。
+等待 10–30 秒后，在浏览器里打开 `http://<主机 IP>:7575`（例如 `http://192.168.1.10:7575`），即可进入首次使用引导。如果预先配置了密码，看到的会是登录页。
 
-没写口令时，日志会提示尽快打开网页完成首次设置。
+如果页面打不开，可以按下面几条排查：
 
-## 完成后
+- 看容器日志，确认没有报错或反复重启（按 Ctrl+C 退出查看，不影响容器继续运行）：
 
-1. 在主机上执行：
+  ```bash
+  docker compose logs -f
+  ```
 
-   ```bash
-   curl -fsS http://127.0.0.1:7575/ready
-   ```
+- 看健康状态：运行 `docker ps`，启动就绪后 `nsim` 的状态会变为 `healthy`；也可以在主机上执行 `curl -fsS http://127.0.0.1:7575/ready`，返回 `"status":"ok"` 表示服务已就绪（刚启动几十秒内返回 503 属正常启动过程）。
+- 想确认容器是否正确识别了模组或读卡器，可以运行只读硬件探测命令（输出已自动隐藏号码、卡号等隐私信息，可以直接贴出来求助）：
 
-   返回 `"status":"ok"` 就是已就绪。启动后的一两分钟里会返回 503，`checks` 里的 `startup` 是 `in_progress`，稍等再试。
-2. 执行 `docker ps`。就绪后不到一分钟，`nsim` 一行的状态会变成 `healthy`。
-3. 在另一台电脑的浏览器里打开 `http://<主机地址>:7575`，能看到首次使用引导。预先写了口令的，看到的是登录页。
+  ```bash
+  docker exec nsim /app/nsim probe
+  ```
 
-想在接管前确认容器看到的模组与读卡器能力，可以运行内置的零隐私探测命令：
+仍有问题请看[打不开界面或登录不了](/troubleshooting/login-and-access/)。
 
-```bash
-docker exec nsim /app/nsim probe
-```
+## 配置说明
 
-`/ready` 一直不返回 `ok`，或别的电脑打不开管理界面，看[打不开界面或登录不了](/troubleshooting/login-and-access/)。
+下面列出 `docker-compose.yml` 中各项配置的原因，日常使用保持默认即可：
+
+| 选项 | 作用 |
+| --- | --- |
+| `network_mode: host` | 代理需要把流量绑定到具体的模组网卡上，容器必须直接看到宿主机网卡。此模式下 `ports:` 不生效，改端口请修改 `config.yaml` 中的 `server.port`。 |
+| `cap_add: [NET_ADMIN]` | 用于给模组网卡配置 IP、路由与 MTU，以及监听内核 USB 热插拔事件，无需开启 `privileged: true`。 |
+| `device_cgroup_rules` | 仅放行模组串口、控制口、USB 读卡器与 USB 声卡这五类字符设备，同样无需 `privileged: true`。 |
+| `/dev:/dev` | 模组重启或热插拔后设备节点编号常会变化，挂载整个 `/dev` 才能让容器自动发现新节点，不要改成单个 `devices:` 列表。 |
+| `./config`、`./data`、`./logs` | 分别保存配置、数据库与主密钥、运行日志。`./config` 不要加 `:ro`，创建管理员和修改密码都需要写回配置文件。 |
+| `/run/pcscd` | 宿主机已有 PC/SC 服务时直接复用；没有也不影响，镜像自带读卡器驱动。 |
+| `/sys/devices:/hostsys/devices` | 容器内默认 `/sys` 为只读，另挂一份可写路径供 USB 端口卡死自愈使用。 |
+| `logging` | 限制容器标准输出日志体积，避免长期运行写满磁盘。 |
+| `TZ`、`NSIM_PCSC_MODE` | `TZ` 设定日志时区；`NSIM_PCSC_MODE=auto` 在宿主机有 PC/SC 时复用它，否则按需启动内置驱动。 |
 
 ## 接下来
 

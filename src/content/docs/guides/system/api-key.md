@@ -1,67 +1,78 @@
 ---
 title: 用 API Key 调用接口
-description: 给脚本、AI 或监控系统建一把只带必要权限的 API Key，并用它调用 nSIM 的接口。
+description: 为脚本、AI 工具或监控系统创建按需授权的 API Key，并用它调用 nSIM 的 HTTP 接口。
 sidebar:
   order: 3
 ---
 
-这一页帮你建一把 API Key，并用它从脚本里调用 nSIM。不要把登录口令交给脚本或 AI，给它们一把只带必要权限、随时能吊销的 API Key。
+需要让脚本、AI 工具或 Prometheus 监控读取短信、查看设备状态或触发操作时，可以在界面里创建一把按需授权的 API Key，不必把登录密码写进脚本，随时可以单独吊销。
 
-## 开始之前
-
-- 想清楚这把 Key 要做什么，对照 [API 权限范围](/reference/api-scopes/) 挑出需要的权限。
-- 有一个能发 HTTP 请求的工具，下面的例子用 `curl`。
-
-## 建一把 API Key
+## 创建 API Key
 
 ![添加 API Key 的表单：名称、有效天数与按功能分组的权限](./images/api-key/new-api-key-form.png)
 
 1. 打开「设置 › API 与监控」，点「添加 API Key」。
-2. 在「名称」里填一个认得出用途的名字，例如 `backup-script`。审计日志用这个名字标明是哪把 Key 做的事。
-3. 可选：在「有效天数」里填天数。留空表示不过期。
-4. 在「权限」里展开要改的分组，勾选需要的权限。默认已勾选全部的「读」。用不到的「读」可以取消。
-5. 点「创建」。页面显示新 Key 的明文，以 `nsk_` 开头。
-6. 点「复制」，把明文存好，再点「已保存」。
+2. 填一个便于识别用途的「名称」（例如 `sms-bot`，审计日志用它标明是哪把 Key 做的操作），按需填写「有效天数」（留空表示不过期）。
+3. 展开「权限」里需要的分组，勾选对应权限。默认已勾选全部「读取」，用不到的可以取消；各分组对应的接口范围见 [API 权限范围](/reference/api-scopes/)。
+4. 点「创建」。页面会显示以 `nsk_` 开头的明文密钥——**明文只显示这一次**，点「复制」存好后再点「已保存」。如果遗失，只能吊销后重新创建一把。
 
-:::caution
-明文只显示这一次。点了「已保存」或离开这一页后就再也看不到。丢了只能吊销后重建。
-:::
-
-完成后，「API Key」列表里多出一行。行下写着 Key 的编号、它能做什么、最近使用时间和过期时间。
+完成后，「API Key」列表里会多出一行，显示 Key 前缀、权限摘要、最近使用时间和过期时间。
 
 ## 调用接口
 
-把 Key 放在 `X-API-Key` 请求头里。下面的地址与 Key 都是占位值：
+请求头带上 `X-API-Key`（也支持 `Authorization: Bearer`）。下面示例里的 `192.168.1.10:7575` 与 Key 均为占位值，请替换成你自己的地址和密钥。
+
+查看设备列表（响应里每台设备的 `id` 字段，就是后面接口要用的 `<设备ID>`）：
 
 ```bash
 curl -fsS -H 'X-API-Key: nsk_xxxxxxxx.xxxxxxxx' \
-     http://192.0.2.10:7575/api/devices
+     http://192.168.1.10:7575/api/devices
 ```
 
-返回的是 JSON，业务数据在 `data` 字段里，出错时原因在 `error` 里。没有权限时返回 403，响应里写着需要哪个权限。
+搜索或读取最近短信（需要 `sms:read`）：
 
-要查全部接口、参数和每个接口需要的权限，在「设置 › API 与监控」里点「API 文档」一行的「打开」。
+```bash
+curl -fsS -H 'X-API-Key: nsk_xxxxxxxx.xxxxxxxx' \
+     'http://192.168.1.10:7575/api/sms/search?limit=10'
+```
+
+接口返回 JSON，常规接口的业务数据在 `data` 字段里，出错原因在 `error` 字段里。权限不足时返回 `403`，响应中会写明缺少哪个权限。
+
+想查全部接口、请求参数和所需权限，可以在「设置 › API 与监控」里点「API 文档」（对应 `/api/docs`）。给 AI 工具或代码生成器接入时，可以直接拉取机器可读的 OpenAPI 规格 `/api/openapi.json` 或 `/api/openapi.yaml`（需要 `system:read` 权限）。
 
 ### 调用会产生费用或不可撤销的接口
 
-拨号、发短信、切换 eSIM、换 IP 这类接口，还要带两个请求头：
+发短信、拨号、切换 eSIM、换 IP 这类接口会产生真实资费或中断网络。为了防止脚本和 AI 误触发，也避免网络重试导致重复发短信或重复扣费，调用它们时必须额外带上两个请求头：
 
-- `X-NSIM-Confirm`：填被操作对象的标识符，例如设备 ID。
-- `Idempotency-Key`：每次操作生成一个新的唯一字符串，至少 8 个字符。
+- `X-NSIM-Confirm`：填被操作对象的标识符。按设备操作的接口填 `<设备ID>`，发短信这类路径里没有设备 ID 的接口填操作名（如 `sendSms`）。不带或填错会返回 `409`，并在响应的 `confirm_with` 里写明该填什么。
+- `Idempotency-Key`：每次操作生成一个新的唯一字符串（至少 8 个字符，例如 `uuidgen`）。24 小时内带同一个键重发相同请求，nSIM 会直接返回第一次的结果，不会重复执行。
+
+发送一条短信（需要 `sms:send`；多台设备时在请求体里指定 `device_id` 或 `imsi`）：
 
 ```bash
-curl -fsS -X POST http://192.0.2.10:7575/api/devices/<设备ID>/actions/rotate-ip \
+curl -fsS -X POST http://192.168.1.10:7575/api/sms/send \
+     -H 'X-API-Key: nsk_xxxxxxxx.xxxxxxxx' \
+     -H 'Content-Type: application/json' \
+     -H 'X-NSIM-Confirm: sendSms' \
+     -H "Idempotency-Key: $(uuidgen)" \
+     -d '{"device_id":"<设备ID>","phone":"+8613800138000","message":"测试短信"}'
+```
+
+给指定设备换 IP（需要 `network:write`，`<设备ID>` 从 `/api/devices` 中获取）：
+
+```bash
+curl -fsS -X POST http://192.168.1.10:7575/api/devices/<设备ID>/actions/rotate-ip \
      -H 'X-API-Key: nsk_xxxxxxxx.xxxxxxxx' \
      -H 'X-NSIM-Confirm: <设备ID>' \
      -H "Idempotency-Key: $(uuidgen)"
 ```
 
-哪些接口需要这两个头、填错时返回什么，见 [API 权限范围](/reference/api-scopes/#危险操作)。
+哪些接口需要这两个请求头及完整错误码说明，见 [API 权限范围](/reference/api-scopes/#危险操作)。
 
-## 让 Prometheus 抓取指标
+## 接入 Prometheus 监控
 
-1. 按上面的步骤建一把 Key，只勾选「系统」的「读」。
-2. 打开「设置 › API 与监控」，在「监控指标」里复制「prometheus.yml」一行给出的抓取任务，加进 Prometheus 的配置。把 `credentials` 后面的占位值换成刚建的 Key：
+1. 按上面的步骤建一把 Key，只勾选「系统」里的「读取」。
+2. 打开「设置 › API 与监控」，在「监控指标」里展开并复制「prometheus.yml」生成的抓取片段，把 `credentials` 里的占位值换成刚建的 Key，加入 Prometheus 配置后重载即可：
 
    ```yaml
    scrape_configs:
@@ -72,15 +83,11 @@ curl -fsS -X POST http://192.0.2.10:7575/api/devices/<设备ID>/actions/rotate-i
          type: Bearer
          credentials: nsk_xxxxxxxx.xxxxxxxx
        static_configs:
-         - targets: ['192.0.2.10:7575']
+         - targets: ['192.168.1.10:7575']
    ```
 
-3. 重载 Prometheus。
+完成后，Prometheus 的 Targets 页中 `nsim` 会显示为 UP。如果想提前看有哪些指标，可以在「监控指标」的「当前指标」一行点「查看」。
 
-nSIM 从 `Authorization: Bearer` 和 `X-API-Key` 两个请求头都能读出 API Key。习惯用 `http_headers` 写 `X-API-Key` 的，照样可用。
+## 吊销 API Key
 
-完成后，在 Prometheus 的 Targets 页里，`nsim` 这个任务显示为 UP。想先看看有哪些指标，在「监控指标」的「当前指标」一行点「查看」。
-
-## 吊销一把 Key
-
-不再用或怀疑泄露时，在「API Key」列表里点那一行的「吊销 <名称>」按钮。在确认框里输入它的名字，再点「吊销 API Key」。用它的请求立即被拒绝，这一步不能撤销。
+不再使用或怀疑泄露时，在「API Key」列表里点那一行的删除按钮，按提示输入它的名称并点「吊销 API Key」。吊销后该 Key 立即失效；后续需要继续使用，重新创建一把即可。
