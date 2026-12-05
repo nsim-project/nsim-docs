@@ -9,6 +9,13 @@ export default defineConfig({
 		starlight({
 			title: 'nSIM 文档',
 			logo: { src: './src/assets/logo.svg', alt: '' },
+			social: [
+				{ icon: 'github', label: 'GitHub', href: 'https://github.com/nsim-project/nsim-release' },
+				{ icon: 'telegram', label: 'Telegram', href: 'https://t.me/nSIMGroup' },
+			],
+			editLink: {
+				baseUrl: 'https://github.com/nsim-project/nsim-docs/edit/main/',
+			},
 			// 目前只有简体中文。以后加英文：把 en 加进 locales，页面一篇篇放到 src/content/docs/en/ 下，
 			// 没翻译的页面 Starlight 会自动回落到中文。
 			defaultLocale: 'root',

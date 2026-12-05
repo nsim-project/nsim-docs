@@ -51,5 +51,7 @@ sidebar:
 
 ## 求助渠道
 
-- 提交问题报告（推荐）：在「设置 › 诊断与反馈」生成诊断包后，直接点「在 GitHub 创建 Issue」。
-- 用户交流群与公告频道：链接位于管理界面的「设置 › 关于」（Telegram 交流群 `https://t.me/nSIMGroup`、频道 `https://t.me/nSIMcc`）。
+- 问题报告与兼容反馈（推荐）：在「设置 › 诊断与反馈」生成诊断包后点「在 GitHub 创建 Issue」，或直接前往 [GitHub Issues](https://github.com/nsim-project/nsim-release/issues/new/choose)。
+- 安全漏洞私密报告：通过 [GitHub Private Vulnerability Reporting](https://github.com/nsim-project/nsim-release/security/advisories/new) 提交，不要在公开 Issue 中披露细节。
+- 下载发布物与查看文档源码：[nsim-release](https://github.com/nsim-project/nsim-release) · [nsim-docs](https://github.com/nsim-project/nsim-docs)。
+- 用户交流群与公告频道：Telegram 交流群 [t.me/nSIMGroup](https://t.me/nSIMGroup)、公告频道 [t.me/nSIMcc](https://t.me/nSIMcc)（管理界面的「设置 › 关于」也提供入口）。
