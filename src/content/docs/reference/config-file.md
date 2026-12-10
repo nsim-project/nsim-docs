@@ -108,6 +108,8 @@ sidebar:
 | `data_plane_mode` | 数据通路：`native` 或 `qmap`（主机侧 VoLTE 需 `qmap`，网卡名会由 `wwan*` 变为 `qmimux*`，系统按卡策略自动切换） | `native` |
 | `at_sidecar` | QMI / MBIM 模式下额外开启 AT 旁路，供通话音频和厂商命令使用 | `true` |
 | `esim_switch.*` | 切换 eSIM 时的底层附加选项（`use_refresh_true`、`event_gated_converge`、`radio_cycle`、`reinit_window_ms`、`nas_attach_timeout_ms`） | 全部关闭 / `0` |
+| `proxy_port` | 保留的代理端口展示字段；实际代理实例的端口、鉴权与流量额度均在「代理」页管理并存入数据库，不读取此项 | `0` |
+| `baud_rate`、`data_bits`、`stop_bits`、`parity` | 串口参数（校验位取 `N`、`O` 或 `E`）；USB 虚拟串口对波特率不敏感，AT 通道固定按默认值打开 | `115200` / `8` / `1` / `N` |
 
 </details>
 

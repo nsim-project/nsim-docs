@@ -6,7 +6,7 @@ nSIM 的公开用户文档站（Starlight），发布在 `https://docs.nsim.cc`�
 npm install --registry https://registry.npmjs.org   # 本机默认源是 npmmirror，Starlight 新版常没同步
 npm run dev                                         # http://localhost:4321
 npm run build                                       # 产出 dist/ 与搜索索引
-npm run check                                       # 构建 + 死链检查 + 中英文排版检查
+npm run check                                       # 构建 + 死链检查 + 文档契约检查 + 中英文排版检查
 ```
 
 ## 一、读者与场景基线（最高优先级）
@@ -75,4 +75,4 @@ npm run check                                       # 构建 + 死链检查 + �
 - [ ] 站在自家 NAS 玩家视角通读一遍，有没有公网说教、爹味废话或机器人念经？
 - [ ] 有没有残留「抢先创建管理员」「零隐私」「口令/密码混用」「旧版本包袱」「`192.0.2.10`」？
 - [ ] 所有高危/断网/不可逆提示是否都在操作**之前**？
-- [ ] `npm run check`（`astro build` + `check-links.py` + `autocorrect --lint`）与 `binscan` 全部通过？
+- [ ] `npm run check`（`astro build` + `check-links.py` + `check-docs.py` + `autocorrect --lint`）与 `binscan` 全部通过？

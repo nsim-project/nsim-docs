@@ -9,7 +9,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "lint": "autocorrect --lint src/content/docs",
-    "check": "astro build && python3 -I scripts/check-links.py && autocorrect --lint src/content/docs"
+    "check": "astro build --force && python3 -I scripts/check-links.py && python3 -I scripts/check-docs.py && autocorrect --lint src/content/docs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.10",
