@@ -5,7 +5,7 @@
 1. 所有 .md 文件不含未转义的 MDX import 或 Starlight JSX 组件标签；
 2. 构建产物 dist/**/*.html 不含未渲染的 Starlight import 或原始 <Tabs>/<TabItem> 标签；
 3. 当存在双语目录（如 src/content/docs/en/）时，同名页面的 .md/.mdx 扩展名保持一致；
-4. 当工作区中存在相邻 nsim 仓库时，核对：
+4. 通过 NSIM_DIR 指定或自动找到相邻 nsim 仓库时，核对（--require-nsim 禁止跳过）：
    - config/config.example.yaml 全部配置键已覆盖在 reference/config-file.md；
    - internal/server/openapi/operations.gen.go 的 KnownScopes 已覆盖在 reference/api-scopes.md；
    - deploy/docker/docker-compose.yml 的核心字段与 guides/deploy/install-docker.md 一致。
@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import pathlib
 import re
@@ -142,8 +143,8 @@ def check_bilingual_extension_parity() -> tuple[list[str], int]:
 def find_nsim_repo() -> pathlib.Path | None:
     env_dir = os.environ.get("NSIM_DIR", "").strip()
     if env_dir:
-        cand = pathlib.Path(env_dir).expanduser()
-        return cand if (cand / "config" / "config.example.yaml").is_file() else None
+        # 指定了路径就必须核对该版本，路径错误时不能回退到邻仓或跳过。
+        return pathlib.Path(env_dir).expanduser()
     for cand in (REPO_ROOT.parent / "nsim", REPO_ROOT.parent.parent / "nsim"):
         if (cand / "config" / "config.example.yaml").is_file():
             return cand
@@ -206,16 +207,32 @@ def extract_documented_code_tokens(md_text: str) -> set[str]:
 def check_config_keys(nsim_dir: pathlib.Path) -> list[str]:
     cfg_path = nsim_dir / "config" / "config.example.yaml"
     doc_path = DOCS_ROOT / "reference" / "config-file.md"
+    if not cfg_path.is_file():
+        return ["[config-keys] nsim 仓库缺少 config/config.example.yaml"]
     if not doc_path.is_file():
         return ["[config-keys] 缺少 src/content/docs/reference/config-file.md"]
 
-    cfg_keys = extract_example_config_keys(cfg_path.read_text(encoding="utf-8"))
-    doc_tokens = extract_documented_code_tokens(doc_path.read_text(encoding="utf-8"))
-    missing = sorted(k for k in cfg_keys if k not in doc_tokens)
+    cfg_text = cfg_path.read_text(encoding="utf-8")
+    cfg_keys = extract_example_config_keys(cfg_text)
+    if not cfg_keys:
+        return ["[config-keys] 无法从 config.example.yaml 解析配置键"]
+    doc_text = doc_path.read_text(encoding="utf-8")
+    missing = cfg_keys - extract_documented_code_tokens(doc_text)
+
+    # 有独立二级标题的配置段还需在本节覆盖子键，避免用 recovery.disabled 抵掉 auto_update.disabled。
+    sections = {}
+    for section in re.split(r"^## ", doc_text, flags=re.M)[1:]:
+        title, _, body = section.partition("\n")
+        sections[title.strip()] = extract_documented_code_tokens(body)
+    for block in re.split(r"(?=^[a-z][a-z0-9_]*:)", cfg_text, flags=re.M):
+        name = block.partition(":")[0]
+        if name in sections:
+            absent = extract_example_config_keys(block) - {name} - sections[name] - missing
+            missing.update(f"{name}.{key}" for key in absent)
     if not missing:
         return []
     return [
-        f"[config-keys] reference/config-file.md 缺少 config.example.yaml 中的配置键：{', '.join(missing)}"
+        f"[config-keys] reference/config-file.md 缺少 config.example.yaml 中的配置键：{', '.join(sorted(missing))}"
     ]
 
 
@@ -223,15 +240,15 @@ def check_api_scopes(nsim_dir: pathlib.Path) -> list[str]:
     ops_path = nsim_dir / "internal" / "server" / "openapi" / "operations.gen.go"
     doc_path = DOCS_ROOT / "reference" / "api-scopes.md"
     if not ops_path.is_file():
-        return []
+        return ["[api-scopes] nsim 仓库缺少 internal/server/openapi/operations.gen.go"]
     if not doc_path.is_file():
         return ["[api-scopes] 缺少 src/content/docs/reference/api-scopes.md"]
 
     ops_text = ops_path.read_text(encoding="utf-8")
     m = re.search(r"var\s+KnownScopes\s*=\s*\[\]string\{([^}]+)\}", ops_text)
-    if not m:
+    scopes = re.findall(r'"([^"]+)"', m.group(1)) if m else []
+    if not scopes:
         return ["[api-scopes] 无法从 operations.gen.go 解析 KnownScopes"]
-    scopes = re.findall(r'"([^"]+)"', m.group(1))
     doc_text = doc_path.read_text(encoding="utf-8")
     doc_code_spans = {s.strip() for s in re.findall(r"`([^`\n]+)`", doc_text)}
     missing = [s for s in scopes if s not in doc_code_spans]
@@ -308,8 +325,10 @@ def parse_compose_nsim_service(yaml_text: str) -> dict[str, object]:
 def check_compose_alignment(nsim_dir: pathlib.Path) -> list[str]:
     compose_path = nsim_dir / "deploy" / "docker" / "docker-compose.yml"
     doc_path = DOCS_ROOT / "guides" / "deploy" / "install-docker.md"
-    if not compose_path.is_file() or not doc_path.is_file():
-        return []
+    if not compose_path.is_file():
+        return ["[compose] nsim 仓库缺少 deploy/docker/docker-compose.yml"]
+    if not doc_path.is_file():
+        return ["[compose] 缺少 src/content/docs/guides/deploy/install-docker.md"]
 
     doc_text = doc_path.read_text(encoding="utf-8")
     blocks = re.findall(r"```yaml\n(.*?)```", doc_text, re.S)
@@ -331,6 +350,14 @@ def check_compose_alignment(nsim_dir: pathlib.Path) -> list[str]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="在 astro build 后检查文档与跨仓一致性")
+    parser.add_argument(
+        "--require-nsim",
+        action="store_true",
+        help="必须执行跨仓对账。用 NSIM_DIR 指定 nsim 仓库，未指定时自动查找相邻仓库",
+    )
+    args = parser.parse_args()
+
     errors: list[str] = []
     errors.extend(check_md_no_mdx())
     errors.extend(check_dist_html())
@@ -339,22 +366,27 @@ def main() -> int:
     errors.extend(parity_errors)
 
     nsim_dir = find_nsim_repo()
-    cross_repo_ran = False
-    if nsim_dir is not None:
-        cross_repo_ran = True
-        errors.extend(check_config_keys(nsim_dir))
-        errors.extend(check_api_scopes(nsim_dir))
-        errors.extend(check_compose_alignment(nsim_dir))
+    if nsim_dir is None:
+        if args.require_nsim:
+            errors.append("[nsim] --require-nsim 要求跨仓对账，请用 NSIM_DIR 指定 nsim 仓库")
+            extra = "未找到 nsim 仓库，无法执行跨仓对账"
+        else:
+            extra = "未检测到相邻 nsim 仓库，已跳过跨仓对账"
+    else:
+        cross_errors = check_config_keys(nsim_dir)
+        cross_errors.extend(check_api_scopes(nsim_dir))
+        cross_errors.extend(check_compose_alignment(nsim_dir))
+        errors.extend(cross_errors)
+        extra = (
+            f"跨仓对账失败（{nsim_dir}）"
+            if cross_errors
+            else "跨仓对账已执行（配置键、API 权限、Docker Compose 均通过）"
+        )
 
     for err in errors:
         print(err, file=sys.stderr)
 
     status = "通过" if not errors else f"失败（{len(errors)} 项问题）"
-    extra = (
-        f"跨仓对账已执行（{nsim_dir.name}）"
-        if cross_repo_ran
-        else "未检测到相邻 nsim 仓库，已跳过跨仓对账"
-    )
     print(f"文档检查{status}（双语扩展名比对 {shared_count} 页；{extra}）")
     return 1 if errors else 0
 
