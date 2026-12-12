@@ -73,7 +73,8 @@ def check_links(root):
                 if url.scheme not in ("http", "https") or url.hostname != urlsplit(SITE).hostname:
                     continue
                 target = decode(url.path or "/")
-                fragment = decode(url.fragment)
+                # 文本片段由浏览器匹配。若前面另有元素锚点，仍须核对该锚点。
+                fragment = decode(url.fragment.partition(":~:text=")[0])
             except ValueError as error:
                 errors.add(f"{route} → {href}（地址错误，{error}）")
                 continue
@@ -84,7 +85,7 @@ def check_links(root):
             if target not in pages:
                 if target not in files:
                     errors.add(f"{route} → {href}（缺少页面或文件）")
-            elif fragment and fragment not in pages[target].anchors:
+            elif fragment and fragment.lower() != "top" and fragment not in pages[target].anchors:
                 errors.add(f"{route} → {href}（缺少锚点 #{fragment}）")
     return len(pages), sorted(errors)
 

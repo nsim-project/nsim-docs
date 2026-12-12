@@ -4,11 +4,14 @@
 from __future__ import annotations
 
 import argparse
+from functools import lru_cache
 from html import unescape
 from html.parser import HTMLParser
+import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
@@ -28,6 +31,74 @@ BAD_TEXT = {
     "不适用的示例地址": "192.0.2." + "10",
     "私钥片段": "AGE-" + "SECRET-KEY-",
 }
+
+
+# 复用当前 Astro 安装中的解析器。只传入文本，不执行 MDX 或读取外部配置。
+# 批量解析全站，避免每篇文档单独启动 Node。
+PARSE = """
+import {readFileSync} from 'node:fs'
+import {markdownToMdast, mdxToMdast} from 'satteri'
+import {parse} from 'yaml'
+
+const parsers = {md: markdownToMdast, mdx: mdxToMdast, yaml: text => parse(text)}
+const result = JSON.parse(readFileSync(0, 'utf8')).map(([type, text], i) => {
+  try {
+    return parsers[type](text, {position: false})
+  } catch {
+    // 异常消息可能含 YAML 原文，不回显。
+    console.error(i)
+    process.exit(1)
+  }
+})
+process.stdout.write(JSON.stringify(result))
+"""
+
+
+def parse_batch(sources):
+    try:
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", PARSE], cwd=REPO_ROOT,
+            input=json.dumps(list(sources.values()), ensure_ascii=False),
+            capture_output=True, encoding="utf-8",
+        )
+    except OSError as exc:
+        raise ValueError("无法运行 Node，请检查本地构建环境") from exc
+    if result.returncode:
+        index = result.stderr.strip()
+        if index.isdigit() and int(index) < len(sources):
+            raise ValueError(f"无法解析 {list(sources)[int(index)]}")
+        raise ValueError("无法启动 YAML / Markdown 解析器，请检查本地 npm 依赖")
+    return dict(zip(sources, json.loads(result.stdout), strict=True))
+
+
+@lru_cache(maxsize=16)
+def parse_text(text, kind="md"):
+    return parse_batch({kind: (kind, text)})[kind]
+
+
+def nodes(tree):
+    yield tree
+    for child in tree.get("children", []):
+        yield from nodes(child)
+
+
+def plain_text(node):
+    """取可见文字，忽略行内代码、加粗等排版差异。"""
+    return "".join(n["value"] for n in nodes(node) if n["type"] in {"text", "inlineCode"}).strip()
+
+
+def tables(tree):
+    """用二级标题定位配置段，用表头定位列。保留缺列的行，交给各项检查报错。"""
+    section = ""
+    for node in nodes(tree):
+        if node["type"] == "heading" and node["depth"] == 2:
+            section = plain_text(node)
+        elif node["type"] == "table":
+            header, *rows = node["children"]
+            columns = [plain_text(c).casefold() for c in header["children"]]
+            yield section, columns, [
+                dict(zip(columns, map(plain_text, row["children"]))) for row in rows
+            ]
 
 
 def documents():
@@ -148,33 +219,73 @@ def check_bilingual_extension_parity():
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif"}
 
 
-def image_urls(text):
-    """解析正文里的行内及引用式图片、MDX 导入和 HTML 图片属性。"""
-    definitions = {k.casefold(): v for k, v in re.findall(r"(?m)^\s*\[([^\]]+)\]:\s*<?([^>\s]+)", text)}
-    for match in re.finditer(r"!\[([^\]]*)\](?:\(\s*(?:<([^>]+)>|([^\s)]+))|\[([^\]]*)\])?", text):
-        alt, angled, inline, label = match.groups()
-        ref = angled or inline or definitions.get((label or alt).casefold())
-        if ref:
-            yield ref
-        elif label is not None:
-            yield ""
-    for url in re.findall(r"""(?m)^\s*import\s+(?:[^;'\"]*?\s+from\s+)?['"]([^'"]+)['"]""", text):
-        if Path(urlsplit(url).path).suffix.lower() in IMAGE_SUFFIXES:
-            yield url
-    for tag in re.findall(r"<(?:img|image|source)\b[^>]*>", text, re.I):
-        for name, _, value in re.findall(r"""\b(src|srcset)\s*=\s*\{?\s*(['"])(.*?)\2""", tag, re.I | re.S):
-            if name.lower() == "src":
-                yield value
-            elif not value.startswith("data:"):
-                for part in value.split(","):
-                    if part.strip():
-                        yield part.split()[0]
+def image_attributes(tag, attrs):
+    if tag.lower() not in {"img", "image", "source"}:
+        return
+    for name, value in attrs:
+        if not isinstance(value, str):
+            continue
+        if name.lower() == "src":
+            yield value
+        elif name.lower() == "srcset" and not value.startswith("data:"):
+            for part in value.split(","):
+                if part.strip():
+                    yield part.split()[0]
+
+
+class HtmlImages(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.urls = []
+
+    def handle_starttag(self, tag, attrs):
+        self.urls.extend(image_attributes(tag, attrs))
+
+
+def image_urls(tree):
+    """只检查实际图片节点、HTML/JSX 静态属性以及 MDX 中的图片导入。"""
+    definitions = {}
+    for node in nodes(tree):
+        if node["type"] == "definition":
+            definitions.setdefault(node["identifier"], node["url"])
+    for node in nodes(tree):
+        kind = node["type"]
+        if kind == "image":
+            yield node["url"]
+        elif kind == "imageReference":
+            yield definitions.get(node["identifier"], "")
+        elif kind == "html":
+            parser = HtmlImages()
+            parser.feed(node["value"])
+            parser.close()
+            yield from parser.urls
+        elif kind in {"mdxJsxFlowElement", "mdxJsxTextElement"} and node.get("name"):
+            attrs = {}
+            for attr in node["attributes"]:
+                value = attr.get("value")
+                if isinstance(value, dict):  # src={'./example.png'}
+                    literal = re.fullmatch(r"""(['"])(.*?)\1""", value["value"].strip())
+                    value = literal[2] if literal else None
+                if attr.get("name"):
+                    attrs[attr["name"]] = value
+            yield from image_attributes(node["name"], attrs.items())
+        elif kind == "mdxjsEsm":
+            imports = r"""(?m)^\s*import\s+(?:[^;'"]*?\s+from\s+)?['"]([^'"]+)['"]"""
+            for url in re.findall(imports, node["value"]):
+                if Path(urlsplit(url).path).suffix.lower() in IMAGE_SUFFIXES:
+                    yield url
 
 
 def check_images():
     errors, used = [], set()
-    for path in documents():
-        for url in image_urls(prose(path.read_text(encoding="utf-8"))):
+    sources = {p.relative_to(DOCS_ROOT): (p.suffix[1:], p.read_text(encoding="utf-8")) for p in documents()}
+    try:
+        trees = parse_batch(sources)
+    except ValueError as error:
+        return [f"[images] {error}"]
+    for rel, tree in trees.items():
+        path = DOCS_ROOT / rel
+        for url in image_urls(tree):
             parsed = urlsplit(url)
             if parsed.scheme or parsed.netloc:
                 continue
@@ -207,32 +318,49 @@ KEY = r"[a-z][a-z0-9_]*"
 
 
 def example_values(text):
-    """读取示例使用的块映射、空列表及注释中的列表条目，不依赖注释标题。"""
-    values = {}
-    parents = []
-    example = False
-    for line in text.splitlines():
-        if line.startswith("#"):
-            line = line.removeprefix("#").removeprefix(" ")
-            if re.fullmatch(r"(devices|readers):\s*", line):
-                example = True
-            elif not example or not line.startswith(" "):
-                continue
-        else:
-            example = False
-        match = re.match(rf"^( *)(?:- +)?({KEY}):(?:\s+(.*))?$", line.rstrip())
-        if not match:
+    """按 YAML 结构展平配置。另读空数组下方的注释示例，不让示例掩盖缺失的顶层键。"""
+    sources = {"示例配置": ("yaml", text)}
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        header = re.fullmatch(r"""#\s*(['"]?)(devices|readers)\1\s*:\s*(?:#.*)?""", line)
+        if not header:
             continue
-        indent = match.start(2)
-        while parents and parents[-1][0] >= indent:
-            parents.pop()
-        key = match[2]
-        path = ".".join([name for _, name in parents] + [key])
-        value = (match[3] or "").partition("#")[0].strip()
-        if value or path in ARRAYS:
-            values[path] = value.strip("\"'")
-        if not value or path in ARRAYS:
-            parents.append((indent, key + "[]" if path in ARRAYS else key))
+        block = []
+        for raw in lines[i + 1:]:
+            if not raw.strip() or raw.strip() == "#":
+                block.append("")
+                continue
+            if not raw.startswith("#"):
+                break
+            item = raw[1:].removeprefix(" ")
+            if not item.startswith(" ") and not item.startswith("- "):
+                break
+            block.append(item)
+        sources[header[2]] = ("yaml", "\n".join(block))
+
+    parsed = parse_batch(sources)
+    values = {}
+
+    def collect(mapping, prefix=""):
+        if not isinstance(mapping, dict):
+            raise ValueError("示例配置应为键值映射")
+        for key, value in mapping.items():
+            path = prefix + key
+            if isinstance(value, dict) and value:
+                collect(value, path + ".")
+            else:
+                values[path] = value
+                if isinstance(value, list):
+                    for entry in value:
+                        if isinstance(entry, dict):
+                            collect(entry, path + "[].")
+
+    collect(parsed.pop("示例配置"))
+    for name, items in parsed.items():
+        if not isinstance(items, list) or not items:
+            raise ValueError(f"无法解析 {name} 注释列表")
+        for item in items:
+            collect(item, name + "[].")
     return values
 
 
@@ -246,27 +374,34 @@ def expand_key(name):
 
 
 def documented_values(text):
-    """章节提供命名空间，只读取键列。速查、正文、默认值中的同名词不能抵消漏项。"""
+    """只读配置段的键列，避免速查表、正文或其他列的同名词抵消漏项。"""
+    tree = parse_text(text)
     values = {}
-    sections = []
-    for line in text.splitlines():
-        if line.startswith("## "):
-            sections = re.split(r"\s+与\s+", line[3:].strip().strip("`"))
-            if not all(re.fullmatch(KEY, name) for name in sections):
-                sections = []
-            for name in sections:
-                if name in ARRAYS or name.startswith("ignored_"):
-                    values[name] = ""
+    for node in nodes(tree):
+        if node["type"] == "heading" and node["depth"] == 2:
+            for key in re.split(r"\s+与\s+", plain_text(node)):
+                if key in ARRAYS or key.startswith("ignored_"):
+                    values[key] = ""
+
+    found = False
+    for section, columns, rows in tables(tree):
+        sections = re.split(r"\s+与\s+", section)
+        if not all(re.fullmatch(KEY, name) for name in sections):
             continue
-        if not sections or not line.startswith("|"):
-            continue
-        cells = line.split("|")
-        for span in re.findall(r"`([^`]+)`", cells[1]):
-            for key in expand_key(span):
-                if len(sections) == 1 and key.split(".")[0].removesuffix("[]") not in sections:
-                    key = sections[0] + "." + key
-                key = re.sub(r"^(devices|readers)\.", r"\1[].", key)
-                values[key] = cells[3].strip(" `") if len(cells) > 3 else ""
+        if columns.count("键") != 1 or columns.count("默认值") != 1 or not rows:
+            raise ValueError(f"{section} 配置表缺少键、默认值列或内容")
+        found = True
+        for row in rows:
+            if not row.get("键"):
+                raise ValueError(f"{section} 配置表有空键")
+            for span in re.split(r"\s*[、/]\s*", row["键"]):
+                for key in expand_key(span):
+                    if len(sections) == 1 and key.split(".")[0].removesuffix("[]") not in sections:
+                        key = section + "." + key
+                    key = re.sub(r"^(devices|readers)\.", r"\1[].", key)
+                    values[key] = row.get("默认值", "")
+    if not found:
+        raise ValueError("未识别到配置键表")
     return values
 
 
@@ -283,8 +418,11 @@ def check_config_keys(nsim_dir):
     doc = DOCS_ROOT / "reference/config-file.md"
     if not cfg.is_file() or not doc.is_file():
         return ["[config-keys] 缺少 config.example.yaml 或 reference/config-file.md"]
-    expected = example_values(cfg.read_text(encoding="utf-8"))
-    actual = documented_values(doc.read_text(encoding="utf-8"))
+    try:
+        expected = example_values(cfg.read_text(encoding="utf-8"))
+        actual = documented_values(doc.read_text(encoding="utf-8"))
+    except ValueError as error:
+        return [f"[config-keys] {error}"]
     if not expected:
         return ["[config-keys] 无法解析示例配置"]
     errors = differences("config-keys", expected.keys(), actual.keys())
@@ -292,6 +430,52 @@ def check_config_keys(nsim_dir):
     if profile in expected and expected[profile] != actual.get(profile):
         errors.append(f"[config-default] {profile} 默认机型不一致")
     return errors
+
+
+# 界面分组对应的权限域。仅对账 KnownScopes 的并集无法发现整组互换。
+SCOPE_GROUPS = {
+    "设备": "device", "卡与 eSIM": "card", "网络（含换 IP）": "network",
+    "代理": "proxy", "短信": "sms", "语音": "voice", "自动化": "automation",
+    "系统": "system", "完整管理权限（界面不提供勾选）": "admin",
+}
+SCOPE_COLUMNS = ("「权限」分组", "scope")
+EXAMPLE_COLUMNS = ("operationid", "可用权限", "固定要求双请求头")
+SCOPE_NAME = rf"{KEY}:{KEY}"
+
+
+def scope_names(cell):
+    return {name for name in re.split(r"\s*(?:/|、|,|，|或)\s*", cell) if name}
+
+
+def declared_scopes(tree, expected):
+    """只在权限声明附近或建议授权列提取名称，普通地址占位符也可能形如 host:port。"""
+    domains = {scope.partition(":")[0] for scope in expected}
+    declaration = re.compile(
+        rf"(权限(?:范围)?|\bscopes?\b|授予|勾选|持有|需要|需|要求|包含|可用|仅用)"
+        rf"\s*(?:为|是|包括|示例)?\s*[：:]?\s*[(（]?\s*"
+        rf"({SCOPE_NAME}(?:\s*(?:或|和|与|/|、|,|，)\s*{SCOPE_NAME})*)", re.I
+    )
+    for node in nodes(tree):
+        if node["type"] == "paragraph":
+            line = plain_text(node)
+            for label, group in declaration.findall(line):
+                for scope in re.findall(SCOPE_NAME, group):
+                    # “需要 / 可用”也可引出地址。没有明确权限词时仅核对已知域。
+                    if label in {"需要", "需", "要求", "包含", "可用", "仅用"} and scope.partition(":")[0] not in domains:
+                        continue
+                    yield scope
+            yield from re.findall(rf"({SCOPE_NAME})\s*(?:权限|scope\b)", line)
+    for _, _, rows in tables(tree):
+        for row in rows:
+            yield from re.findall(SCOPE_NAME, row.get("建议勾选", ""))
+
+
+def contract_rows(tree, required):
+    matches = [rows for _, columns, rows in tables(tree)
+               if all(columns.count(name) == 1 for name in required)]
+    if len(matches) != 1 or not any(any(row.values()) for row in matches[0]):
+        raise ValueError(f"未识别到唯一且非空的契约表（{'、'.join(required)}）")
+    return matches[0]
 
 
 def check_api_scopes(nsim_dir):
@@ -304,9 +488,6 @@ def check_api_scopes(nsim_dir):
     expected = set(re.findall(r'"([^"]+)"', match[1])) if match else set()
     if not expected:
         return ["[api-scopes] 无法解析 KnownScopes"]
-    text = doc.read_text(encoding="utf-8")
-    table = set()
-    errors = []
     # operationId 由生成代码中的常量映射到各接口，不能从方法名猜危险位。
     ids = dict(re.findall(r'^\s*(Op\w+)\s*=\s*"([^"]+)"', source, re.M))
     operations = {}
@@ -315,101 +496,65 @@ def check_api_scopes(nsim_dir):
     ):
         if op in ids:
             operations[ids[op]] = (set(re.findall(r'"([^"]+)"', scopes)), danger == "true")
-    scope_table = examples = False
-    for line in text.splitlines():
-        if not line.startswith("|"):
-            scope_table = examples = False
-            continue
-        cells = [cell.strip() for cell in line.split("|")]
-        if len(cells) < 4:
-            continue
-        if cells[2] == "scope" or cells[1] == "operationId":
-            scope_table = cells[2] == "scope"
-            examples = cells[1] == "operationId"
-            continue
-        if examples and cells[1].startswith("`"):
-            op = cells[1].strip("`")
-            grants = set(re.findall(r"`([^`]+)`", cells[2]))
-            if cells[3] not in {"是", "否"} or operations.get(op) != (grants, cells[3] == "是"):
-                errors.append(f"[api-example] {op} 的权限或危险标记不一致")
-        if not scope_table:
-            continue
-        names = re.findall(r"`([^`]+)`", cells[2])
-        if len({name.partition(":")[0] for name in names}) > 1:
-            errors.append(f"[api-scopes] {cells[1]} 的权限域不一致")
+    try:
+        tree = parse_text(doc.read_text(encoding="utf-8"))
+        groups = contract_rows(tree, SCOPE_COLUMNS)
+        examples = contract_rows(tree, EXAMPLE_COLUMNS)
+    except ValueError as error:
+        return [f"[api-scopes] {error}"]
+
+    table, errors = set(), []
+    for row in groups:
+        group = row.get(SCOPE_COLUMNS[0], "").strip("「」")
+        names = scope_names(row.get("scope", ""))
+        domain = SCOPE_GROUPS.get(group)
+        if not domain or not names or any(name.partition(":")[0] != domain for name in names):
+            errors.append(f"[api-scopes] {group} 的权限域不一致")
         table.update(names)
     errors.extend(differences("api-scopes", expected, table))
-    # 权限表之外的调用示例也不能引用已删除的 scope。
-    for name in sorted(set(re.findall(rf"`({KEY}:{KEY})`", text)) - expected - table):
+
+    for row in examples:
+        if not any(row.values()):
+            continue
+        op, grants, danger = (row.get(col, "") for col in EXAMPLE_COLUMNS)
+        if (not op or not grants or danger not in {"是", "否"} or
+                operations.get(op) != (scope_names(grants), danger == "是")):
+            errors.append(f"[api-example] {op or '缺少 operationId'} 的权限或危险标记不一致")
+
+    for name in sorted(set(declared_scopes(tree, expected)) - expected - table):
         errors.append(f"[api-scopes] 正文引用了未知权限 {name}")
     return errors
 
 
-def _normalize_compose_scalar(val: str) -> str:
-    val = val.split("#", 1)[0].strip()
-    if len(val) >= 2 and val[0] == val[-1] and val[0] in {"'", '"'}:
-        val = val[1:-1]
-    m = re.match(r"^\$\{[A-Za-z0-9_]+:-([^}]+)\}$", val)
-    if m:
-        return m.group(1)
-    return val
+def _normalize_compose_scalar(val):
+    text = str(val)
+    match = re.fullmatch(r"\$\{[A-Za-z0-9_]+:-([^}]+)\}", text)
+    return match[1] if match else text
 
 
-def parse_compose_nsim_service(yaml_text: str) -> dict[str, object]:
-    """无第三方依赖解析 docker-compose.yml 中 services.nsim 的关键字段。"""
-    result: dict[str, object] = {
-        "image": "",
-        "container_name": "",
-        "restart": "",
-        "driver": "",
-        "max-size": "",
-        "max-file": "",
-        "network_mode": "",
-        "cap_add": set(),
-        "device_cgroup_rules": set(),
-        "volumes": set(),
-        "environment": set(),
-    }
-    in_nsim = False
-    nsim_indent = -1
-    current_list: str | None = None
-    list_indent = -1
+def parse_compose_nsim_service(yaml_text):
+    """核对 services.nsim，支持列表和映射两种环境变量写法。"""
+    data = parse_text(yaml_text, "yaml")
+    try:
+        service = data["services"]["nsim"]
+        logging = service.get("logging", {})
+        options = logging.get("options", {})
+        result = {key: _normalize_compose_scalar(service.get(key, ""))
+                  for key in ("image", "container_name", "restart", "network_mode")}
+        result["driver"] = logging.get("driver", "")
+        for key in ("max-size", "max-file"):
+            result[key] = str(options.get(key, ""))
+        for key in ("cap_add", "device_cgroup_rules", "volumes"):
+            result[key] = set(service.get(key, []))
 
-    for raw_line in yaml_text.splitlines():
-        if not raw_line.strip() or raw_line.lstrip().startswith("#"):
-            continue
-        indent = len(raw_line) - len(raw_line.lstrip(" "))
-        stripped = raw_line.strip()
-
-        if not in_nsim:
-            if stripped == "nsim:":
-                in_nsim = True
-                nsim_indent = indent
-            continue
-
-        if indent <= nsim_indent:
-            break
-
-        if current_list and indent > list_indent and stripped.startswith("- "):
-            item = _normalize_compose_scalar(stripped[2:])
-            if current_list == "environment":
-                name, _, value = item.partition("=")
-                if name:
-                    result["environment"].add((name, _normalize_compose_scalar(value)))  # type: ignore[union-attr]
-            else:
-                result[current_list].add(item)  # type: ignore[union-attr]
-            continue
-
-        current_list = None
-        m = re.match(r"^([a-z_-]+):\s*(.*)$", stripped)
-        if not m:
-            continue
-        key, val = m.group(1), m.group(2)
-        if key in result and isinstance(result[key], str):
-            result[key] = _normalize_compose_scalar(val)
-        elif key in {"cap_add", "device_cgroup_rules", "volumes", "environment"}:
-            current_list = key
-            list_indent = indent
+        env = service.get("environment", {})
+        if isinstance(env, list):
+            env = {name: value for name, _, value in (item.partition("=") for item in env)}
+        if not all(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key) for key in env):
+            raise ValueError("环境变量名无效")
+        result["environment"] = {k: _normalize_compose_scalar(v) for k, v in env.items()}
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise ValueError("无法解析 services.nsim 的配置结构") from exc
     return result
 
 
@@ -421,26 +566,34 @@ def check_compose_alignment(nsim_dir: Path) -> list[str]:
     if not doc_path.is_file():
         return ["[compose] 缺少 src/content/docs/guides/deploy/install-docker.md"]
 
-    doc_text = doc_path.read_text(encoding="utf-8")
-    blocks = re.findall(r"```yaml\n(.*?)```", doc_text, re.S)
-    doc_compose_raw = next((b for b in blocks if "services:" in b and "nsim:" in b), None)
-    if not doc_compose_raw:
-        return ["[compose] guides/deploy/install-docker.md 未找到 services.nsim YAML 代码块"]
+    try:
+        doc = parse_text(doc_path.read_text(encoding="utf-8"))
+        for node in nodes(doc):
+            if node["type"] != "code" or node.get("lang") not in {"yaml", "yml"}:
+                continue
+            data = parse_text(node["value"], "yaml")
+            if isinstance(data, dict) and isinstance(data.get("services"), dict) and "nsim" in data["services"]:
+                doc_spec = parse_compose_nsim_service(node["value"])
+                break
+        else:
+            return ["[compose] guides/deploy/install-docker.md 未找到 services.nsim YAML 代码块"]
+        truth = parse_compose_nsim_service(compose_path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        return [f"[compose] {error}"]
 
-    truth = parse_compose_nsim_service(compose_path.read_text(encoding="utf-8"))
-    doc_spec = parse_compose_nsim_service(doc_compose_raw)
-
-    errors: list[str] = []
+    # 不向 CI 日志写入任一侧的环境变量值（包括默认值）。
+    expected, actual = truth.pop("environment"), doc_spec.pop("environment")
+    errors = differences("compose-env", expected.keys(), actual.keys())
+    for name in sorted(expected.keys() & actual.keys()):
+        if expected[name] != actual[name]:
+            errors.append(f"[compose-env] {name} 的值不一致")
     for key in truth:
         if truth[key] != doc_spec[key]:
-            errors.append(
-                f"[compose] install-docker.md 的 {key} 与 deploy/docker/docker-compose.yml 不一致："
-                f"文档={doc_spec[key]!r}，真源={truth[key]!r}"
-            )
+            errors.append(f"[compose] install-docker.md 的 {key} 与 deploy/docker/docker-compose.yml 不一致")
     return errors
 
 
-def check_installation(nsim_dir):
+def check_installation(nsim_dir, required=False):
     """核对部署示例中的 systemd 指令及公开的主程序、probe 选项。"""
     errors = []
     service = nsim_dir / "deploy/systemd/nsim.service"
@@ -452,12 +605,19 @@ def check_installation(nsim_dir):
         ini = re.findall(r"```ini\n(.*?)```", binary_doc.read_text(encoding="utf-8"), re.S)
         actual = set(re.findall(fields, "\n".join(ini), re.M))
         errors.extend(differences("systemd", expected, actual))
+    elif required:
+        for path in (service, binary_doc):
+            if not path.is_file():
+                errors.append(f"[systemd] 缺少 {path.name}")
 
     doc = DOCS_ROOT / "reference/config-file.md"
     if not doc.is_file():
         return errors  # 配置检查已报告缺页
-    rows = re.findall(r"^\|\s*(`-+[^|]+)\|", doc.read_text(encoding="utf-8"), re.M)
-    flags = set(re.findall(r"`(-+[\w-]+)", "\n".join(rows)))
+    try:
+        rows = contract_rows(parse_text(doc.read_text(encoding="utf-8")), ("命令或参数",))
+        flags = {flag for row in rows for flag in re.findall(r"-+[\w-]+", row.get("命令或参数", ""))}
+    except ValueError as error:
+        return errors + [f"[cli] {error}"]
     for name, receiver, prefix in [("main", "flag", "-"), ("probe", "fs", "--")]:
         source = nsim_dir / f"cmd/nsim/{name}.go"
         if source.is_file():
@@ -465,6 +625,8 @@ def check_installation(nsim_dir):
             names = re.findall(pattern, source.read_text(encoding="utf-8"), re.M)
             actual = {item for item in flags if item.startswith("--") == (prefix == "--")}
             errors.extend(differences(name + "-flags", {prefix + item for item in names}, actual))
+        elif required:
+            errors.append(f"[{name}-flags] 缺少 cmd/nsim/{name}.go")
     return errors
 
 
@@ -496,7 +658,7 @@ def main() -> int:
         cross_errors = check_config_keys(nsim_dir)
         cross_errors.extend(check_api_scopes(nsim_dir))
         cross_errors.extend(check_compose_alignment(nsim_dir))
-        cross_errors.extend(check_installation(nsim_dir))
+        cross_errors.extend(check_installation(nsim_dir, required=args.require_nsim))
         errors.extend(cross_errors)
         extra = (
             f"跨仓对账失败（{nsim_dir}）"
