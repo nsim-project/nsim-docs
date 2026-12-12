@@ -7,24 +7,36 @@ sidebar:
 
 import { Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
-支持自更新的 Linux 部署可以在「设置 › 关于 › 软件更新」里直接安装新版。Docker 默认通过更换镜像升级，不支持自更新的二进制部署需要替换程序，两种做法见[手动升级](#手动升级)。
+Docker 部署靠更换镜像升级。Linux 二进制部署先看「设置 › 关于 › 软件更新」，确认是否支持应用内更新。
 
 :::caution
 安装与回退都会重启 nSIM，正在进行的通话和代理连接会中断。新版本还可能更改数据库结构，升级前请在「设置 › 关于」记下当前版本号，点「备份数据」[导出加密备份](/guides/deploy/backup-restore/#导出一份备份)。
 :::
 
+如果你用 Docker 部署，或看到「当前构建未配置正式发布签名公钥」的提示，请[手动升级](#手动升级)。
+
 ## 在应用内更新 <Badge text="实验性" variant="caution" />
 
-应用内更新需要内置发布签名公钥的 Linux 正式版，程序目录也要允许 nSIM 写入和执行文件。具体以「软件更新」页的提示为准。支持自更新时，默认自动检查并下载更新，「空闲自动安装」默认关闭。
+应用内更新需要支持自更新的 Linux 正式构建，程序目录须可写且允许执行。
 
-- **想现在安装**，点「检查更新」，找到新版后点「下载并安装」。如果更新包已经下载并校验过，直接点「立即安装」。「中断并安装」会打断正在进行的通话或任务，建议等它们结束再试。
-- **想等空闲时安装**，需要由 systemd 或 procd 托管 nSIM。开启「空闲自动安装」后可调整「安装时段」。默认按服务器时间在 03:00–05:00 尝试安装已发布满 48 小时的版本。遇到通话、近期短信收发或活跃代理连接等情况会推迟安装。
+支持时默认检查并下载稳定版，切换到测试版要另行确认。「空闲自动安装」默认关闭。只关闭自动检查仍可手动检查，配置文件中的总开关会关闭整个自更新功能。
+
+- **想现在安装**，先等通话、发信、切卡和备份任务结束，强制安装会打断它们。点「检查更新」，有新版时选「下载并安装」。已下载并通过校验的版本可点「立即安装」。只有能接受中断时才选「中断并安装」。
+- **想等空闲时安装**，需要由 systemd 或 procd 托管 nSIM。开启「空闲自动安装」后可调整「安装时段」。默认按服务器时间在 03:00–05:00 尝试安装已发布满 48 小时的版本。遇到通话、近期短信收发或活跃代理连接等情况会推迟安装。安装时段可以跨午夜。
 
 如果只想自己决定何时重启，保持「空闲自动安装」关闭即可。点「取消」只取消本次尝试，想略过某个版本可点「跳过此版本」。
 
+新版启动失败时会尝试自动恢复，不能保证每次都成功。先核对当前版本和更新记录再决定是否手动处理。成功通知默认关闭，失败和自动恢复会尝试通过设备告警渠道通知。
+
 ## 手动升级
 
-以下命令按安装目录 `/opt/nsim` 编写。Docker 部署先确认已把本地的 `data` 目录整个挂载到 `/app/data`。如果要离线回退，可在停机后打包 `config` 和 `data`。已有同名备份或旧程序时，先改名留存，避免被覆盖。
+手动升级会中断通话和代理连接，也不会生成应用内回退点。确认已记下当前版本号并备份，等设备空闲再操作。
+
+以下以 `/opt/nsim` 为例。先核对发布来源与目标版本。Docker 部署还要确认配置、数据库和配套主密钥已完整挂载。
+
+:::caution
+下面的归档没有加密，包含主密钥。命令会新建私有目录，请记下打印的路径，妥善保管。任何步骤失败都先停止，不要继续替换或启动。
+:::
 
 <Tabs syncKey="deploy">
 <TabItem label="Docker">
@@ -36,11 +48,12 @@ import { Badge, Tabs, TabItem } from '@astrojs/starlight/components';
    docker compose pull
    ```
 
-2. 如果要保留整目录备份，停止容器并打包当前配置与数据。
+2. 确认镜像与目标版本一致，再停止容器并保存配置和数据。
 
    ```bash
-   docker compose stop &&
-   tar czf /root/nsim-before-upgrade.tar.gz config data
+   umask 077 && saved=$(mktemp -d /root/nsim-upgrade-XXXXXX) && echo "$saved" &&
+   docker compose stop && tar czf "$saved/files.tar.gz" config data &&
+   tar tzf "$saved/files.tar.gz" >/dev/null
    ```
 
 3. 启动新版本容器。
@@ -52,20 +65,22 @@ import { Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 </TabItem>
 <TabItem label="二进制文件">
 
-从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载适合主机架构的程序。以下命令以 systemd 部署为例，请把示例文件名换成实际下载的文件名。
+从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载对应架构的程序，用 `sha256sum` 对照该版本公布的校验值。只有核验通过才继续。下面以 systemd 为例，把 `new_bin` 设为已核验文件的绝对路径。
 
 1. 停止 nSIM，备份配置、数据和旧程序。
 
    ```bash
+   new_bin='/请替换为已核验的文件路径' && test -f "$new_bin" &&
+   umask 077 && saved=$(mktemp -d /root/nsim-upgrade-XXXXXX) && echo "$saved" &&
    systemctl stop nsim &&
-   tar czf /root/nsim-before-upgrade.tar.gz -C /opt/nsim config data &&
-   cp /opt/nsim/nsim /opt/nsim/nsim.old
+   tar czf "$saved/files.tar.gz" -C /opt/nsim config data &&
+   tar tzf "$saved/files.tar.gz" >/dev/null && cp -p /opt/nsim/nsim "$saved/nsim"
    ```
 
 2. 换上新程序并启动。
 
    ```bash
-   install -m 0755 'nsim_<新版本>_linux_amd64' /opt/nsim/nsim &&
+   install -m 0755 "${new_bin:?}" /opt/nsim/nsim &&
    systemctl start nsim
    ```
 
@@ -83,42 +98,42 @@ import { Badge, Tabs, TabItem } from '@astrojs/starlight/components';
 
 ### 在应用内回退 <Badge text="实验性" variant="caution" />
 
-应用内更新后，打开「设置 › 关于 › 软件更新」。只有上一版本的回退点仍可用时，页面才会显示「版本回退」。回退点保留 7 天。如果正在更新或有待生效的备份恢复，请等它完成后再操作。
+应用内更新后，打开「设置 › 关于 › 软件更新」。只有上一版本的回退点仍可用时，页面才会显示「版本回退」。新版通过健康检查后，回退点通常保留 7 天。如果正在更新或有待生效的备份恢复，请等它完成后再操作。
 
 :::danger
-回退会重启服务。如果必须还原数据库快照，快照之后新增的短信和通话记录将无法在界面中查看，库内设置也会退回快照时的状态。请点「先备份数据」导出当前数据。
+回退会重启服务。如果要还原数据库快照，之后新增的记录不会合并，库内设置也会退回。旧卡策略可能让境外卡重新驻网并产生漫游费。**配置文件会单独检查**，旧程序读不了现有配置时还可能换回升级前的配置，并另存现件。登录、访问地址和网络设置都可能改变。先点「先备份数据」，再单独留好现用配置。
 :::
 
 核对「可恢复快照」的版本和时间，点下方带目标版本号的回退按钮。nSIM 会检查数据库结构和数据格式，并在「恢复到上一版本」确认框中说明结果。
 
-- **数据库兼容时**，只换回旧程序，升级后收到的短信、新增的通话记录和库内设置都会保留，无需再恢复备份。
+- **数据库兼容时**，换回旧程序并沿用当前数据库，升级后的短信、通话记录和库内设置会保留。配置仍可能单独还原。
 - **必须一并回退数据库时**，确认框会列出快照时间、此后新增的短信和通话记录数量，以及当前数据库的另存路径。如果还要在界面里查看这些记录，先取消回退。
 
-决定回退后，按提示输入目标版本号并确认。
+缺少快照或验证失败时不要强行换文件。确认能接受结果后，按提示输入目标版本号并确认。恢复后检查就绪状态、登录、网络、卡策略和短信收发。
 
 ### 手动降级
 
-手动更换镜像或程序不会生成应用内回退点。手动降级前请核对旧版本与当前数据库的兼容性。无法确认兼容时，不要直接用旧版本打开当前数据库。
+手动更换镜像或程序不会生成应用内回退点。手动降级前请核对旧版本与当前数据库及配置的兼容性。无法确认兼容时，不要直接用旧版本打开当前数据库。
 
 :::danger
-用升级前的备份恢复，会把配置和数据一起换回备份时的状态，之后收到的短信和做过的修改不会合并回来。降级前先备份现有数据，等通话和任务结束再停机。
+恢复升级前的备份会换回旧数据库和随包保存的配置，之后收到的短信和做过的修改不会合并回来。旧卡策略生效后可能重新驻网并产生漫游费。降级前先核对卡和资费，备份现有数据，等通话和任务结束再停机。
 :::
 
 如果只有网页导出的 `.tar.gz.age` 加密备份，先停掉当前服务，保留现有目录，用独立的配置和数据目录启动对应的旧版本，再按[从备份恢复](/guides/deploy/backup-restore/#从备份恢复)导入升级前的备份。
 
 如果按上面的命令备份了整个目录，确认备份与旧版本对应后再继续。任一步报错都请先停下。
 
-1. Docker 部署在 `/opt/nsim` 下运行 `docker compose down`，把 `docker-compose.yml` 的 `image:` 改回升级前的具体版本号。二进制部署运行 `systemctl stop nsim`，确认已保留 `/opt/nsim/nsim.old`。
+1. Docker 部署在 `/opt/nsim` 下运行 `docker compose down`，把 `docker-compose.yml` 的 `image:` 改回升级前的具体版本号。二进制部署运行 `systemctl stop nsim`，确认已保留配套的程序副本。
 2. 将现有配置和数据移到单独的目录，再解开升级前的备份。
 
    ```bash
-   cd /opt/nsim &&
-   tar tzf /root/nsim-before-upgrade.tar.gz >/dev/null &&
+   backup='/请替换为升级前记下的目录' && cd /opt/nsim &&
+   tar tzf "$backup/files.tar.gz" >/dev/null &&
    saved=$(mktemp -d ./before-rollback.XXXXXX) &&
    mv config data "$saved/" &&
-   tar xzf /root/nsim-before-upgrade.tar.gz
+   tar xzf "$backup/files.tar.gz"
    ```
 
-3. Docker 部署运行 `docker compose up -d`。二进制部署运行 `mv nsim.old nsim && systemctl start nsim`。
+3. Docker 部署运行 `docker compose up -d`。二进制部署确认 `"$backup/nsim"` 是配套程序，运行 `cp -p nsim "${saved:?}/nsim" && install -m 0755 "${backup:?}/nsim" nsim && systemctl start nsim`。
 
-启动后在「设置 › 关于」确认版本号已回到升级前的版本。
+启动后在「设置 › 关于」确认版本号已回到升级前的版本。再核对就绪状态、登录、网络、卡策略、历史记录与短信收发。

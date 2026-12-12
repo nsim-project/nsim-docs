@@ -25,7 +25,7 @@ sidebar:
 | 项 | 说明 |
 | --- | --- |
 | 路径 | Docker 部署为 compose 目录下的 `config/config.yaml`（容器内 `/app/config/config.yaml`）；二进制部署由 `-c` 指定，默认工作目录下的 `config/config.yaml`。可在「设置 › 关于」查看当前「配置路径」。 |
-| 格式与生效 | YAML 格式，未写的键取默认值。手工编辑后需重启 nSIM 生效（界面支持热改的项除外）。 |
+| 格式与生效 | YAML 格式，未写的键取默认值。重启会中断通话与代理。手工编辑后需重启 nSIM 生效（界面支持热改的项除外）。 |
 | 写错的键 | 拼错或无法识别的配置键会在启动时逐条打印完整路径告警到 stderr 与 `logs/app.log`，不阻塞启动。 |
 | 权限 | 文件包含密码与备份口令，建议仅对运行 nSIM 的用户开放读写权限（如 `600`），同时确保 nSIM 进程对文件及其所在目录可写（创建管理员、改密、接管设备和配置 SIP 网关时会写回）。 |
 
@@ -35,7 +35,8 @@ sidebar:
 
 | 配置项 | 界面入口 | 修改后 |
 | --- | --- | --- |
-| `web.password`、`web.two_factor` | 首次引导、「设置 › 账号与安全」 | 写回配置文件（密码以加密哈希保存） |
+| `web.password`、`web.two_factor` | 首次引导、「设置 › 账号与安全」 | 写回配置文件（保存密码哈希） |
+| `vowifi.device_profile`、单设备终端设置 | 「默认对外机型」「对外终端身份」 | 单设备内置机型优先，未单设时跟随全局。下次重连或新会话采用 |
 | `devices`、`readers`、`ignored_*` | 「设置 › 设备接管」、设备「模组」页与选网 | 写回配置文件 |
 | `sip_gateway` | 「设置 › 语音 › Linphone 接听」 | 立即热生效并写回配置文件 |
 | `backup`（`dir` 除外） | 「设置 › 数据与备份 › 定时备份」 | 立即热生效并存入数据库，不再读取配置文件中的对应键；备份目录 `dir` 仍以配置文件为准 |
@@ -45,7 +46,7 @@ sidebar:
 
 ## 数据与日志目录
 
-路径均相对于工作目录（Docker 内为 `/app`），不可修改。`data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），不能放在 NFS、SMB 或 exFAT 上。
+以下列出相对工作目录的默认路径，Docker 内工作目录为 `/app`。`data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），不能放在 NFS、SMB 或 exFAT 上。
 
 | 路径 | 内容 |
 | --- | --- |
@@ -65,34 +66,36 @@ sidebar:
 | `port` | 管理界面监听端口或地址。写 `7575` / `":7575"` 监听全部网卡，写 `"127.0.0.1:7575"` 仅监听本机。 | `7575` | Docker 健康检查自动读取此项，改端口无需另配。 |
 | `trusted_proxies` | 允许采信 `X-Forwarded-For` 与 `X-Real-IP` 的反向代理 IP / CIDR 列表，如 `["127.0.0.1", "::1"]`。 | `[]` | 经 nginx、Caddy、Tailscale Serve 等反代访问时建议填写，见[放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/)。 |
 | `debug` | 开启调试级日志。 | `false` | 排查问题时临时打开。 |
-| `debug_domains` | 启动时即开启的协议栈调试域，逗号分隔，`all` 为全开。 | 空 | 仅在排查启动阶段问题时填写，运行中可在「诊断 › 日志」开关；排查完请清空。 |
+| `debug_domains` | 启动时即开启的协议栈调试域，逗号分隔，`all` 全开、`off` 关闭。 | 空 | 仅在排查启动阶段问题时填写，运行中可在「诊断 › 日志」开关。排查完请清空。 |
 
 ## web
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `username` | 管理员用户名。 | `admin` | 按需修改。 |
-| `password` | 管理员登录密码，可写明文；经引导或界面修改后会写回加密哈希。 | 空 | 留空时首次打开网页按引导设置；如需无人值守部署，可在首次启动前直接预设明文密码。忘记密码时删除该行或改为新明文并重启。 |
+| `username` | 管理员用户名。 | `admin` | 界面最多 64 个字符。 |
+| `password` | 登录密码。界面保存密码哈希，哈希不能用于登录。 | 空 | 界面要求至少 8 个字符、最多 72 字节，不能全为空白、用默认密码或与用户名相同。 |
 | `two_factor.enabled` | 启用通知渠道登录验证码。 | `false` | 建议直接在「设置 › 账号与安全」配置。 |
 | `two_factor.channel` | 发送登录验证码的渠道名（如 `telegram`、`bark`、`email`）。 | 空 | 需先在「通知」页配好对应渠道。 |
-| `two_factor.code_ttl_seconds` | 验证码有效期（秒）。 | `300` | 一般不改。 |
-| `two_factor.max_attempts` | 单次登录最多尝试次数。 | `5` | 一般不改。 |
+| `two_factor.code_ttl_seconds` | 验证码有效期（秒）。 | `300` | 界面可选 30–1800 秒，非正数取默认。 |
+| `two_factor.max_attempts` | 单次通知验证的尝试上限，与账号锁定分别计算。 | `5` | 界面可选 1–10，非正数取默认。 |
 
-当 `password` 为空或为默认密码 `admin` 时，nSIM 视为尚未初始化管理员：打开网页会直接进入首次使用引导（见[完成首次使用引导](/guides/deploy/first-login/)）。删除 `password` 一行并重启可回到该状态，此时所有浏览器会话失效，但 API Key 与身份验证器绑定保留，详见[打不开界面或登录不了](/troubleshooting/login-and-access/)。
+密码为空或为默认值 `admin` 时会进入创建管理员流程。清空密码不会解绑身份验证器。忘记密码请看[登录排查](/troubleshooting/login-and-access/)。
 
 ## devices
 
-已接管的蜂窝模组列表，通常直接在「设置 › 设备接管」接管后由系统自动写入。配置里只记录身份与策略，不写 `/dev` 路径——每次启动都会按 IMEI 重新识别设备路径。
+`devices` 默认为空列表。已接管的蜂窝模组列表，通常直接在「设置 › 设备接管」接管后由系统自动写入。配置里只记录身份与策略，不写 `/dev` 路径——每次启动都会按 IMEI 重新识别设备路径。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `id` | 设备 ID，短信和通话记录按此关联。 | 型号 + IMEI 后四位 | 创建后不要修改。 |
+| `id` | 设备 ID，短信和通话记录按此关联。 | 接管时生成 | 手工条目要明确填写，不直接改已有 ID。 |
 | `name` | 界面显示名称。 | 空 | 可随时修改。 |
 | `modem_imei` | 模组 IMEI，用于运行时定位硬件。 | 无 | 手工填写时必填。 |
+| `devices[].terminal_profile` | 模组对外使用的内置终端机型。 | 空 | 跟随全局。 |
+| `devices[].terminal_imei` | 本人设备的备用 IMEI。 | 空 | 留空时按机型与卡身份生成，见[机型规则](#vowifi)。 |
 | `device_backend` | 控制面：`at`、`qmi` 或 `mbim`。 | `at` | 建议在界面切换；`qmi` / `mbim` 必须与模组实际驱动匹配。 |
-| `disable_public_ip_redial` | 关闭公网探测连续失败后的自动重拨自愈。 | `false` | **专网或定向流量卡请设为 `true`**，避免因无法访问公网被每半小时重拨一次。 |
-| `operator_selection_mode` | 选网方式：`automatic` 或 `manual`。 | `automatic` | 建议在设备状态页修改。 |
-| `operator_selection_plmn` | 手动选网时的 PLMN 代码（如 `"46001"`）。 | 空 | 仅 `manual` 时生效。 |
+| `disable_public_ip_redial` | 仅关闭公网探测连续失败后的重拨。 | `false` | 默认连续 8 轮失败才升级为重拨，两次至少隔 30 分钟。无法访问公网的专网卡可设 `true`。 |
+| `operator_selection_mode` | 选网方式：`automatic` 或 `manual`。 | `automatic` | 选网可能断线或漫游，请先核对费用。 |
+| `operator_selection_plmn` | 手动选网时的 PLMN 代码（如 `"46001"`）。 | 空 | 仅 `manual` 时生效，用字符串保留前导零。 |
 | `operator_selection_rat` | 手动选网限定的制式：`gsm`、`wcdma`、`lte` 或 `nr5g`。 | 空（不限） | 仅 `manual` 时生效。 |
 
 <details>
@@ -101,13 +104,14 @@ sidebar:
 | 键 | 作用 | 默认值 |
 | --- | --- | --- |
 | `esim_transport` | 读写 eSIM 的通道：`at`、`qmi` 或 `mbim` | `at` |
-| `qmi_transport` | QMI 控制口模式：`auto`（优先 `qmi-proxy`，不可用再直连）、`proxy`（仅经 proxy）或 `direct`（直连；直连下 eSIM 通道不可用） | `auto` |
+| `qmi_transport` | `auto` 按代理程序是否可用选择，`proxy` 仅经代理，`direct` 直连。直连时 eSIM 能力受限 | `auto` |
 | `qmi_use_proxy` | 在 `device_backend: at` 下是否仍经 `qmi-proxy` 打开 QMI 控制口（AT 后端同时管理 eSIM 时建议开启） | `false` |
-| `qmi_proxy_path`、`qmi_proxy_executable` | `qmi-proxy` 套接字名与程序路径（发行版安装位置不同时修改） | 空（`/usr/libexec/qmi-proxy`） |
-| `mbim_transport` | MBIM 控制口模式：`auto`、`proxy` 或 `direct` | `auto` |
+| `qmi_proxy_path`、`qmi_proxy_executable` | `qmi-proxy` 套接字名与程序路径（发行版安装位置不同时修改） | 空，各自按默认规则查找 |
+| `mbim_transport` | MBIM 控制口模式：`auto`、`proxy` 或 `direct`，未识别的值按自动处理 | `auto` |
 | `data_plane_mode` | 数据通路：`native` 或 `qmap`（主机侧 VoLTE 需 `qmap`，网卡名会由 `wwan*` 变为 `qmimux*`，系统按卡策略自动切换） | `native` |
-| `at_sidecar` | QMI / MBIM 模式下额外开启 AT 旁路，供通话音频和厂商命令使用 | `true` |
-| `esim_switch.*` | 切换 eSIM 时的底层附加选项（`use_refresh_true`、`event_gated_converge`、`radio_cycle`、`reinit_window_ms`、`nas_attach_timeout_ms`） | 全部关闭 / `0` |
+| `at_sidecar` | QMI / MBIM 模式下额外开启 AT 旁路，供通话音频和厂商命令使用，需有对应串口和后端支持 | `true` |
+| `esim_switch.{use_refresh_true,event_gated_converge,radio_cycle}` | 切卡刷新请求、等待设备事件和额外切换射频。切换会断线，不建议为提速开启 | 均为 `false` |
+| `esim_switch.{reinit_window_ms,nas_attach_timeout_ms}` | 对应开关启用后，等待重新初始化和重新附着的毫秒数。非正数分别按 5 秒和跳过附着等待处理 | 均为 `0` |
 | `proxy_port` | 保留的代理端口展示字段；实际代理实例的端口、鉴权与流量额度均在「代理」页管理并存入数据库，不读取此项 | `0` |
 | `baud_rate`、`data_bits`、`stop_bits`、`parity` | 串口参数（校验位取 `N`、`O` 或 `E`）；USB 虚拟串口对波特率不敏感，AT 通道固定按默认值打开 | `115200` / `8` / `1` / `N` |
 
@@ -115,17 +119,19 @@ sidebar:
 
 ## readers
 
-已接管的 USB 读卡器设备，通常在「设置 › 设备接管」添加，无需手写。
+`readers` 默认为空列表。已接管的 USB 读卡器设备，通常在「设置 › 设备接管」添加，无需手写。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `id` | 读卡器设备 ID，由卡号派生。 | `rd-` + 卡号尾部 | 创建后不要修改。 |
+| `id` | 读卡器设备 ID，由卡号派生。 | 接管时生成 | 创建后不要修改。 |
 | `name` | 界面显示名称。 | 空 | 可随时修改。 |
 | `card` | 卡的身份标识：eSIM 填 EID，普通 SIM 填 ICCID。 | 无 | 身份绑定在卡上，换插到其他读卡器仍视为同一设备。 |
+| `readers[].terminal_profile` | 读卡器对外使用的内置终端机型。 | 空 | 跟随全局。 |
+| `readers[].imei` | 本人设备的备用 IMEI。 | 空 | 与模组的 `terminal_imei` 规则相同。 |
 
 ## ignored_modems 与 ignored_readers
 
-在「设置 › 设备接管」点「忽略」后写入，系统不会接管也不会再去打开这些硬件（已接管的硬件不能同时被忽略）。
+两个列表默认均为空，由「设置 › 设备接管」维护。忽略读卡器按硬件名称，接管读卡器中的设备则按卡识别。
 
 - `ignored_modems`：模组 IMEI 列表（按前 14 位比对），适合留给宿主机其他程序使用的模组。
 - `ignored_readers`：读卡器名称列表（与界面一致），适合忽略 YubiKey 等非 SIM 读卡器。
@@ -134,11 +140,15 @@ sidebar:
 
 VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里只放机型与外置编解码路径。
 
+单设备选定的内置机型优先。跟随全局时，完整的四项自定义资料可以覆盖全局内置机型。机型资料齐全仍可能缺少生成身份所需的型号代码（TAC）。
+
+备用 IMEI 留空时，使用有效的机型 TAC 和卡身份生成稳定值。缺少条件会提示未就绪。手填只用本人设备有效的 15 位十进制 IMEI，不能全零，须通过 Luhn 校验，不能用 16 位 IMEISV 代替。出错不会自动改用模组硬件号。修改不改变硬件或迁移记录。普通 Profile 下载框的空值含义另见 [eSIM 下载](/guides/devices/esim/)。
+
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `device_profile.profile` | VoWiFi 注册时向运营商声明的手机机型名（可选内置列表见 `config.example.yaml`）。 | `galaxya55` | 填了未收录名称时回落为 `galaxya55` 并记告警。 |
-| `device_profile.manufacturer` / `model` / `android_version` / `build` | 自定义机型信息。 | 空 | 四项必须同时填写才生效，否则使用内置机型。 |
-| `evs_codec_path` | 外置 EVS 语音组件 `evs-codec` 的本地文件路径（覆盖自动下载，同时作用于 VoWiFi 与主机侧 VoLTE）。 | 空（自动下载） | 离线环境或自备组件时填写，仍需在「设置 › 语音 › EVS 编解码」开启开关，见[开启 EVS 语音编码](/guides/calls/enable-evs/)。 |
+| `device_profile.profile` | VoWiFi 注册时向运营商声明的手机机型名（可选内置列表见 `config.example.yaml`）。 | `iphone18promax` | 填了未收录名称时回落为 `iphone18promax` 并记告警。 |
+| `device_profile.{manufacturer,model,android_version,build}` | 自定义机型信息。 | 空 | 四项必须同时填写才生效，否则使用内置机型。 |
+| `evs_codec_path` | 外置 EVS 语音组件 `evs-codec` 的本地文件路径（覆盖自动下载，同时作用于 VoWiFi 与主机侧 VoLTE）。 | 空（自动下载） | 文件须在运行环境中可见、可执行，仍需在「设置 › 语音 › EVS 编解码」开启开关，见[开启 EVS 语音编码](/guides/calls/enable-evs/)。 |
 
 ## sms
 
@@ -154,15 +164,17 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 
 ## usb_recovery 与 recovery
 
-模组无响应或掉出 USB 总线时，nSIM 会按阶梯自动尝试「重建连接 → 自动重启模组 → 单设备 USB 复位 → 单端口断开再接通」，只作用于故障设备本身，不复位整个 hub。本机实际可用的恢复能力可在「设置 › 关于 › 主机环境与自愈能力」查看。
+硬件动作可能打断通话和网络，重建连接不一定需要重启。模组无响应或掉出 USB 总线时，nSIM 会按阶梯自动尝试「重建连接 → 自动重启模组 → 单设备 USB 复位 → 单端口断开再接通」，只作用于故障设备本身，不复位整个 hub。本机实际可用的恢复能力可在「设置 › 关于 › 主机环境与自愈能力」查看。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `usb_recovery.disabled` | 关闭 USB 端口断开再接通自愈。 | `false` | 一般保持开启。 |
 | `usb_recovery.sysfs_write_root` | 写 sysfs 时的替代根目录。 | 空（直接写 `/sys`） | Docker 部署写 `/hostsys`（配合挂载 `/sys/devices:/hostsys/devices`），二进制部署留空。 |
 | `recovery.disabled` | 关闭全部硬件级恢复动作（软重启、USB 复位、端口断开再接通）；重建连接与告警不受影响。 | `false` | 不希望自动执行任何硬件复位时设为 `true`。 |
-| `recovery.profile` | 重连等待档位：`auto`（仅一台模组时取积极档）、`standard`、`aggressive`。 | `auto` | 单模组希望使用常规节奏时可改 `standard`。 |
+| `recovery.profile` | 重连等待档位：`auto`（单模组取积极档，其余取标准档）、`standard`、`aggressive`。 | `auto` | 单模组希望使用常规节奏时可改 `standard`。 |
 | `recovery.soft_reboot.unknown_model` | 未收录型号的软重启策略：`alert`（只告警）或 `at_cfun`（发重启指令）。 | `alert` | 确认未知型号可安全软重启时可改为 `at_cfun`。 |
+
+下表是标准档基准，数值按键名单位填正数，非正数沿用策略基值。积极档将探测失败阈值、重建验证期、设备消失宽限和端口冷却分别限制在 2 次、120 秒、60 秒和 120 秒以内，重建间隔也更短，但不增加次数配额。端口重通需要写权限，且不保证物理断电。
 
 <details>
 <summary>自愈节奏与配额微调（一般不改）</summary>
@@ -174,8 +186,8 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | `recovery.max_ineffective` | 同一恢复手段连续无效几次后不再使用 | `2` |
 | `recovery.max_defer_minutes` | 设备正忙（通话、切 eSIM、收发短信、有活跃代理）或总线不安静时的最长延后时间（分钟） | `30` |
 | `recovery.bus_quiet_seconds` | 执行硬件动作前要求最近无 USB 插拔的静默秒数 | `15` |
-| `recovery.unknown_max_minutes` / `suppress_max_minutes` / `notify_min_interval_minutes` | 身份/扫描异常告警时长、探活抑制上限、同类「需要处理」通知最小间隔（分钟） | `10` / `10` / `60` |
-| `recovery.autosuspend_guard_disabled` / `speed_alert_disabled` | 关闭自动停用模组 USB 挂起 / 关闭外置 hub 降速告警 | `false` / `false` |
+| `recovery.unknown_max_minutes` / `recovery.suppress_max_minutes` / `recovery.notify_min_interval_minutes` | 状态未知最长时间、探活抑制上限、同类「需要处理」通知最小间隔（分钟） | `10` / `10` / `60` |
+| `recovery.autosuspend_guard_disabled` / `recovery.speed_alert_disabled` | 关闭自动停用模组 USB 挂起 / 关闭外置 hub 降速告警 | `false` / `false` |
 | `recovery.rebuild.{max,window_minutes,verify_seconds}` | 重建连接的配额、时间窗与验证期 | `3` / `30` / `180` |
 | `recovery.soft_reboot.{disabled,max,window_hours,verify_seconds}` | 自动重启模组的开关、配额、时间窗与验证期 | `false` / `2` / `6` / `300` |
 | `recovery.usb_reset.{disabled,max,window_hours,verify_seconds}` | 单设备 USB 复位的开关、配额、时间窗与验证期 | `false` / `2` / `6` / `180` |
@@ -189,12 +201,14 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | --- | --- | --- | --- |
 | `format` | 日志编码：`text` 或 `json`。 | `text` | 接入日志采集系统时可改 `json`。 |
 | `stdout` | 是否同时输出到标准输出。 | `true` | 二进制部署不想在 journald 和 `logs/` 各存一份时可改 `false`。 |
-| `max_age_days` | `logs/app-*.log` 保留天数（内置按天轮转，勿再用 logrotate）。 | `30` | 按需调整。 |
+| `max_age_days` | `logs/app-*.log` 保留天数（内置按天轮转，勿再用 logrotate）。 | `30` | 填 0 时取 30 天。 |
 | `access_log` | 记录每条 HTTP 访问日志（关闭时仍记录出错请求）。 | `false` | 排查接口访问时临时打开。 |
 
 ## backup
 
-定时自动备份。推荐直接在「设置 › 数据与备份 › 定时备份」配置并热生效；界面保存后除 `dir` 外均以数据库为准。详见[备份与恢复](/guides/deploy/backup-restore/)。
+减少保留份数会轮删旧包。没有加密口令时暂停备份。管理接口接受 1–720 小时、1–365 份，网页提供预设选项。
+
+定时自动备份。推荐直接在「设置 › 数据与备份 › 定时备份」配置并热生效。界面保存后除 `dir` 外均以数据库为准。详见[备份与恢复](/guides/deploy/backup-restore/)。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -208,7 +222,7 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `allow_private_subscription` | 允许「从订阅地址导入」拉取本机或局域网地址（`127.0.0.1`、私有网段、`100.64.0.0/10` 等）。不影响订阅内节点或 DNS 指向局域网。 | `false` | 默认禁止拉取本机或局域网订阅地址（防 SSRF）；如在本机或局域网自建订阅转换服务，设为 `true`（仅支持配置文件修改）。 |
+| `allow_private_subscription` | 允许「从订阅地址导入」拉取本机或局域网地址（`127.0.0.1`、私有网段、`100.64.0.0/10` 等）。不影响订阅内节点或 DNS 指向局域网。 | `false` | 默认禁止拉取本机或局域网订阅地址。如在本机或局域网自建订阅转换服务，设为 `true`（仅支持配置文件修改）。 |
 
 ## sip_gateway
 
@@ -217,9 +231,9 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `enabled` | 开启 SIP 网关。 | `false` | 使用 SIP 客户端接听时开启。 |
-| `listen` | 监听 IP 列表（如局域网地址与 VPN 地址），不接受 `0.0.0.0` 或 `::`。 | `[]` | 开启时必填。 |
+| `listen` | 监听地址列表，管理界面只接受具体的私网 IPv4、运营商共享段地址或 IPv6 ULA，拒绝通配和回环。 | `[]` | 开启时必填。 |
 | `sip_port` | SIP 信令端口（UDP/TCP 共用）。 | `5060` | 端口冲突时修改。 |
-| `rtp_port_min`、`rtp_port_max` | 语音媒体端口范围。 | `31000`、`31999` | 端口冲突或防火墙放行需要时修改。 |
+| `rtp_port_min`、`rtp_port_max` | UDP 媒体端口范围，均为 0 时取默认值。 | `31000`、`31999` | 有效端口 1–65535，下限小于上限。 |
 | `advertise_host` | 写入 SIP 客户端配置的服务器地址。 | 空（取 `listen` 第一项） | 客户端需经其他地址或域名连入时填写。 |
 
 ## yellow_pages
@@ -230,26 +244,26 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | --- | --- | --- | --- |
 | `directory_enabled` | 自动下载并定期更新号码目录（关闭后已下载缓存仍可用）。 | `true` | 离线或不想联网更新时关闭。 |
 | `directory_urls` | 自定义下载地址列表，按顺序尝试。 | 空（内置地址） | 使用自建镜像时填写。 |
-| `refresh_hours` | 更新周期（小时）。 | `168` | 一般不改。 |
+| `refresh_hours` | 更新周期（小时）。 | `168` | 非正数取 7 天。 |
 
 ## github_mirror
 
-下载代理内核与黄页目录时使用的 GitHub 公共加速前缀。在「设置 › GitHub 下载加速」保存后以界面为准，详见[加速从 GitHub 下载](/guides/proxy/github-mirror/)。
+下载代理内核、黄页目录和应用更新中的 GitHub 资源时使用的 GitHub 公共加速前缀。在「设置 › GitHub 下载加速」保存后以界面为准，详见[加速从 GitHub 下载](/guides/proxy/github-mirror/)。
 
 | 键 | 作用 | 默认值 |
 | --- | --- | --- |
-| `enabled` | 开启下载加速（关闭则仅直连 GitHub） | `true` |
+| `enabled` | 开启下载加速（关闭只移除公共前缀，仍可能使用已配置的节点） | `true` |
 | `prefixes` | 加速前缀列表，如 `https://example.com/` | 空（内置列表） |
 
 ## carrier_config
 
-按需下载运营商参数与标志（仅携带公开网络代码或图标哈希，不上传卡号或号码），已下载内容自动缓存供离线使用。
+运营商图标按需联网获取，先按公开网络代码查清单，再按内容摘要下载单张图。已校验的缓存可以离线使用。只有名称没有图标时先查主机网络，无需换卡或重新接管。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `urls` | 自定义下载地址列表，按顺序尝试。 | 空（`https://carrier.nsim.cc/`） | 使用自建镜像时填写。 |
-| `refresh_hours` | 检查更新周期（小时）。 | `168`（7 天） | 一般不改。 |
-| `runtime` | `new` 使用下载与缓存的运营商参数；`legacy` 仅用内置缺省参数。 | `new` | 仅在下载参数导致异常时应急回退为 `legacy`。 |
+| `refresh_hours` | 检查更新周期（小时）。 | `168`（7 天） | 非正数取 7 天。 |
+| `runtime` | `new` 使用下载与缓存的运营商参数。`legacy` 仅用内置缺省参数。 | `new` | 选择内置参数不等于关闭所有下载。 |
 
 ## auto_update
 
@@ -261,7 +275,7 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | --- | --- | --- |
 | `disabled` | `false` | 设为 `true` 后停用手动和自动联网检查以及应用内自更新。 |
 | `manifest_base_url` | 空 | 更新清单和通道信息的基准地址。留空时使用 `https://dl.nsim.cc/nsim/` 和 GitHub Releases。更换地址不会改变内置的签名验证公钥。 |
-| `check_interval_hours` | `6` | 自动检查的间隔，范围 1–168 小时，实际间隔会在设定值上下浮动 10%。 |
+| `check_interval_hours` | `6` | 自动检查的间隔，小于 1 时取 6，大于 168 时取 168，实际间隔会在设定值上下浮动 10%。 |
 | `soak_hours` | `48` | 新版发布后等待多少小时才允许自动安装，范围 0–336 小时。`0` 表示不等待，手动安装不受此限制。 |
 | `layout` | `auto` | `auto` 自动识别程序位置，`flat` 直接替换程序文件（如 `/opt/nsim/nsim`），`symlink` 切换 `nsim-current` 符号链接。 |
 | `allow_in_container` | `false` | 容器默认通过更换镜像升级。仅在 LXC 等自行管理程序的系统容器中按需设为 `true`，仍需满足自更新条件。 |
@@ -269,19 +283,24 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 
 ## 命令行参数与子命令
 
+`nsim` 默认启动服务，没有 `backup`、`restore`、`update`、`version` 子命令或版本查询标志。版本看「设置 › 关于」，[备份恢复](/guides/deploy/backup-restore/)与[升级](/guides/deploy/upgrade/)走各自的管理入口。重置凭据会清除绑定和密钥，先停机并留存完整副本。
+
 | 命令或参数 | 作用 | 默认值 |
 | --- | --- | --- |
 | `-c <路径>` | 指定配置文件路径（相对工作目录）。 | `config/config.yaml` |
 | `-backend-only` | 仅启动 API 服务，不托管网页界面。 | 关闭 |
-| `-healthcheck` | 按 `-c` 所指配置中的 `server.port` 探测 `/ready`，就绪时退出码为 0（供 Docker 健康检查使用）。 | 关闭 |
+| `-healthcheck` | 按 `-c` 所指配置中的 `server.port` 探测 `/ready`。收到 HTTP 200 就以 0 退出，维护中（`maintenance`）也可能返回 200。确认服务就绪要看响应里的 `status` 是否为 `ok`。 | 关闭 |
 | `-reset-secrets` | 停止服务后重置丢失的主密钥并清除库内无法解密的凭据（需手动输入确认词），见[打不开界面或登录不了](/troubleshooting/login-and-access/)。 | 关闭 |
-| `probe [--active] [--json] [--out <文件>] [--timeout <时长>]` | 只读脱敏硬件探测子命令，无需配置文件和数据库即可扫描模组、读卡器与驱动状态，见[支持的模组与主机](/reference/supported-modems/#用-nsim-probe-探测硬件)。 | 被动只读模式 |
+| `probe` | 紧跟程序名，无需配置和数据库，见[硬件探测](/reference/supported-modems/#用-nsim-probe-探测硬件)。主动探测会访问控制口，写出报告会覆盖同名文件。 | 被动扫描 |
+| `--active`、`--json`、`--out`、`--timeout` | 探测时主动查询、输出 JSON、写入指定文件、设置正超时时长 | 关闭、关闭、空、`3s` |
+| `--sys-root`、`--proc-root` | 离线分析时指定探测目录 | `/sys`、`/proc` |
 
 ## Docker 环境变量
 
 | 变量 | 作用 | 默认值 |
 | --- | --- | --- |
-| `TZ` | 日志与定时任务使用的时区（如 `Asia/Shanghai`）。 | `UTC` |
-| `NSIM_PCSC_MODE` | 读卡器驱动来源：`auto`（优先宿主机 PC/SC，无则用镜像内置）、`system`（仅宿主机）、`bundled`（仅内置）。 | `auto` |
+| `TZ` | 日志和定时任务的时区，未设置时随运行环境。 | Compose 默认 `Asia/Shanghai` |
+| `NSIM_PCSC_MODE` | `auto` 优先现有 PC/SC 套接字，条件允许才启动内置服务。`system` 沿用系统服务，`bundled` 用内置服务，系统套接字仍存在时会拒绝启动。 | `auto` |
+| `NSIM_PCSC_SOCKET` | 自定义 PC/SC 套接字路径。 | 按运行环境确定 |
 
-不要给 nSIM 容器设置 `HTTP_PROXY` 或 `HTTPS_PROXY`：它们会把所有出站流量强行汇入同一代理，与 nSIM 按卡和用途选路的机制冲突。
+原生 USB CCID 与 PC/SC 可并存。部分请求明确不使用 `HTTP_PROXY` 和 `HTTPS_PROXY`。排查时分别检查主机直连、内置下载线路和各渠道自己的代理设置。

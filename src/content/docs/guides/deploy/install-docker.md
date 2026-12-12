@@ -11,20 +11,20 @@ sidebar:
 
 - 一台 Linux 主机，可用内存建议 512 MiB 及以上，支持的 CPU 架构见[支持的模组与主机](/reference/supported-modems/)。
 - 已安装 Docker 与 Compose 插件（支持 `docker compose` 命令）。
-- 停用宿主机上的 `ModemManager`，避免它抢占模组的串口与控制口：
+- 只用读卡器可以跳过。若主机靠其他模组联网，停用 `ModemManager` 可能使主机断网，请只为交给 nSIM 的模组配置忽略规则。确认没有其他设备依赖它后才执行以下命令。
 
   ```bash
   systemctl disable --now ModemManager
   ```
 
-  如果提示服务不存在，说明系统原本没装 `ModemManager`，跳过即可。主机上另有模组需要 `ModemManager` 管理时，改用 udev 规则只排除给 nSIM 用的模组。
-- 至少一台模组或 USB 读卡器已经接到主机。插好模组后执行下面的命令，确认设备节点已经出现：
+  服务不存在时可跳过。
+- 可以先装后插。蜂窝模组接好后，可用下面的命令查看串口和控制口。
 
   ```bash
   ls /dev/ttyUSB* /dev/ttyACM* /dev/cdc-wdm* 2>/dev/null
   ```
 
-  如果什么都没输出，说明宿主机还没识别到模组，先看[模组不出现或不识卡](/troubleshooting/modems-and-sim/)。
+  无输出时先看[模组排查](/troubleshooting/modems-and-sim/)。读卡器不用这份串口列表判断，启动后用下面的 `probe` 探测。
 
 以下命令需要 root 权限，普通用户可先执行 `sudo -i` 切换，或在每条命令前加 `sudo`。
 
@@ -75,7 +75,7 @@ services:
       - NSIM_PCSC_MODE=auto
 ```
 
-不要在 `environment` 里加 `HTTP_PROXY` 或 `HTTPS_PROXY`，否则会把 nSIM 按卡选路的出站请求统一劫持到同一个代理。各项参数的作用见页尾[配置说明](#配置说明)。
+示例显式填写了镜像、时区和 PC/SC 模式的默认值。环境代理不能替代按卡出口，部分请求会忽略环境代理。详见[配置说明](#配置说明)。
 
 ## 写配置文件
 
@@ -98,7 +98,7 @@ chmod 600 config/config.yaml
 - `server.port` 是管理界面端口，和其他服务不冲突就保持 7575；改了端口后，容器内置的健康检查会自动跟随新端口。
 - `usb_recovery.sysfs_write_root` 让 nSIM 通过上面挂载的 `/hostsys` 在 USB 端口卡死时执行自愈。
 
-密码不用手写，启动后第一次打开网页时会引导你创建管理员账号，并自动把加密后的密码写回这个文件。如果主机处在多人共用的网络里，或需要无人值守自动化部署，也可以在首次启动前直接写入 `web.username` 和 `web.password`（见[配置文件](/reference/config-file/#web)）。其余配置项均有默认值，需要时再查[配置文件](/reference/config-file/)。
+密码不用手写，启动后第一次打开网页时会引导你创建管理员账号，并自动把密码哈希写回这个文件。如果主机处在多人共用的网络里，或需要无人值守自动化部署，也可以在首次启动前直接写入 `web.username` 和 `web.password`（见[配置文件](/reference/config-file/#web)）。其余配置项均有默认值，需要时再查[配置文件](/reference/config-file/)。
 
 ## 启动并访问
 
@@ -116,8 +116,8 @@ docker compose up -d
   docker compose logs -f
   ```
 
-- 看健康状态：运行 `docker ps`，启动就绪后 `nsim` 的状态会变为 `healthy`；也可以在主机上执行 `curl -fsS http://127.0.0.1:7575/ready`，返回 `"status":"ok"` 表示服务已就绪（刚启动几十秒内返回 503 属正常启动过程）。
-- 想确认容器是否正确识别了模组或读卡器，可以运行只读硬件探测命令（输出已自动隐藏号码、卡号等隐私信息，可以直接贴出来求助）：
+- 看健康状态：运行 `docker ps`，启动就绪后 `nsim` 的状态会变为 `healthy`。也可以在主机上执行 `curl -fsS http://127.0.0.1:7575/ready`，返回 `"status":"ok"` 表示服务已就绪（刚启动几十秒内返回 503 属正常启动过程）。维护状态也可能返回 HTTP 200，请核对 `status`。
+- 想确认容器是否正确识别了模组或读卡器，可以运行只读硬件探测命令（输出已自动隐藏号码、卡号等隐私信息，分享前仍请核对）：
 
   ```bash
   docker exec nsim /app/nsim probe
@@ -136,10 +136,10 @@ docker compose up -d
 | `device_cgroup_rules` | 仅放行模组串口、控制口、USB 读卡器与 USB 声卡这五类字符设备，同样无需 `privileged: true`。 |
 | `/dev:/dev` | 模组重启或热插拔后设备节点编号常会变化，挂载整个 `/dev` 才能让容器自动发现新节点，不要改成单个 `devices:` 列表。 |
 | `./config`、`./data`、`./logs` | 分别保存配置、数据库与主密钥、运行日志。`./config` 不要加 `:ro`，创建管理员和修改密码都需要写回配置文件。 |
-| `/run/pcscd` | 宿主机已有 PC/SC 服务时直接复用；没有也不影响，镜像自带读卡器驱动。 |
+| `/run/pcscd` | 用于复用宿主机 PC/SC 服务。原生 USB CCID 与 PC/SC 可并存，后者可使用系统服务或镜像内置服务。 |
 | `/sys/devices:/hostsys/devices` | 容器内默认 `/sys` 为只读，另挂一份可写路径供 USB 端口卡死自愈使用。 |
 | `logging` | 限制容器标准输出日志体积，避免长期运行写满磁盘。 |
-| `TZ`、`NSIM_PCSC_MODE` | `TZ` 设定日志时区；`NSIM_PCSC_MODE=auto` 在宿主机有 PC/SC 时复用它，否则按需启动内置驱动。 |
+| `TZ`、`NSIM_PCSC_MODE` | `TZ` 默认 `Asia/Shanghai`。`NSIM_PCSC_MODE=auto` 在宿主机有 PC/SC 时复用它，否则按需启动内置驱动。 |
 
 ## 接下来
 
