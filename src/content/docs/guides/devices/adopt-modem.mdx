@@ -9,12 +9,12 @@ sidebar:
 
 ## 开始之前
 
-- 模组已插好并通电，且宿主机已识别出驱动与端口。不确定硬件是否认出时，可在主机运行只读探测命令 `nsim probe`（Docker 环境运行 `docker exec nsim /app/nsim probe`），或查看 `/dev/ttyUSB*` 与 `ip link`，用法见 [支持的模组与主机](/reference/supported-modems/#用-nsim-probe-探测硬件)。
-- 使用 Docker 部署时，容器已按 [用 Docker 安装](/guides/deploy/install-docker/) 挂载 `/dev`。
-
 :::caution
-境外卡上电可能漫游，请先[空槽接管并验证](/guides/devices/prevent-roaming-charges/)。在支持的模组上，nSIM 会尝试写入「开机即飞行」等固件设置，停止接管不会自动还原。
+**暂不插境外卡**。模组一通电就可能驻网并产生漫游费，先[空槽接管并核对开机射频与卡策略](/guides/devices/prevent-roaming-charges/)。在支持的模组上，nSIM 会尝试写入「开机即飞行」等固件设置，停止接管不会自动还原。
 :::
+
+- 接好模组并通电，确认宿主机已识别出驱动与端口。不确定硬件是否认出时，可在主机运行只读探测命令 `nsim probe`（Docker 环境运行 `docker exec nsim /app/nsim probe`），或查看 `/dev/ttyUSB*` 与 `ip link`，用法见 [支持的模组与主机](/reference/supported-modems/#用-nsim-probe-探测硬件)。
+- 使用 Docker 部署时，容器已按 [用 Docker 安装](/guides/deploy/install-docker/) 挂载 `/dev`。
 
 ## 接管模组
 

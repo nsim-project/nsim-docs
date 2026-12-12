@@ -16,7 +16,7 @@ sidebar:
 1. 打开「设置 › API 与监控」，点「添加 API Key」。
 2. 填一个便于识别用途的「名称」（例如 `sms-bot`，审计日志用它标明是哪把 Key 做的操作），按需填写「有效天数」（留空表示不过期）。
 3. 展开「权限」里需要的分组，勾选对应权限。默认已勾选全部「读取」，用不到的可以取消；各分组对应的接口范围见 [API 权限范围](/reference/api-scopes/)。
-4. 点「创建」。页面会显示以 `nsk_` 开头的明文密钥——**明文只显示这一次**，点「复制」存好后再点「完成」。如果遗失，只能吊销后重新创建一把。
+4. **密钥明文只显示一次**，遗失后只能吊销重建。先选好保存位置，再点「创建」，点「复制」存好以 `nsk_` 开头的密钥后再点「完成」。
 
 完成后，「API Key」列表里会多出一行，显示 Key 前缀、权限摘要、最近使用时间和过期时间。
 
@@ -24,20 +24,20 @@ sidebar:
 
 先用只读请求验证。把 `base` 设为实际服务地址，在当前终端设置好私有变量 `key`。使用 `X-API-Key` 或 `Authorization: Bearer`，不要把密钥写进共享脚本。
 
-查看设备列表需要 `device:read`。在响应中找到对应设备的 `id`。
+查看设备列表需要 `device:read`。成功时直接返回 JSON 数组，在对应设备那一项里找 `id`。
 
 ```bash
 base='http://192.168.1.10:7575'
 curl -sS -H "X-API-Key: ${key:?}" "$base/api/devices"
 ```
 
-搜索或读取最近短信（需要 `sms:read`）：
+搜索最近短信需要 `sms:read`。成功时从 `data.messages` 读取短信列表，`data.total` 是匹配总数。
 
 ```bash
 curl -sS -H "X-API-Key: ${key:?}" "${base:?}/api/sms/search?limit=10"
 ```
 
-接口返回 JSON，常规接口的业务数据在 `data` 字段里，出错原因在 `error` 字段里。权限不足时返回 `403`，响应中会写明缺少哪个权限。
+先看 HTTP 状态码。鉴权或操作确认失败时可能先收到带 `error` 的错误响应。权限不足时返回 `403`，响应中会写明缺少哪个权限。
 
 想查全部接口、请求参数和所需权限，可以在「设置 › API 与监控」里点「API 文档」（对应 `/api/docs`）。给 AI 工具或代码生成器接入时，可以直接拉取机器可读的 OpenAPI 规格 `/api/openapi.json` 或 `/api/openapi.yaml`（需要 `system:read` 权限）。
 
@@ -65,6 +65,8 @@ curl -sS -i -X POST "${base:?}/api/sms/send" \
   --data-binary "${body:?}"
 ```
 
+发信结果在 JSON 顶层。读取 `status`、`message`，适用时还会返回 `message_id` 和 `delivery_state`。没有 `data` 字段不代表发送失败。
+
 超时先查发件记录。重试同一次操作时只重跑发送段，复用第一次保存的键、地址与正文。重新运行 `uuidgen` 可能重复发信。
 
 ### 接入 nsim-mcp
@@ -72,6 +74,8 @@ curl -sS -i -X POST "${base:?}/api/sms/send" \
 `nsim-mcp` 是由客户端启动的独立 stdio 程序。在有可核验的程序文件后，为客户端设置 `NSIM_BASE_URL`（默认 `http://127.0.0.1:7575`，远端 NAS 填实际地址，末尾不加 `/api`）和 `NSIM_API_KEY`。先只授予 `device:read` 并试用 `listDevices`。工具可见仍需对应权限。遇到 409 先人工核对，超时先查结果，再次调用会生成新的幂等键。公开分发包和校验方式以发布方提供的信息为准。
 
 ## 接入 Prometheus 监控
+
+填入 `credentials` 后，`prometheus.yml` 会保存明文密钥。请限制文件读取权限，分享配置前先删掉密钥。
 
 1. 按上面的步骤建一把 Key，只勾选「系统」里的「读取」。
 2. 打开「设置 › API 与监控」，在「监控指标」里点「复制 prometheus.yml」，把 `credentials` 里的占位值换成刚建的 Key，加入 Prometheus 配置后重载即可：

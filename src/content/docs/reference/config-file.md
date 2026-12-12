@@ -289,7 +289,7 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | --- | --- | --- |
 | `-c <路径>` | 指定配置文件路径（相对工作目录）。 | `config/config.yaml` |
 | `-backend-only` | 仅启动 API 服务，不托管网页界面。 | 关闭 |
-| `-healthcheck` | 按 `-c` 所指配置中的 `server.port` 探测 `/ready`，就绪时退出码为 0（供 Docker 健康检查使用）。 | 关闭 |
+| `-healthcheck` | 按 `-c` 所指配置中的 `server.port` 探测 `/ready`。收到 HTTP 200 就以 0 退出，维护中（`maintenance`）也可能返回 200。确认服务就绪要看响应里的 `status` 是否为 `ok`。 | 关闭 |
 | `-reset-secrets` | 停止服务后重置丢失的主密钥并清除库内无法解密的凭据（需手动输入确认词），见[打不开界面或登录不了](/troubleshooting/login-and-access/)。 | 关闭 |
 | `probe` | 紧跟程序名，无需配置和数据库，见[硬件探测](/reference/supported-modems/#用-nsim-probe-探测硬件)。主动探测会访问控制口，写出报告会覆盖同名文件。 | 被动扫描 |
 | `--active`、`--json`、`--out`、`--timeout` | 探测时主动查询、输出 JSON、写入指定文件、设置正超时时长 | 关闭、关闭、空、`3s` |

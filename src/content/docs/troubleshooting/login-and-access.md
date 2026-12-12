@@ -29,7 +29,9 @@ Docker 镜像自带健康检查，会读取容器里的 `/app/config/config.yaml
 
 - **还在初始化或整理数据库**：启动前 2 分钟内健康检查失败不会计数；如果接了多台模组、或刚升级完正在整理数据库，启动会比平时慢一些，先看 `docker compose logs --tail 50`，确认没有报错就稍等恢复。
 - **磁盘空间满、数据目录不可写或降级打开了新版本数据库**：查看 `docker compose logs --tail 100` 里的具体报错，检查宿主机磁盘剩余空间和 `data/` 目录权限。如果是回退到了旧版本打不开新库，需要用升级前的备份恢复，见[升级与回退](/guides/deploy/upgrade/)。
-- **配置文件没有挂进容器**：运行 `docker inspect --format '{{json .State.Health}}' nsim`，在 `Log` 里查看最近几次健康检查的失败输出。如果提示读不到 `/app/config/config.yaml`，按[用 Docker 安装](/guides/deploy/install-docker/)核对 `./config:/app/config` 挂载后重建容器。
+- **配置读取失败**。用 `docker inspect --format '{{json .State.Health}}' nsim` 查看 `Log` 里的具体报错。用 `docker inspect --format '{{json .Mounts}}' nsim` 核对 `/app/config` 和 `/app/data` 实际挂到哪里，再查 `/app/config/config.yaml` 的路径、读取权限与文件内容。
+
+  **重建会中断通话和代理，还可能丢失只保存在容器里的文件。** 无法确认数据和密钥已完整落盘时，保留原容器，先按[界面提示「存储位置」告警](#界面提示存储位置告警)停服、复制并校验。确认配置、数据库、同批旁文件和配套主密钥都已保全后，若确需修正挂载，再按[用 Docker 安装](/guides/deploy/install-docker/)重建。
 
 ## 界面提示「主密钥」缺失或权限异常
 
@@ -75,7 +77,7 @@ docker cp -a nsim:/app/config "$saved/config"
 
 ## 创建管理员时报错，提示配置文件不可写
 
-nSIM 创建管理员时需要把密码写入 `config/config.yaml`，如果容器把配置目录挂成了只读（`:ro`）或只挂载了单个文件，就会写入失败。先确认挂载完整，等通话和代理空闲后再重启或重建。
+nSIM 创建管理员时需要把密码写入 `config/config.yaml`，如果容器把配置目录挂成了只读（`:ro`）或只挂载了单个文件，就会写入失败。重启或重建会中断通话和代理，等空闲时再操作。要重建时，先按[存储位置告警](#界面提示存储位置告警)保全配置、数据和配套主密钥。
 
 - **让配置目录可写（推荐）**：Docker 部署按[用 Docker 安装](/guides/deploy/install-docker/)核对 `./config:/app/config`，去掉 `:ro` 且不要只挂单文件，重建容器后再打开网页创建管理员。
 - **直接在配置文件里写好密码**：在 `config/config.yaml` 的 `web` 段填好 `password`（至少 8 个字符、最多 72 字节，不能全为空白或使用默认密码，也不能与用户名相同），保存并重启 nSIM，之后直接用这个密码登录，不再经过创建管理员这一步。
