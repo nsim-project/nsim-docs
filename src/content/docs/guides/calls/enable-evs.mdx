@@ -16,7 +16,7 @@ import { Badge } from '@astrojs/starlight/components';
 - 主机为支持下载组件的 Linux 平台（`amd64`、`arm64` 或 `armv7`）。
 - 存放 `data/` 的磁盘未挂载为 `noexec`，否则下载后的组件无法运行。
 
-首次初始化时也可以在引导的「许可条款」一步直接勾选开启，见[完成首次使用引导](/guides/deploy/first-login/#同意许可条款)。
+首次初始化时也可以在引导的「许可条款」一步勾选「下载并启用 EVS 编解码」，再点「同意」，见[完成首次使用引导](/guides/deploy/first-login/#同意许可条款)。
 
 ## 开启步骤
 
@@ -47,7 +47,7 @@ import { Badge } from '@astrojs/starlight/components';
      evs_codec_path: /app/data/bin/evs-codec   # 裸机部署填实际路径，如 /opt/nsim/bin/evs-codec
    ```
 
-3. 重启 nSIM 后，仍需按上文在「设置 › 语音 › EVS 编解码」打开开关并确认启用。
+3. 重启会中断通话和代理。空闲时重启 nSIM 后，仍需按上文在「设置 › 语音 › EVS 编解码」打开开关并确认启用。
 
 配置 `evs_codec_path` 后，nSIM 只使用该路径的文件、不再自动下载，「来源」显示「配置文件」。若文件缺失、无执行权限或架构不符，「状态」会显示「不可用」，修正后点「重新检查」即可。
 
@@ -57,7 +57,7 @@ import { Badge } from '@astrojs/starlight/components';
 - **删除**：先关闭开关，再点「删除已下载的文件」（启用状态下不可删除）。该操作仅删除自动下载的文件，不影响通过 `vowifi.evs_codec_path` 手动指定的文件。
 
 :::note
-导出的备份包不含 `data/evs-codec/` 下已下载的组件。恢复备份或迁机后，只要开关保持开启，nSIM 会自动重新下载。
+备份包不含下载的组件。未指定本地路径且启用 EVS 时会尝试补下载，指定路径的部署要自行把文件迁到新主机。
 :::
 
 ## 相关页面

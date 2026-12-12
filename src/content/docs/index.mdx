@@ -1,9 +1,9 @@
 ---
 title: nSIM 文档
-description: 在自己的 NAS 或 Linux 主机上管理 4G / 5G 模组与 USB 读卡器：收发短信、接打 VoWiFi / VoLTE 电话、管理 eSIM 与按卡出网代理。
+description: 在 NAS 或 Linux 主机上用模组管理蜂窝网络、短信和通话，或用 USB 读卡器通过 VoWiFi 收发短信和接听电话。
 template: splash
 hero:
-  tagline: 把 4G / 5G 模组或 USB 读卡器插到你的 NAS 或 Linux 主机上，用浏览器或手机收发短信、接打 VoWiFi / VoLTE 电话、管理 eSIM，并把每张卡变成独立代理出口。
+  tagline: 把卡接到家里的 NAS，用浏览器收短信、接电话、管理 eSIM。读卡器走 VoWiFi，移动数据代理需要蜂窝模组，主机侧 VoLTE 还需匹配的 QMI 硬件。
   image:
     file: ../../assets/logo.svg
   actions:
@@ -26,13 +26,15 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 <CardGrid>
 	<LinkCard title="用 Docker 安装" description="准备主机与模组，启动 nSIM，再走完首次使用引导。" href="/guides/deploy/install-docker/" />
-	<LinkCard title="从插上模组到收发第一条短信" description="装好之后的第一件事：接管模组、设好卡策略、收发一条短信。" href="/start/first-sms/" />
-	<LinkCard title="打通第一通 VoWiFi 电话" description="开启 VoWiFi，让卡在飞行模式下经互联网接打电话和收发短信。" href="/start/first-vowifi-call/" />
-	<LinkCard title="常见问题与排查" description="按现象查：模组不出现、短信发不出、通话建不起来、代理连不上。" href="/troubleshooting/modems-and-sim/" />
+	<LinkCard title="从插上模组到收发第一条短信" description="本地卡从这里开始，接管模组、设好卡策略、收发一条短信。" href="/start/first-sms/" />
+	<LinkCard title="打通第一通 VoWiFi 电话" description="先查运营商支持和出口，再测试呼出与接听。" href="/start/first-vowifi-call/" />
+	<LinkCard title="境外卡先防漫游" description="插卡之前选择读卡器或核实模组开机时的射频状态。" href="/guides/devices/prevent-roaming-charges/" />
 </CardGrid>
+
+按现象排查：[模组不出现](/troubleshooting/modems-and-sim/)、[短信发不出](/troubleshooting/sms/)、[通话异常](/troubleshooting/calls/)、[代理连不上](/troubleshooting/proxy/)。
 
 想先弄清 nSIM 怎么工作：[nSIM 怎么认设备和卡](/concepts/devices-and-cards/)、[三种通话方式](/concepts/call-types/)、[两种「代理」](/concepts/two-kinds-of-proxy/)。
 
 :::note
-[在线体验](https://preview.nsim.cc)使用演示数据，无需硬件即可体验全部界面，不连接真实的卡和网络。
+[在线体验](https://preview.nsim.cc)使用演示数据，可先熟悉常用界面。
 :::

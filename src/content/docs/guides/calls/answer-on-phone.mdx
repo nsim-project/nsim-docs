@@ -1,6 +1,6 @@
 ---
 title: 在手机上接电话
-description: 为手机配置来电提醒，并在手机浏览器里接听或从电脑无缝接管通话。
+description: 为手机配置来电提醒，并在手机浏览器里接听或从电脑接管通话。
 sidebar:
   order: 4
 ---
@@ -12,13 +12,13 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 先按需求选方案：
 
 - **需要锁屏直接响铃、像原生电话一样接听**：网页做不到，改用 SIP 客户端，见[用 Linphone 接电话](/guides/calls/linphone/)。
-- **接受「收到提醒后点开 nSIM 网页再接」**：按本页完成手机配置。
+- **能接受提醒后再打开网页**，只要对方还在呼叫，就有机会在网页接听。
 
 ## 开始之前
 
-- 至少一张卡的 VoWiFi 或 VoLTE 已就绪。
+- 至少一张卡可以接听来电。以下以 VoWiFi 或 VoLTE 为例。
 - **手机通过 `https://` 访问 nSIM**：浏览器推送和麦克风权限均要求 HTTPS，配置见[放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/)。
-- **手机须与 nSIM 主机网络直连**（同一局域网，或通过 Tailscale、WireGuard 等 VPN 互通）：网页通话音频走 WebRTC 直连，如果仅经公网反向代理访问，外出在移动网络下能收到来电通知，但点开接听会听不到声音。
+- **手机须与 nSIM 主机网络直连**（同一局域网，或通过 Tailscale、WireGuard 等 VPN 互通）：网页通话音频走 WebRTC 直连，如果仅经公网反向代理访问，即使收到通知，接听时也可能没有声音。
 
 ## 设置来电提醒
 
@@ -28,7 +28,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
     2. 从主屏幕上的 nSIM 图标打开并登录（iOS 只给主屏幕打开的网页应用发推送）。
     3. 在该窗口里订阅浏览器推送，见 [接收通知](/guides/system/notifications/)。
 
-    收到来电或未接来电通知后，点通知打开 nSIM 即可在浮条上接听。锁屏或切到后台后，系统会挂起网页音频和麦克风，通话期间请保持页面在前台；另外 iOS 主屏幕应用每次重开接听时可能重新询问麦克风权限，点「允许」即可。
+    点来电提醒打开网页，还在响铃时可接听。未接来电请从通话记录回拨。
   </TabItem>
   <TabItem label="Android">
     1. 在 Chrome 里打开 nSIM 并登录。
@@ -41,11 +41,11 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
   <TabItem label="鸿蒙 NEXT">
     鸿蒙 NEXT 浏览器目前不支持网页推送，「添加至桌面」也只是普通快捷方式，页面关闭后收不到提醒。
 
-    请在「通知」页启用 Telegram、飞书、QQ、邮件等渠道（见 [接收通知](/guides/system/notifications/)）。这些渠道会推送来电和未接来电提醒，收到后在浏览器里打开 nSIM 接听。
+    可改用 [Telegram、飞书、QQ 或邮件提醒](/guides/system/notifications/)，响铃期间打开网页接听。
   </TabItem>
 </Tabs>
 
-无论用哪种手机，在「通知」页开启的第三方通知渠道都会同步收到来电与未接来电提醒，可与浏览器推送搭配使用。
+能否收到提醒还取决于渠道是否启用、订阅了哪些来电事件和匹配的规则。
 
 ## 接听与跨设备接管
 
@@ -53,4 +53,4 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ![手机上的来电浮条，有「拒接」和「接听」两个按钮](./images/answer-on-phone/incoming-mobile.png)
 
-如果电脑和手机同时开着 nSIM，来电会在两端同时弹出，在哪边接都可以。已经在电脑上接起的通话，手机页面会显示「在 … 上通话」，点「在此接听」就能把通话直接转到手机继续聊——实时字幕和录音会跟着通话走，不会中断。
+电脑已接听时，如果手机网页出现「在此接听」，可以尝试从手机接管。切换期间声音可能短暂中断。

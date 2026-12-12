@@ -23,10 +23,11 @@ nSIM 只在 Linux 上运行。如果模组插在 Mac 上，可以借 [OrbStack](
    ```
 
    找到你的模组（例如厂商 ID 为 `2c7c` 移远、`05c6` 高通，或其他模组/读卡器厂商），记下第一列的设备 ID。
-2. 对每台模组执行一次透传：
+2. 把下面的值换成第一列的设备 ID。透传会让 Mac 上占用它的程序失去连接，确认设备空闲后再执行。
 
    ```bash
-   orb usb attach <设备 ID>
+   usb_id='请替换为设备 ID'
+   orb usb attach "$usb_id"
    ```
 
    再次运行 `orb usb list`，对应那一行显示 `attached` 即表示透传成功。
