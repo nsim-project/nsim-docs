@@ -9,6 +9,8 @@ sidebar:
 
 ## 做不到的事
 
+更改对外机型不会关闭蜂窝射频。漫游图标和 VoWiFi 注册状态也不能证明没有发生漫游费用。
+
 动手插卡前，先确认你的硬件没有下面两条硬限制：
 
 - **通用 MBIM 模组跑 VoWiFi 时不会关闭蜂窝射频**：境外卡插在 MBIM 模组上开 VoWiFi，仍有驻上本地漫游网的风险。要严格关射频只走 VoWiFi，请改用 [USB 读卡器](/guides/devices/card-reader/) 或高通 QMI 模组。

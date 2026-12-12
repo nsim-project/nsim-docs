@@ -31,17 +31,22 @@ sidebar:
 
 ## 配置文件与界面的覆盖关系
 
-以下几项由配置文件提供初始值，之后在网页界面修改时的生效方式如下：
+以下几项由配置文件提供初始值。**在界面保存默认内置机型前，请先备份需要保留的自定义机型信息。**
 
 | 配置项 | 界面入口 | 修改后 |
 | --- | --- | --- |
 | `web.password`、`web.two_factor` | 首次引导、「设置 › 账号与安全」 | 写回配置文件（密码以加密哈希保存） |
-| `devices`、`readers`、`ignored_*` | 「设置 › 设备接管」、设备「模组」页与选网 | 写回配置文件 |
+| `devices`、`readers`、`ignored_*` | 「设置 › 设备接管」、设备详情的「模组」或「读卡器」页签、选网 | 写回配置文件 |
+| `vowifi.device_profile` | 「设置 › 设备接管 › 默认对外机型」 | 保存内置机型会写回配置文件，并清空原有的 `manufacturer`、`model`、`android_version`、`build` 四项自定义信息 |
 | `sip_gateway` | 「设置 › 语音 › Linphone 接听」 | 立即热生效并写回配置文件 |
 | `backup`（`dir` 除外） | 「设置 › 数据与备份 › 定时备份」 | 立即热生效并存入数据库，不再读取配置文件中的对应键；备份目录 `dir` 仍以配置文件为准 |
 | `github_mirror` | 「设置 › GitHub 下载加速」 | 存入数据库，之后不再读取配置文件中的该段 |
 
-以下设置只保存在数据库或浏览器中，配置文件没有对应键：卡策略（见[卡策略](/reference/card-policy/)）、所在地区与访问地址、外观与界面语言、通知渠道、入站/出站代理与订阅、短信转发/拦截/模板、自动化脚本、数据保留期限、API Key、身份验证器、EVS 开关与许可同意记录。
+下列设置只保存在数据库或浏览器中，配置文件没有对应键。
+
+- 卡策略（见[卡策略](/reference/card-policy/)）、所在地区与访问地址、外观与界面语言。
+- 通知渠道、入站与出站代理、节点订阅、短信转发、拦截与模板、短信翻译偏好与推送语言。
+- 软件更新日常策略、自动化脚本、数据保留期限、API Key、身份验证器、EVS 开关与许可同意记录。
 
 ## 数据与日志目录
 
@@ -84,11 +89,15 @@ sidebar:
 
 已接管的蜂窝模组列表，通常直接在「设置 › 设备接管」接管后由系统自动写入。配置里只记录身份与策略，不写 `/dev` 路径——每次启动都会按 IMEI 重新识别设备路径。
 
+**保存时切换设备后端、连接代理或生效的 eSIM 通道，可能短暂断网、断话。** 正在运行或启动的设备会重新连接，离线设备下次启动时应用。更改硬件 IMEI 或代理端口后留意重启提示。
+
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `id` | 设备 ID，短信和通话记录按此关联。 | 型号 + IMEI 后四位 | 创建后不要修改。 |
 | `name` | 界面显示名称。 | 空 | 可随时修改。 |
 | `modem_imei` | 模组 IMEI，用于运行时定位硬件。 | 无 | 手工填写时必填。 |
+| `terminal_profile` | 本机对外机型。 | 空 | 空时跟随全局，填内置机型标识可单独覆盖。 |
+| `terminal_imei` | 自有备用 IMEI。 | 空 | 只用于对外协议，不影响本地定位。 |
 | `device_backend` | 控制面：`at`、`qmi` 或 `mbim`。 | `at` | 建议在界面切换；`qmi` / `mbim` 必须与模组实际驱动匹配。 |
 | `disable_public_ip_redial` | 关闭公网探测连续失败后的自动重拨自愈。 | `false` | **专网或定向流量卡请设为 `true`**，避免因无法访问公网被每半小时重拨一次。 |
 | `operator_selection_mode` | 选网方式：`automatic` 或 `manual`。 | `automatic` | 建议在设备状态页修改。 |
@@ -100,7 +109,7 @@ sidebar:
 
 | 键 | 作用 | 默认值 |
 | --- | --- | --- |
-| `esim_transport` | 读写 eSIM 的通道：`at`、`qmi` 或 `mbim` | `at` |
+| `esim_transport` | 可留空或填 `at`、`qmi`、`mbim`，显式指定的 `device_backend` 优先 | `at` |
 | `qmi_transport` | QMI 控制口模式：`auto`（优先 `qmi-proxy`，不可用再直连）、`proxy`（仅经 proxy）或 `direct`（直连；直连下 eSIM 通道不可用） | `auto` |
 | `qmi_use_proxy` | 在 `device_backend: at` 下是否仍经 `qmi-proxy` 打开 QMI 控制口（AT 后端同时管理 eSIM 时建议开启） | `false` |
 | `qmi_proxy_path`、`qmi_proxy_executable` | `qmi-proxy` 套接字名与程序路径（发行版安装位置不同时修改） | 空（`/usr/libexec/qmi-proxy`） |
@@ -109,7 +118,7 @@ sidebar:
 | `at_sidecar` | QMI / MBIM 模式下额外开启 AT 旁路，供通话音频和厂商命令使用 | `true` |
 | `esim_switch.*` | 切换 eSIM 时的底层附加选项（`use_refresh_true`、`event_gated_converge`、`radio_cycle`、`reinit_window_ms`、`nas_attach_timeout_ms`） | 全部关闭 / `0` |
 | `proxy_port` | 保留的代理端口展示字段；实际代理实例的端口、鉴权与流量额度均在「代理」页管理并存入数据库，不读取此项 | `0` |
-| `baud_rate`、`data_bits`、`stop_bits`、`parity` | 串口参数（校验位取 `N`、`O` 或 `E`）；USB 虚拟串口对波特率不敏感，AT 通道固定按默认值打开 | `115200` / `8` / `1` / `N` |
+| `baud_rate`、`data_bits`、`stop_bits`、`parity` | 仅保存参数，实际串口固定为 115200/8N1 | `115200` / `8` / `1` / `N` |
 
 </details>
 
@@ -122,6 +131,8 @@ sidebar:
 | `id` | 读卡器设备 ID，由卡号派生。 | `rd-` + 卡号尾部 | 创建后不要修改。 |
 | `name` | 界面显示名称。 | 空 | 可随时修改。 |
 | `card` | 卡的身份标识：eSIM 填 EID，普通 SIM 填 ICCID。 | 无 | 身份绑定在卡上，换插到其他读卡器仍视为同一设备。 |
+| `terminal_profile` | 读卡器对外机型。 | 空 | 可单独选择内置机型，空时跟随全局。 |
+| `imei` | 自有备用 IMEI。 | 空 | 不替代 `card`，注意与模组的 `terminal_imei` 区分。 |
 
 ## ignored_modems 与 ignored_readers
 
@@ -134,9 +145,13 @@ sidebar:
 
 VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里只放机型与外置编解码路径。
 
+**在界面保存全局内置机型会清空下面四项自定义信息。** 如需保留，先备份。单设备指定机型优先，其次是全局完整自定义信息，再看全局内置机型。
+
+备用值须为通过 Luhn 校验的 15 位非全零数字。留空时按机型 TAC 和当前卡身份生成。没有可用 TAC 时需另选机型或提供备用值，非法值不会回落到硬件 IMEI。会话重连后生效，见[设置对外终端身份](/guides/devices/terminal-identity/)。
+
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `device_profile.profile` | VoWiFi 注册时向运营商声明的手机机型名（可选内置列表见 `config.example.yaml`）。 | `galaxya55` | 填了未收录名称时回落为 `galaxya55` 并记告警。 |
+| `device_profile.profile` | 全局内置机型标识，共 34 款。 | `iphone18promax` | 配置文件中名称未知时记告警并使用默认机型。 |
 | `device_profile.manufacturer` / `model` / `android_version` / `build` | 自定义机型信息。 | 空 | 四项必须同时填写才生效，否则使用内置机型。 |
 | `evs_codec_path` | 外置 EVS 语音组件 `evs-codec` 的本地文件路径（覆盖自动下载，同时作用于 VoWiFi 与主机侧 VoLTE）。 | 空（自动下载） | 离线环境或自备组件时填写，仍需在「设置 › 语音 › EVS 编解码」开启开关，见[开启 EVS 语音编码](/guides/calls/enable-evs/)。 |
 
@@ -252,6 +267,8 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | `runtime` | `new` 使用下载与缓存的运营商参数；`legacy` 仅用内置缺省参数。 | `new` | 仅在下载参数导致异常时应急回退为 `legacy`。 |
 
 ## auto_update
+
+当前正式版的通道和版本清单验签公钥均为空。即使允许更新，主动检查和后台下载也不可用，改清单地址无法启用。请[手动升级](/guides/deploy/upgrade/#手动升级)。
 
 这一段控制当前部署能否自更新、从哪里检查更新以及如何启动新程序，只能在 `config.yaml` 中修改，重启后生效。网页和 API 都不能修改这些键。
 

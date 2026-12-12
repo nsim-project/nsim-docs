@@ -23,10 +23,15 @@ sidebar:
   2. `config/config.yaml` 里的 `server.port` 是否写成了 `"127.0.0.1:7575"`。只监听回环地址时，其他设备必须经反向代理访问，见[放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/)。
 - **改过端口，但新端口连不上**：Docker 部署使用的是 host 网络，端口只认 `config/config.yaml` 里的 `server.port`，在 `docker-compose.yml` 里写的 `ports:` 不会生效。改完配置后重启容器，再用新端口访问。
 
+## 登录后页面空白或反复加载
+
+先看主机是否已就绪，再确认浏览器能联网。若某个页面资源返回 404，恢复连接后刷新页面，仍失败再清反向代理里的旧静态缓存。离线时不要连续刷新。
+
 ## 启动慢或容器一直显示 unhealthy
 
 Docker 镜像自带健康检查，会读取容器里的 `/app/config/config.yaml`，按其中的 `server.port` 定期探测 `/ready`（Docker 不会因为 `unhealthy` 自动重启容器）。
 
+- **就绪检查还在等待**。看 `/ready` 或 `/api/ready` 的正文。启动时 HTTP 503 和 `not_ready` 表示尚未就绪，交接时 HTTP 200 和 `maintenance` 仍在维护。等 `status` 为 `ok` 再操作。其他请求返回 503 时按 `Retry-After` 等待。
 - **还在初始化或整理数据库**：启动前 2 分钟内健康检查失败不会计数；如果接了多台模组、或刚升级完正在整理数据库，启动会比平时慢一些，先看 `docker compose logs --tail 50`，确认没有报错就稍等恢复。
 - **磁盘空间满、数据目录不可写或降级打开了新版本数据库**：查看 `docker compose logs --tail 100` 里的具体报错，检查宿主机磁盘剩余空间和 `data/` 目录权限。如果是回退到了旧版本打不开新库，需要用升级前的备份恢复，见[升级与回退](/guides/deploy/upgrade/)。
 - **配置文件没有挂进容器**：运行 `docker inspect --format '{{json .State.Health}}' nsim`，在 `Log` 里查看最近几次健康检查的失败输出。如果提示读不到 `/app/config/config.yaml`，按[用 Docker 安装](/guides/deploy/install-docker/)核对 `./config:/app/config` 挂载后重建容器。
@@ -182,4 +187,4 @@ web:
 
 页面能打开，但设备状态、新短信和日志都不会实时刷新，来电也不会自动弹出。
 
-这是因为反向代理对长连接（SSE）启用了响应缓冲，或者读超时设得太短把连接掐断了。在反向代理配置里关闭响应缓冲并调大读超时，Nginx 参考配置见[放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/#配置-https-入口)。
+先确认服务已就绪，恢复网络后等事件流重连。直连正常而反代下持续不刷新时，检查长连接（SSE）的响应缓冲和读超时。关闭缓冲并调大读超时，见[配置 HTTPS 入口](/guides/deploy/https-reverse-proxy/#配置-https-入口)。

@@ -41,6 +41,8 @@ cd /opt/nsim
 
 ## 写 compose 文件
 
+保留完整的 `/app/data` 挂载，数据库和 `secrets/master.key` 必须一起持久化。锁定版本时，镜像标签使用不带 `v` 的版本号。以后按[手动升级](/guides/deploy/upgrade/#手动升级)更换镜像。
+
 新建 `/opt/nsim/docker-compose.yml`：
 
 ```yaml
@@ -140,6 +142,8 @@ docker compose up -d
 | `/sys/devices:/hostsys/devices` | 容器内默认 `/sys` 为只读，另挂一份可写路径供 USB 端口卡死自愈使用。 |
 | `logging` | 限制容器标准输出日志体积，避免长期运行写满磁盘。 |
 | `TZ`、`NSIM_PCSC_MODE` | `TZ` 设定日志时区；`NSIM_PCSC_MODE=auto` 在宿主机有 PC/SC 时复用它，否则按需启动内置驱动。 |
+
+如果 USB 读卡器空闲后失联，且容器不能更改设备的电源管理属性，可在宿主机检查[读卡器自动挂起](/troubleshooting/modems-and-sim/#usb-读卡器无响应或消失)。
 
 ## 接下来
 

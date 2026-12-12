@@ -29,4 +29,6 @@ sidebar:
 
 五段全部变绿后，「语音」和「短信」显示「可用」；必须等到最后一段「语音」也变绿才能拨号（仅「注册」变绿还不够）。在「语音」页选中这张卡，拨号按钮会显示「VoLTE 呼叫」，下一步见[在浏览器里打电话](/guides/calls/call-in-browser/)。
 
+主机侧 VoLTE 还需要建立 IMS 会话。更改[对外终端身份](/guides/devices/terminal-identity/)后，正在运行的会话等下次重连才会采用新值。
+
 开关设置按卡保存，换到别的设备时会自动跟随这张卡。如果卡在某一段不动，见[VoLTE 开不了](/troubleshooting/calls/#volte-开不了)。

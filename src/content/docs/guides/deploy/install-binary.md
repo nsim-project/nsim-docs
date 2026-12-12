@@ -25,11 +25,13 @@ sidebar:
 
 ## 校验并放置程序和目录
 
+把程序和校验文件放在同一目录。把下面的 `<版本>` 和架构换成发布页的实际值，先单独运行第一条命令。确认**目标程序那一行**校验通过后再继续，缺少文件时 `--ignore-missing` 会跳过那一项。
+
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
 install -d -m 0755 /opt/nsim
 install -d -m 0700 /opt/nsim/config /opt/nsim/data /opt/nsim/logs
-install -m 0755 nsim_<版本>_linux_amd64 /opt/nsim/nsim
+install -m 0755 'nsim_<版本>_linux_amd64' /opt/nsim/nsim
 ```
 
 ## 写配置文件
@@ -124,6 +126,8 @@ systemctl enable --now nsim
 - 想确认主机有没有正确识别模组或读卡器，可以运行 `/opt/nsim/nsim probe`（只读检测硬件，输出已自动隐藏号码、卡号等隐私信息，方便直接贴出来求助）。
 
 使用 USB 读卡器时，标准 CCID 读卡器由 nSIM 直接访问；需要 PC/SC 驱动的型号在宿主机安装 `pcscd` 和 `libccid` 即可，见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
+
+后续请按[手动升级](/guides/deploy/upgrade/#手动升级)替换程序。应用内更新需要程序目录可写、可执行，还需要内置两层验签公钥。当前正式版未配置这两组公钥，无法在线检查或安装。
 
 ## 接下来
 

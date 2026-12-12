@@ -9,6 +9,8 @@ sidebar:
 
 ## 创建 API Key
 
+按实际用途勾选权限。设备读取可能返回对外 IMEI，短信写入可把正文发给外部 AI 服务并产生费用。软件更新有独立权限，普通系统写入权限不能安装更新。
+
 ![添加 API Key 的表单：名称、有效天数与按功能分组的权限](./images/api-key/new-api-key-form.png)
 
 1. 打开「设置 › API 与监控」，点「添加 API Key」。
@@ -39,6 +41,8 @@ curl -fsS -H 'X-API-Key: nsk_xxxxxxxx.xxxxxxxx' \
 接口返回 JSON，常规接口的业务数据在 `data` 字段里，出错原因在 `error` 字段里。权限不足时返回 `403`，响应中会写明缺少哪个权限。
 
 想查全部接口、请求参数和所需权限，可以在「设置 › API 与监控」里点「API 文档」（对应 `/api/docs`）。给 AI 工具或代码生成器接入时，可以直接拉取机器可读的 OpenAPI 规格 `/api/openapi.json` 或 `/api/openapi.yaml`（需要 `system:read` 权限）。
+
+当前 OpenAPI 文档标注的 API 版本为 4.1.0。安装和回退需要危险操作确认及幂等键，返回 202 后继续查看状态。正式版缺少验签公钥时，即使授权也无法自更新。
 
 ### 调用会产生费用或不可撤销的接口
 

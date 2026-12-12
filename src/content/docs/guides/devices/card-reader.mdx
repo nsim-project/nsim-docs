@@ -25,11 +25,13 @@ import { Badge } from '@astrojs/starlight/components';
 
 - SIM 芯片朝向是否插反，或 Nano-SIM 转卡套松动导致接触不良。
 - USB 口供电不足（尤其多台设备共用无源 Hub 时）。
-- 读卡器正被宿主机上的 EasyLPAC、pySim 或旧版 `pcscd` 占用。
+- 读卡器正被宿主机上的其他智能卡工具或旧版 `pcscd` 占用。
 
 如果主机上插着 YubiKey 这类不用于 SIM 的安全密钥，在「其他设备」里对它点「忽略」，之后 nSIM 就不会再尝试打开它。
 
 ## 让卡跑 VoWiFi
+
+需要为这张卡单独指定机型或备用 IMEI 时，在设备详情打开[对外终端身份](/guides/devices/terminal-identity/)。正在使用的身份等下次重连再变。
 
 1. 在「设备」页的「读卡器」分组里点开这台设备。
 2. 在「状态」页签（或「卡」页签的「通话」分组）打开「VoWiFi」。读卡器设备没有蜂窝射频，卡策略只有这一个开关。
@@ -41,17 +43,19 @@ import { Badge } from '@astrojs/starlight/components';
 
 如果出口节点全部不可用，nSIM 会停在出口阶段等待，不会反复轮询读卡器，节点恢复后自动重连。收不到短信或打不了电话，见 [通话建不起来或没有声音](/troubleshooting/calls/)。
 
+已开启但还在建连、等待重试或受运营商限制的读卡器都可能计入[异常](/reference/device-status/)。拔卡或切换 Profile 后，先核对当前卡和运营商资料，等待新会话注册，之前的连接不能沿用。
+
 ## 管理读卡器里的 eSIM <Badge text="实验性" variant="caution" />
 
 :::caution
-经 USB 读卡器下载和切换 eSIM Profile 尚未经过真机完整验证。如果涉及一次性激活码或主力号码，建议改用已接管的蜂窝模组操作，或者先停止接管，在宿主机上用 EasyLPAC 处理。
+经 USB 读卡器下载和切换 eSIM Profile 尚未经过真机完整验证。如果涉及一次性激活码或主力号码，建议改用已接管的蜂窝模组操作，或者先停止接管，在宿主机上用独立的 eSIM 管理工具处理。
 :::
 
 接管 eSIM 卡后，设备详情里会出现「eSIM」页签，操作方式与模组一致，见 [下载、切换和删除 eSIM](/guides/devices/esim/)。
 
 ## 独占访问与交还给别的程序
 
-接管后，nSIM 会以独占方式连接卡片（VoWiFi 鉴权和 eSIM 管理共用这一个连接），避免 EasyLPAC、lpac、pySim 等程序在中途插命令或复位卡片。未接管的卡在读取完身份后会立即释放，不影响其他软件；如果卡片已被其他软件占用，nSIM 不会强抢，需先关掉那个程序再接管。
+接管后，nSIM 会以独占方式连接卡片（VoWiFi 鉴权和 eSIM 管理共用这一个连接），避免其他管理工具在中途插命令或复位卡片。未接管的卡在读取完身份后会立即释放，不影响其他软件。如果卡片已被其他软件占用，nSIM 不会强抢，需先关掉那个程序再接管。
 
 要把这张卡交还给其他程序使用：
 
@@ -67,5 +71,7 @@ import { Badge } from '@astrojs/starlight/components';
 常见标准 CCID USB 读卡器插上即可由 nSIM 直接访问，Docker 镜像也已自带新版 `pcscd` 与 `libccid` 覆盖需要 PC/SC 驱动的型号（硬件支持清单见 [支持的模组与主机](/reference/supported-modems/#usb-智能卡读卡器)）。裸机二进制部署遇到需要 PC/SC 的读卡器时，在宿主机安装系统 `pcscd` 和 `libccid` 即可。
 
 只有宿主机运行着过旧的 `pcscd` 导致读卡器识别失败时，才需要停掉宿主机 `pcscd` 并把 Docker 环境变量 `NSIM_PCSC_MODE` 改为 `bundled`（全部取值见 [配置文件](/reference/config-file/#docker-环境变量)）。
+
+如果总在空闲后断开，检查宿主机的 USB 自动挂起设置。可选的 `60-nsim-modem-autosuspend.rules` 会对标准 CCID 接口所在的 USB 设备关闭自动挂起。厂商自定义接口不在这条规则的匹配范围内。
 
 读卡器偶发通信卡死时，nSIM 会在确认同台读卡器空闲后自动做一次单设备 USB 复位（不影响同 Hub 的其他设备）。若自动复位达到次数上限仍无响应，重新拔插读卡器即可，进一步排查见 [USB 读卡器无响应或消失](/troubleshooting/modems-and-sim/#usb-读卡器无响应或消失)。
