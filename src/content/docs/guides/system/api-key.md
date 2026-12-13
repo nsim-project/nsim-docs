@@ -26,7 +26,7 @@ sidebar:
 
 先用只读请求验证。把 `base` 设为实际服务地址，在当前终端设置好私有变量 `key`。使用 `X-API-Key` 或 `Authorization: Bearer`，不要把密钥写进共享脚本。
 
-查看设备列表需要 `device:read`。成功时直接返回 JSON 数组，在对应设备那一项里找 `id`。
+查看设备列表需要 `device:read`。请求成功后，在返回的 JSON 对象中找到 `devices` 数组，读取目标设备的 `id`。
 
 ```bash
 base='http://192.168.1.10:7575'
