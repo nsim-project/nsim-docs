@@ -98,6 +98,8 @@ nSIM 综合固件版本前缀、型号名与 USB VID/PID 识别型号；未收�
 
 常见 USB CCID / PC/SC 智能卡读卡器可通过两种方式接入：标准 CCID 读卡器由 nSIM 经 `/dev/bus/usb/` 直接访问，无需额外驱动，支持多卡槽与挂死自动复位。其他受支持型号可经 PC/SC 接入（Docker 镜像已内置 `pcsc-lite` 与 `libccid`，裸机部署安装宿主机 `pcscd` 和 `libccid` 即可）。使用步骤见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
 
+可选的宿主机防挂起规则匹配标准 CCID 接口，厂商自定义类需另行确认。无论使用哪种硬件，[对外机型目录](/guides/devices/terminal-identity/)只决定协议身份，不代表那些手机都能接入 nSIM。
+
 ## 主机与 CPU 架构
 
 | 项 | 要求 |
