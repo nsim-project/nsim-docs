@@ -69,6 +69,7 @@ All paths are relative to the working directory (`/app` in Docker) and cannot be
 | --- | --- | --- | --- |
 | `port` | Web UI listen port or address. Use `7575` or `":7575"` for all interfaces, or `"127.0.0.1:7575"` for localhost only. | `7575` | Docker healthcheck reads this automatically, so changing the port needs no extra healthcheck config. |
 | `trusted_proxies` | Reverse proxy IPs / CIDRs trusted to supply `X-Forwarded-For` and `X-Real-IP`, e.g., `["127.0.0.1", "::1"]`. | `[]` | Recommended behind Nginx, Caddy, or Tailscale Serve; see [Put nSIM Behind an HTTPS Reverse Proxy](/en/guides/deploy/https-reverse-proxy/). |
+| `mcp_trusted_origins` | Trusted browser origins allowed to access the MCP endpoint (scheme, host, and non-default port, e.g., `["https://console.example.com"]`). | `[]` | Defaults to loopback origins or clients without an `Origin` header; set the browser-facing HTTPS origin when terminating TLS at a reverse proxy. |
 | `debug` | Enable debug-level logging. | `false` | Enable temporarily while troubleshooting. |
 | `debug_domains` | Comma-separated protocol stack debug domains enabled at startup (`all` enables every domain). | Empty | Use only when debugging startup issues; during runtime, toggle domains in **Diagnostics › Logs**. Clear when finished. |
 
@@ -277,7 +278,7 @@ The database stores **Check Automatically**, **Download Automatically**, **Insta
 | Key | Default | Effect |
 | --- | --- | --- |
 | `disabled` | `false` | Set to `true` to disable manual and automatic online checks and in-app self-updates. |
-| `manifest_base_url` | Empty | Base URL for manifests and channel information. Defaults to `https://dl.nsim.cc/nsim/` and GitHub Releases. Changing it leaves the built-in verification keys unchanged. |
+| `manifest_base_url` | Empty | Base URL for manifests and channel information. Defaults to GitHub Releases (`nsim-project/nsim-release`). Changing it leaves the built-in verification keys unchanged. |
 | `check_interval_hours` | `6` | Automatic check interval, 1–168 hours. Actual intervals vary by up to 10% in either direction. |
 | `soak_hours` | `48` | Wait 0–336 hours after publication before automatic installation. `0` removes the wait. Manual installation is unaffected. |
 | `layout` | `auto` | `auto` detects the installation layout. `flat` replaces the binary directly (e.g. `/opt/nsim/nsim`). `symlink` switches the `nsim-current` symbolic link. |

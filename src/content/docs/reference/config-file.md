@@ -72,6 +72,7 @@ sidebar:
 | --- | --- | --- | --- |
 | `port` | 管理界面监听端口或地址。写 `7575` / `":7575"` 监听全部网卡，写 `"127.0.0.1:7575"` 仅监听本机。 | `7575` | Docker 健康检查自动读取此项，改端口无需另配。 |
 | `trusted_proxies` | 允许采信 `X-Forwarded-For` 与 `X-Real-IP` 的反向代理 IP / CIDR 列表，如 `["127.0.0.1", "::1"]`。 | `[]` | 经 nginx、Caddy、Tailscale Serve 等反代访问时建议填写，见[放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/)。 |
+| `mcp_trusted_origins` | 允许接入 MCP 服务的浏览器可信来源列表（完整协议、主机与非默认端口，如 `["https://console.example.com"]`）。 | `[]` | 默认仅放行本机回环来源或无 `Origin` 头的客户端；经 HTTPS 反向代理访问时填写浏览器使用的外部来源。 |
 | `debug` | 开启调试级日志。 | `false` | 排查问题时临时打开。 |
 | `debug_domains` | 启动时即开启的协议栈调试域，逗号分隔，`all` 全开、`off` 关闭。 | 空 | 仅在排查启动阶段问题时填写，运行中可在「诊断 › 日志」开关。排查完请清空。 |
 
@@ -285,7 +286,7 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | 键 | 默认值 | 作用 |
 | --- | --- | --- |
 | `disabled` | `false` | 设为 `true` 后停用手动和自动联网检查以及应用内自更新。 |
-| `manifest_base_url` | 空 | 更新清单和通道信息的基准地址。留空时使用 `https://dl.nsim.cc/nsim/` 和 GitHub Releases。更换地址不会改变内置的签名验证公钥。 |
+| `manifest_base_url` | 空 | 更新清单和通道信息的基准地址。留空时默认使用 GitHub Releases（`nsim-project/nsim-release`）。更换地址不会改变内置的签名验证公钥。 |
 | `check_interval_hours` | `6` | 自动检查的间隔，小于 1 时取 6，大于 168 时取 168，实际间隔会在设定值上下浮动 10%。 |
 | `soak_hours` | `48` | 新版发布后等待多少小时才允许自动安装，范围 0–336 小时。`0` 表示不等待，手动安装不受此限制。 |
 | `layout` | `auto` | `auto` 自动识别程序位置，`flat` 直接替换程序文件（如 `/opt/nsim/nsim`），`symlink` 切换 `nsim-current` 符号链接。 |
