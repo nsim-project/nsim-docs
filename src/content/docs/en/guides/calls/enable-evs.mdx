@@ -1,0 +1,70 @@
+---
+title: Enable EVS Voice Codec
+description: Enable the optional experimental external EVS voice codec component to test higher-clarity calls on supported carriers.
+sidebar:
+  order: 9
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="Experimental" variant="caution" />
+
+**Most users do not need EVS**: nSIM already includes HD voice via AMR-WB by default, which is plenty clear for everyday calls. EVS has not yet been verified across live carrier hardware and is intended for users who want to test it. Due to third-party patent restrictions, the EVS codec binary is not bundled in nSIM packages or container images; when you enable it and confirm the prompt, nSIM downloads it on demand.
+
+## Before You Begin
+
+- Your host runs a supported Linux architecture (`amd64`, `arm64`, or `armv7`).
+- The filesystem storing `data/` is not mounted `noexec`, or the downloaded binary will fail to execute.
+
+You can also opt in during initial setup on the license terms step; see [Accept the License Terms](/en/guides/deploy/first-login/#accept-the-license-terms).
+
+## Steps to Enable
+
+1. Open **Settings › Voice › EVS Codec** (or go to **Voice** and click **More › Voice Settings › EVS Codec**).
+2. Turn on **EVS Codec**, read the prompt, check **I understand and agree**, and click **Enable**.
+3. Wait for the background download and integrity check to finish. The binary downloads from `dl.nsim.cc` (not via **GitHub Mirrors**); if a usable proxy node is configured, nSIM tries the proxy node first and then connects directly.
+
+Enabling EVS during setup also requires separate confirmation. Check the component status for download progress and the actual source. Calls cannot negotiate EVS while the download or verification is in progress.
+
+Once **Status** changes to **Available**, EVS is active with no restart required. If the download fails, the page shows the reason and next retry time, and you can click **Retry** once your network recovers. On unsupported CPU architectures, the toggle is disabled and shows why.
+
+## Scope and Verifying Usage
+
+The toggle applies to both VoWiFi and VoLTE across all devices, affecting new calls only (active calls are untouched):
+
+- **Outgoing calls**: nSIM offers EVS only when the SIM's carrier configuration declares EVS support.
+- **Incoming calls**: if the remote side offers EVS first, nSIM may negotiate EVS even when the carrier configuration does not list it.
+
+To check whether a call actually negotiated EVS, inspect the audio codec shown in the in-call panel or in the call's details under **Voice › Call Log**.
+
+## Using a Local Binary on Offline Hosts
+
+If your host has no internet access, or you want to use your own `evs-codec` binary, set its path in the config file:
+
+1. Place the binary in a path accessible to the host or container and make it executable (`chmod 0755`). In Docker deployments, put it inside the mounted `./data/bin/evs-codec` directory.
+2. Add the path under `vowifi` in your config file; see [Configuration File](/en/reference/config-file/#vowifi):
+
+   ```yaml
+   vowifi:
+     evs_codec_path: /app/data/bin/evs-codec   # On bare metal, use the actual path such as /opt/nsim/bin/evs-codec
+   ```
+
+3. Restart nSIM, then still enable **EVS Codec** and confirm the prompt under **Settings › Voice › EVS Codec**.
+
+When `evs_codec_path` is set, nSIM uses only that file without downloading anything, and **Source** shows **Config file**. If the file is missing, not executable, or built for the wrong architecture, **Status** shows **Unavailable**; fix the file and click **Check Again**.
+
+## Disabling and Deleting
+
+- **Disable**: turn off the switch under **Settings › Voice › EVS Codec**. New calls stop using EVS while active calls continue uninterrupted; turning it back on requires confirming the prompt again.
+- **Delete**: turn the switch off first, then click **Delete Downloaded File** (disabled while EVS is active). This removes only the automatically downloaded file and never touches a binary configured via `vowifi.evs_codec_path`.
+
+:::note
+Exported backup archives do not include downloaded files under `data/evs-codec/`. After restoring a backup or moving hosts, nSIM downloads the codec automatically as long as the switch remains enabled.
+:::
+
+## Related Pages
+
+- [Enable VoWiFi](/en/guides/calls/enable-vowifi/)
+- [Enable VoLTE](/en/guides/calls/enable-volte/)
+- [EVS Is Enabled but Calls Do Not Use It](/en/troubleshooting/calls/#evs-is-enabled-but-calls-do-not-use-it)
+- [Feature Maturity](/en/concepts/maturity/)

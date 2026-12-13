@@ -1,0 +1,56 @@
+---
+title: Answer Calls on Your Phone
+description: Set up incoming call alerts on your phone, answer calls in the mobile browser, or take over an active call from your computer.
+sidebar:
+  order: 4
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+When nSIM is open in your phone's browser, incoming calls show up immediately in the top banner. Once the page is closed or sent to the background, you need Browser Push or a notification channel to alert you.
+
+Pick the approach that fits how you want to answer calls:
+
+- **Lock-screen ringing like a native phone call**: a web app cannot do this — use a SIP client instead. See [Answer Calls with Linphone](/en/guides/calls/linphone/).
+- **Tap a notification to open nSIM and answer in the browser**: follow the steps below.
+
+## Before You Begin
+
+- At least one SIM has VoWiFi or VoLTE ready.
+- **Access nSIM over `https://` on your phone**: both Browser Push and microphone access require HTTPS. See [Put nSIM Behind an HTTPS Reverse Proxy](/en/guides/deploy/https-reverse-proxy/).
+- **Direct network reachability between your phone and the nSIM host** (same LAN, or connected over a VPN such as Tailscale or WireGuard): browser call audio uses direct WebRTC. If you only reach nSIM through a public reverse proxy, incoming call alerts still arrive over mobile data, but neither side will hear audio after you answer.
+
+## Set Up Incoming Call Alerts
+
+<Tabs>
+  <TabItem label="iPhone">
+    1. Open nSIM in Safari and tap **Share › Add to Home Screen**.
+    2. Launch nSIM from the Home Screen icon and sign in (iOS only delivers web push to Home Screen web apps).
+    3. Subscribe to Browser Push inside that window. See [Receive Notifications](/en/guides/system/notifications/).
+
+    When an incoming or missed call notification arrives, tap it to open nSIM and answer from the banner. Locking the screen or switching apps causes iOS to suspend browser audio and the microphone, so keep the page in the foreground while talking. The iOS Home Screen app may also ask for microphone permission again each time you reopen it to answer — tap **Allow** when prompted.
+  </TabItem>
+  <TabItem label="Android">
+    1. Open nSIM in Chrome and sign in.
+    2. Subscribe to Browser Push. See [Receive Notifications](/en/guides/system/notifications/).
+
+    :::note
+    Chrome's Browser Push relies on Google services (FCM). On Android phones without Google Mobile Services or where Google push servers are unreachable, alerts often fail to arrive — enable a fallback channel such as Telegram, Feishu, Bark, or Email, or use [Linphone](/en/guides/calls/linphone/) instead.
+    :::
+  </TabItem>
+  <TabItem label="HarmonyOS NEXT">
+    The HarmonyOS NEXT browser does not support web push yet, and adding a page to the home screen creates a plain shortcut that receives no background alerts once closed.
+
+    Enable a channel such as Telegram, Feishu, QQ, or Email on the **Notifications** page (see [Receive Notifications](/en/guides/system/notifications/)). Those channels send incoming and missed call alerts; when one arrives, open nSIM in the browser to answer.
+  </TabItem>
+</Tabs>
+
+Regardless of which phone you use, third-party channels enabled on the **Notifications** page also receive incoming and missed call alerts and work alongside Browser Push.
+
+## Answering and Taking Over Calls Across Devices
+
+With nSIM in the foreground on your phone, the incoming-call banner displays the call path, your SIM number, and the caller's number. Tap **Answer** to enter the full-screen call view (grant microphone access on the first call).
+
+![Incoming call banner on mobile showing Decline and Answer buttons](../../../guides/calls/images/answer-on-phone/incoming-mobile.png)
+
+With nSIM open on both your computer and phone, incoming calls appear on both. If you answered on the computer, tap **Answer Here** in the **On a call on …** banner on your phone. Audio moves to the phone and stops on the computer. Captions and recording continue with the same call.

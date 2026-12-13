@@ -1,0 +1,48 @@
+---
+title: Enable or Disable Mobile Data for a SIM
+description: Use SIM policy switches to turn mobile data on for proxy egress or cut off cellular data completely.
+sidebar:
+  order: 2
+---
+
+Use the SIM policy switches on the **SIM** tab to control when a SIM brings up a cellular data connection and when it cuts off mobile data. SIM policies are saved per ICCID and follow the SIM if you move it to another modem. Newly detected SIMs default to Airplane Mode so they do not connect automatically. For full details on every switch, see [SIM Policy](/en/reference/card-policy/).
+
+## Before You Begin
+
+- The modem holding the SIM is already managed (see [Manage a Modem](/en/guides/devices/adopt-modem/)) and shows **Online**. SIM policy settings are read-only while a device is offline.
+
+## Turn On Mobile Data
+
+:::caution
+Turning off **Airplane Mode** has two immediate effects:
+- The cellular radio turns on and attempts to register on a local network. If this is an overseas SIM, registering locally puts it into roaming, and turning on **Mobile Data** can incur roaming data charges. Confirm this is what you want first (see [Prevent Roaming Charges](/en/guides/devices/prevent-roaming-charges/)).
+- Any active VoWiFi connection on this SIM stops immediately (your **VoWiFi** switch setting is preserved). A SIM cannot run VoWiFi and mobile data at the same time—see [Three Ways to Make Calls](/en/concepts/call-types/) for why.
+:::
+
+1. On the **Devices** page, select the device, open the **SIM** tab, and locate the **Network & Calls** section. Each switch saves independently; while **Airplane Mode** is on, **Mobile Data** and **VoLTE** do not take effect, and the footer indicates which switches are inactive.
+2. Turn off **Airplane Mode** so the modem enables its radio and registers on the network.
+3. Turn on **Mobile Data**.
+4. If your carrier requires a specific APN, open **Advanced** on the **SIM** tab, enter the **APN** under **Mobile Data Network**, and click **Save** (leave it blank for automatic detection; changes apply the next time **Mobile Data** is turned on).
+
+Once connected, the **Status** tab shows the carrier name, **Data connected**, and the assigned public IP address.
+
+A dual-stack connection may only work over one protocol. Check external connectivity separately for IPv4 and IPv6. After switching SIMs, wait for the new connection before testing. A failed IP rotation alone doesn’t mean the SIM is inactive.
+
+:::note
+If you use a private-APN or restricted data SIM that cannot reach the public internet, repeated public-IP probe failures cause nSIM to treat the connection as dropped and redial every 30 minutes. To prevent repeated redials, add `disable_public_ip_redial: true` under that device in `config.yaml` and restart nSIM. See [Configuration File](/en/reference/config-file/#devices).
+:::
+
+Once the data connection is up, configure an inbound proxy if you want other LAN devices or applications to route traffic through this SIM—see [Route Other Apps Through a SIM](/en/guides/proxy/card-proxy/).
+
+## Turn Off Mobile Data
+
+Choose one of two options depending on whether you still want cellular calls and SMS:
+
+- **Keep cellular calls and SMS, block data only**: Turn off **Mobile Data**. The status changes to **Mobile Data off** while the SIM stays registered on the cellular network.
+- **Turn off the cellular radio completely**: Turn on **Airplane Mode**. The radio powers down and **Mobile Data** stops immediately. If **VoWiFi** was enabled earlier, nSIM switches back to VoWiFi automatically; turn **VoWiFi** off as well if you do not need it.
+
+Any proxy connections routing through this SIM disconnect when you turn off mobile data or enable Airplane Mode.
+
+## If a Switch Does Not Take Effect
+
+If the section footer displays `"Not applied:"` with a reason, the change could not be completed and the UI keeps its previous state—resolve the reported issue and try again. If **Mobile Data** is enabled but you still have no internet access, see [Signal Present but No Internet Access](/en/troubleshooting/data-connection/).

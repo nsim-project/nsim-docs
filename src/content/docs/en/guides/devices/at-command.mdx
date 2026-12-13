@@ -1,0 +1,36 @@
+---
+title: Send AT Commands to a Modem
+description: Send raw AT commands directly to a modem in the AT Terminal for troubleshooting or vendor-specific operations not exposed in the UI.
+sidebar:
+  order: 8
+---
+
+AT commands are text instructions exposed by cellular modem firmware, useful for troubleshooting or running vendor-specific commands that are not wrapped in the UI. For routine tasks such as toggling the radio, selecting a network, or checking balances, use the built-in controls instead.
+
+## Before You Begin
+
+- Developer options are enabled under **Settings › Developer Options**; the **AT Terminal** tab is hidden when disabled.
+- The target device is a cellular modem showing **Online** with a usable AT serial port. USB card readers do not have an AT terminal, and modems exposing only a QMI control port without an AT serial port cannot use it either.
+
+:::caution
+AT commands talk directly to modem hardware, and nSIM does not validate the impact of your parameters. Changing radio state, USB network mode, or persistent firmware settings (NV) can disconnect the modem or stop it from booting. Double-check every write command and its arguments before sending.
+:::
+
+## Send a Command
+
+Sending requires an available channel. Leave the timeout blank for the default, press Enter to submit, or press Esc to collapse the input and keep your draft. If a write times out, wait for the serial port to resynchronize and query the result before repeating the write.
+
+1. On the **Devices** page, open the modem and switch to the **AT Terminal** tab.
+2. Type a command into the input box, or pick one from **Command templates** (such as checking signal strength or registration status). For slow commands, increase **Timeout (ms)** first.
+3. Click **Send**. Read-only queries (such as `AT+CSQ` or `AT+COPS?`) run immediately; write commands that may alter modem state (such as `AT+CFUN=0` or `AT+QCFG="usbnet",0`) open a **Send Write Command?** confirmation dialog so you can review before sending.
+
+Responses appear in the output log; click **Clear** to clear the current history.
+
+## Settings Not to Change Manually with AT
+
+nSIM manages the following settings automatically—changing them manually via AT can conflict with nSIM or surface issues only after the next modem reboot:
+
+- **Radio power**: Use the SIM policy switches instead—see [Enable or Disable Mobile Data for a SIM](/en/guides/devices/card-data/).
+- **SIM Hot-Swap Detection**: Inverting detection polarity prevents the modem from recognizing the SIM on the next boot. To calibrate it, click **Restart to Verify** under **Modem Settings Check** at the top of the **Devices** page so nSIM tests automatically and reverts on failure—see [Device Status and Indicators](/en/reference/device-status/#modem-settings-check).
+- **Modem built-in IMS**: nSIM runs its VoLTE stack on the host. Turning on the modem's own IMS competes for SIM authentication and causes conflicts—see [Enable VoLTE](/en/guides/calls/enable-volte/).
+- **USB network mode**: Switching to a mode unsupported by the active control plane prevents the modem from starting. Switch control planes through the UI instead—see [Device Status and Indicators](/en/reference/device-status/#modem-tab).

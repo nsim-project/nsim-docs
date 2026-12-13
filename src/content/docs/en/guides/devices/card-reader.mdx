@@ -1,0 +1,77 @@
+---
+title: Manage SIMs with a USB Card Reader
+description: Plug a physical SIM or eSIM card into a USB card reader to manage it in nSIM with zero roaming risk over VoWiFi, plus exclusive access and troubleshooting.
+sidebar:
+  order: 5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Plug a physical SIM or removable eSIM card into a USB smart card reader so nSIM can read it directly without tying up a cellular modem. A card reader has no cellular radio hardware—it cannot register on cellular networks, use mobile data, or act as a proxy exit—but it **can never incur local roaming charges**, making it ideal for overseas SIMs used strictly for VoWiFi SMS and calls.
+
+## Before You Begin
+
+- The card reader is connected to the host with the SIM firmly seated. When buying a reader, prefer a driverless standard USB CCID smart card reader (such as common ACR38, SCR Prime, or generic CCID readers that take full-size SIM adapters). If you connect multiple readers at once, use a powered USB hub.
+- For Docker deployments, configure USB passthrough and mount `/dev:/dev` as shown in [Install with Docker](/en/guides/deploy/install-docker/).
+
+## Manage a SIM in a Card Reader
+
+1. Go to **Settings › Managed Devices** (or click **Add Device** on the **Devices** page).
+2. Under **Other Devices**, find and expand the card reader entry (labeled **eSIM Card** or **Regular SIM** along with the reader name).
+3. Optionally enter a recognizable **Name**. The device ID is generated automatically from the card's EID or ICCID and cannot be changed afterward—moving the same card to a different reader still maps it to the same device.
+4. Click **Manage**. The card appears under the **Card Readers** section in the device list.
+
+If the card does not appear under **Other Devices**, or the row indicates a read error, check these common issues before clicking **Rescan**:
+
+- Confirm the SIM contacts face the right way and any nano-SIM adapter sits snugly without loose pins.
+- Check USB power (especially when multiple devices share an unpowered hub).
+- Check whether another smart card utility or an older `pcscd` service on the host is using the reader.
+
+If you have non-SIM hardware such as a YubiKey plugged into the host, click **Ignore** on it under **Other Devices** so nSIM stops trying to open it.
+
+## Enable VoWiFi on the SIM
+
+To give this SIM its own profile or backup IMEI, open [External Terminal Identity](/en/guides/devices/terminal-identity/) in device details. Active sessions keep their identity until they reconnect.
+
+1. Open the device from the **Card Readers** group on the **Devices** page.
+2. Turn on **VoWiFi** on the **Status** tab (or under **Calls** on the **SIM** tab). Because a card reader has no cellular radio, this is the only SIM policy switch.
+3. On the **SIM** tab, confirm **VoWiFi Egress** has an available route. If the SIM's home country matches the **Region** configured in **Settings › Managed Devices**, it shows **Auto · Local direct** and needs no proxy node. Other SIMs default to nodes in their home country and wait without connecting directly if none are available—see [Configure VoWiFi Egress Nodes](/en/guides/proxy/vowifi-egress-nodes/).
+
+Once connected, the status banner displays **VoWiFi · Connected** and **Connected via card reader and VoWiFi**.
+
+![Card reader Status tab showing the VoWiFi · Connected banner above the SIM info, VoWiFi toggle, and VoWiFi Egress row](../../../guides/devices/images/card-reader/reader-status.png)
+
+If all egress nodes go down, nSIM pauses at the egress stage without polling the card reader repeatedly and reconnects automatically once a node recovers. If SMS fails to arrive or calls will not go through, see [Calls Will Not Connect or Have No Audio](/en/troubleshooting/calls/).
+
+An enabled reader that is connecting, waiting to retry, or restricted by the carrier may appear under [Issues](/en/reference/device-status/). After removing a SIM or switching profiles, check the current SIM and carrier details. Wait for a new session to register, as the previous connection cannot be reused.
+
+## Manage eSIM on a Card Reader <Badge text="Experimental" variant="caution" />
+
+:::caution
+Downloading and switching eSIM profiles through USB readers has yet to be fully verified on hardware. For one-time activation codes or primary numbers, use a managed cellular modem or release the reader from nSIM and use a separate eSIM management tool on the host.
+:::
+
+Once you manage an eSIM card, the **eSIM** tab appears in device details and works the same way as on a modem—see [Download, Switch, and Delete eSIM Profiles](/en/guides/devices/esim/).
+
+## Exclusive Access and Releasing to Other Apps
+
+nSIM keeps an exclusive connection to each managed SIM for both VoWiFi authentication and eSIM management. This prevents other tools from inserting commands or resetting the SIM mid-session. nSIM releases unmanaged SIMs immediately after reading their identity. If another program holds the SIM, close it before asking nSIM to manage it.
+
+To hand the card back to another program:
+
+:::caution
+Stopping management **immediately disconnects** VoWiFi on this card.
+:::
+
+1. Open **Settings › Managed Devices**, expand the card reader device under **Managed Devices**, click **Stop Managing**, and confirm (this also works when the card is removed and shows **Offline · SIM not inserted**; while inserted, you can also stop managing it from the device's **Card Reader** tab).
+2. If you want to dedicate the entire card reader to another program, locate it under **Other Devices** afterward and click **Ignore**.
+
+## Driver Modes and Automatic Hang Recovery
+
+Standard CCID USB card readers work directly with nSIM out of the box, and the Docker image bundles current versions of `pcscd` and `libccid` for models that need PC/SC drivers (see [Supported Modems and Hosts](/en/reference/supported-modems/#usb-smart-card-readers)). For bare-metal binary installs using a PC/SC-dependent reader, install the system `pcscd` and `libccid` packages on the host.
+
+Only if an outdated `pcscd` on the host prevents reader detection should you stop the host `pcscd` and set the Docker environment variable `NSIM_PCSC_MODE` to `bundled` (see [Configuration File](/en/reference/config-file/#docker-environment-variables) for all options).
+
+If the reader disconnects after sitting idle, check USB autosuspend on the host. The optional `60-nsim-modem-autosuspend.rules` disables autosuspend for USB devices with standard CCID interfaces. Vendor-specific interfaces fall outside this rule.
+
+If a card reader hangs intermittently, nSIM waits until that reader is idle and performs a single-device USB reset automatically (without affecting other devices on the same hub). If automatic resets hit the retry limit and the reader still does not respond, unplug and replug it, and see [USB Card Reader Stops Responding or Disappears](/en/troubleshooting/modems-and-sim/#usb-card-reader-stops-responding-or-disappears).

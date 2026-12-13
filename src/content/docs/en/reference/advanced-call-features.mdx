@@ -1,0 +1,73 @@
+---
+title: Advanced Calling Features
+description: Where to enable and what is required for conference calls, video calls, real-time text, call transfer, voicemail, visual voicemail, and E911 address registration.
+sidebar:
+  order: 5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Beyond standard voice calls, nSIM includes extended calling capabilities such as multiparty conferencing, video calls, real-time text, voicemail, and E911 address registration. Features marked **Experimental** have not been verified on live carrier networks with physical hardware and may behave differently from what is described here; see [Feature Maturity](/en/concepts/maturity/).
+
+## Advanced Calling Panel <Badge text="Experimental" variant="caution" />
+
+All features below are toggled per device in the same panel: **Devices › Modem › Advanced Calling** for modems, or **Devices › Card Reader › Advanced Calling** for card readers.
+
+Shared rules:
+
+- Each item is off by default, saved per device, and applies only to host-side VoWiFi or VoLTE calls (not modem native calls).
+- Changes take effect the next time VoWiFi or VoLTE reconnects.
+- Items explicitly disallowed by carrier settings cannot be enabled. **Video Calls**, **Real-Time Text**, and **VoNR** can only be enabled when carrier settings explicitly allow them.
+
+| Feature | Description | Where to Use | Extra Requirements |
+| --- | --- | --- | --- |
+| **Conference** | Merge two calls into a multiparty conference and add or remove participants | **Merge Calls** / **Add to Conference** in the call panel when two calls are active; **Participants** list during a conference | — |
+| **Forwarding Info** | Shows which number forwarded an incoming call | Incoming call banner and Call Log details | — |
+| **Call Completion** | When the other party is busy or does not answer, the network notifies you to call back once they are free | Prompts **Call When Free** or **Call After Next Use** when a call does not go through; click **Call Back** once notified | Requires carrier support; callbacks are billed as normal calls |
+| **Malicious Call ID** | Asks the carrier to record the caller's identity for the current call | **Report Malicious Call** in the active call panel | Requires carrier support |
+| **Accept Transfers** | Connects automatically without ringing when the other party transfers a call to this device | Automatic once enabled | — |
+| **Location Info** | Reports the configured address to the carrier on registration and outgoing calls | **Address** section in this panel (**Country Code** is required, two letters such as `US`; click **Save Address**) | — |
+| **Video Calls** | Place and answer video calls over VoWiFi | **Video Call** on the Dialer; **Answer Video** and **Answer Audio Only** on the incoming call banner | VoWiFi only; allowed by carrier settings; browser camera and microphone permission |
+| **Real-Time Text** | Send and receive text character by character during a call (not saved after hang-up) | **RTT Call** on the Dialer; **Answer** on the incoming call banner (accepts real-time text automatically when enabled) | Allowed by carrier settings and supported by the other party |
+| **VoNR** | Reports 5G cell location when placing VoLTE calls on a 5G modem | Automatic once enabled | Recognized 5G modem model and allowed by carrier settings (not shown for 4G modems or card readers) |
+| **Last Known Cell** | Includes the last cellular cell camped on before the radio turned off in VoWiFi requests | Automatic once enabled | Recognized 5G modem model (not shown for 4G modems or card readers) |
+
+## Call Transfer <Badge text="Experimental" variant="caution" />
+
+No separate toggle is needed — call transfer is available whenever carrier settings permit it (not supported for modem native calls). The active call panel provides a number field along with **Transfer Now** (blind transfer immediately) and **Consult First** (speak with the target party first, then click **Complete Transfer**).
+
+## Voicemail
+
+Receiving carrier voicemail notifications and dialing your mailbox are verified core features. Open **Settings › Voice › Voicemail** (the Dialer and Call Log also show a notice when new messages arrive):
+
+| Item | Description |
+| --- | --- |
+| Message count | Displays unplayed and played counts per SIM; **No Voicemail Notifications Yet** only means the carrier has not pushed an update, not that your mailbox is empty |
+| **Voicemail Number** | Read from the SIM by default; entering a number overrides it, and saving an empty field restores reading from the SIM |
+| **Query Carrier** | Asks the carrier to push your current voicemail status again |
+| **Call Voicemail** | Calls the voicemail number using that SIM, billed as a regular voice call |
+
+The voicemail summary shows unheard messages, affected SIMs, and the latest notification. Carrier control messages can update voicemail status and usually stay out of SMS conversations. Voicemail and call recordings play one at a time.
+
+## Visual Voicemail <Badge text="Experimental" variant="caution" />
+
+Lists, plays, and deletes carrier voicemail messages directly in the web interface (tested only in simulated environments so far; not yet verified against live carrier servers). No separate toggle is needed — when the carrier uses standard OMTP visual voicemail and carrier settings declare it, **Visual Voicemail** appears under **Voice**:
+
+| Action or Field | Description |
+| --- | --- |
+| **Send Activation SMS** / **Send Status SMS** | Sends a provisioning or status SMS to the carrier (may incur charges; prompts for confirmation). Click **Refresh Status** after the carrier replies |
+| **Sync Voicemail List** | Fetches the message list over this SIM's mobile data connection once **Voicemail Status** shows **Voicemail ready** |
+| **Get Audio Attachment** | Downloads a single message's audio; offers the original file for download if your browser cannot play the format |
+| **Delete Message** | Deletes the message from the carrier's mailbox; if permanent removal is not confirmed, the carrier may still retain a copy |
+| **Clear Local Voicemail Data** | Removes only locally stored credentials and message list without touching the carrier's mailbox |
+| Credential storage | Stored encrypted locally and included in encrypted backup archives |
+
+## Emergency Address (E911) <Badge text="Experimental" variant="caution" />
+
+Before registering, check the current SIM and [external terminal identity](/en/guides/devices/terminal-identity/). Registering an address alone cannot guarantee emergency calling.
+
+Some U.S. carriers require an emergency address on file before enabling VoWiFi. For supported carriers, **Emergency Address (E911)** appears under **SIM Services** on the **Devices › SIM › Advanced** tab:
+
+- Clicking **Enable** the first time enables address registration for all SIMs on that carrier. To revert it later, open **SIM › Advanced › Carrier Parameters › Parameter Overrides** (where per-carrier preset overrides are managed) and remove the override.
+- Once enabled, click **Register Address** to open the carrier's registration page and submit your address.
+- Registering an emergency address does not allow calling emergency numbers from nSIM — nSIM always blocks emergency calls, with no option to disable this block.
