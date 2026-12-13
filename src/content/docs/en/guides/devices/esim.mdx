@@ -1,0 +1,75 @@
+---
+title: Download, Switch, and Delete eSIM Profiles
+description: Download eSIM profiles via activation code or SM-DS, switch between numbers, and safely delete unused profiles.
+sidebar:
+  order: 4
+---
+
+A writable eSIM card (eUICC) can hold multiple carrier profiles, with one profile enabled at a time.
+
+## Before You Begin
+
+- The eSIM card is inserted in a managed cellular modem or managed via a [USB card reader](/en/guides/devices/card-reader/).
+- When a new card is inserted, the **eSIM** tab appears by default, and **nSIM probes eSIM support only the first time you open it**; the tab hides only after confirming the card is a regular SIM. If a card was misidentified as a regular SIM and the tab disappeared, go to the **SIM** tab and click **Check Again**, or see [No eSIM Tab](/en/troubleshooting/esim/#no-esim-tab).
+
+:::caution
+Downloading and switching profiles through a USB reader is **experimental** and has yet to be fully verified on hardware. For one-time activation codes or important numbers, use a managed modem or release the reader and use a separate eSIM management tool on the host.
+:::
+
+![eSIM tab displaying eUICC info, SM-DP+ Notifications, and the profile list with the active profile marked Enabled](../../../guides/devices/images/esim/esim-tab.png)
+
+## Download a New Profile
+
+Most carriers provide a QR code or an activation code string formatted as `LPA:1$<server-address>$<matching-id>`.
+
+:::caution
+**Do not close the dialog or leave the page after the download starts.** Most carrier activation codes are single-use, and interrupting the process can invalidate the code.
+:::
+
+1. Open **eSIM** in device details, confirm the target chip and available space, then click **Download Profile**. On mobile, you can also use the bottom toolbar.
+2. Provide the activation details under **Activation Code** using any of these methods:
+   - Click **Read QR Code from Image** to pick an image file, or drag a QR image or paste a screenshot into the window.
+   - Paste the full activation code into **SM-DP+ Address**, and nSIM parses and fills the fields automatically.
+   - On a mobile browser, click **Scan with Camera** (requires accessing nSIM over HTTPS—see [Put nSIM Behind an HTTPS Reverse Proxy](/en/guides/deploy/https-reverse-proxy/)).
+3. If your carrier provided a confirmation code, enter it in **Confirmation Code**, or wait and enter it during the preview step.
+4. Usually, leave **IMEI** blank to supply only model information. If the carrier requires it, use your own valid number. This applies only to this download and leaves the device’s [external terminal identity](/en/guides/devices/terminal-identity/) unchanged.
+5. Click **Next** to fetch the profile metadata.
+6. In **Confirm Installation**, verify the carrier, profile name, and available space, then click **Install** before the countdown expires. If the countdown times out before you click **Install**, the download is canceled automatically and usually does not consume the activation code (exact behavior depends on the carrier).
+7. Wait for **Download Progress** to finish, then click **Close**.
+
+![Download New Profile dialog showing the Activation Code group with Read QR Code from Image, SM-DP+ Address, Matching ID, and Confirmation Code](../../../guides/devices/images/esim/download-dialog.png)
+
+If the result is unverified, the chip has changed, or notifications are pending, refresh the list and check the transaction and SM-DP+ notifications. Retry only after confirming that installation failed and the activation code is still valid. See [Profile Download Fails](/en/troubleshooting/esim/#profile-download-fails).
+
+A newly downloaded profile starts as **Not Enabled** and does not become active automatically.
+
+If your carrier asks for your EID to push a profile remotely instead of giving you a QR code, expand **eUICC** to view and copy the full EID and send it to the carrier. Once the carrier pushes the profile, click **Find** under **Find Profiles via SM-DS** in the **eUICC** panel to locate and download it.
+
+## Switch to Another Profile
+
+Switching profiles works like swapping physical SIMs: the current number stops working and the new number follows its own SIM policy. A newly downloaded profile whose policy has not been changed defaults to Airplane Mode, with both cellular registration and VoWiFi off.
+
+:::caution
+Clicking **Enable** does **not** ask for confirmation—it resets the SIM and starts switching immediately. The device goes offline briefly during the switch, dropping any active calls and proxy connections.
+:::
+
+1. To preconfigure the new number's network behavior, open the target profile row first and adjust **Network & Calls** in its details (the section shows **Not enabled · applies once enabled**, meaning changes are saved without activating immediately).
+2. Click **Enable** on the target profile row in the list.
+
+Wait a few seconds until `"Profile enabled"` appears and the **Enabled** badge moves to the new number. For routine switching, enable the target profile directly without clicking **Disable** first—disabling the current profile leaves no active number on the card and takes the device offline.
+
+## Delete a Profile
+
+You can only delete profiles that are not enabled. To delete the active profile, switch to another profile first.
+
+:::danger
+**Deletion cannot be undone.** Many profiles cannot be downloaded again once deleted because activation codes are often single-use. Deleting a profile also does not cancel your phone number or plan—the carrier may keep billing you. Contact your carrier to cancel service.
+:::
+
+Refresh to confirm the same SIM is selected and the target profile is disabled. If you just switched and the status is unclear, wait for the SIM to be ready again.
+
+1. Open the details of the profile you want to remove.
+2. Click **Delete Profile**.
+3. Enter the last 4 digits of the profile's ICCID in the confirmation dialog and click **Delete**.
+
+After deletion, nSIM automatically sends a deletion notification receipt to the carrier's server. If downloading or switching fails, see [eSIM Download or Switch Fails](/en/troubleshooting/esim/).

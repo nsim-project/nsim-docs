@@ -1,0 +1,64 @@
+---
+title: Manage a Modem
+description: Add a cellular modem connected to your host into nSIM and stop managing it safely when no longer needed.
+sidebar:
+  order: 1
+---
+
+When you plug a cellular modem into your host, nSIM leaves it alone so it will not interfere with other software using hardware on the same machine. Only after you explicitly add it under **Settings › Managed Devices** does the modem appear in your device list and stay tracked by its IMEI (see [How nSIM Identifies Devices and SIMs](/en/concepts/devices-and-cards/)).
+
+## Before You Begin
+
+- The modem is connected and powered on, and the host OS recognizes its drivers and ports. If you are unsure whether the host detects it, run the read-only probe command `nsim probe` (or `docker exec nsim /app/nsim probe` in Docker), or check `/dev/ttyUSB*` and `ip link`. See [Supported Modems and Hosts](/en/reference/supported-modems/#detecting-hardware-with-nsim-probe).
+- For Docker deployments, the container mounts `/dev` as described in [Install with Docker](/en/guides/deploy/install-docker/).
+
+:::tip
+If you plan to insert an overseas SIM into a new modem and use VoWiFi only, **do not insert the SIM yet**. Follow the safe insertion order in [Prevent Roaming Charges](/en/guides/devices/prevent-roaming-charges/) to manage the modem with an empty slot and enable **Boot in Airplane Mode** first, so the SIM does not register on a local roaming network at power-on.
+:::
+
+## Manage a Modem
+
+Filter by hardware type, then search by name or IMEI. The hardware IMEI identifies the modem here. Set the profile and backup IMEI for services separately under [External Terminal Identity](/en/guides/devices/terminal-identity/).
+
+1. Go to **Settings › Managed Devices** (or click **Add Device** on the **Devices** page).
+2. Under **Other Devices**, expand the modem you want to add. Each row shows the model, IMEI, and USB path so you can verify which hardware it is.
+3. Optionally enter a recognizable **Name** (such as `Living Room Primary`); if left blank, the device ID is shown. The device ID is generated automatically from the model and the last four digits of the IMEI and cannot be changed afterward, as it links configurations and history. You can change the display name at any time.
+4. Click **Manage**. The modem moves into **Managed Devices**.
+
+![Settings › Managed Devices showing an unmanaged modem expanded under Other Devices, with the Name field and Manage and Ignore buttons](../../../guides/devices/images/adopt-modem/admission-candidate.png)
+
+Return to **Devices**; after initialization finishes (usually a few dozen seconds), the status changes to **Online**. If **Settings › Developer Options** is enabled, the form also displays **ID** and **Control Plane** fields—keep the preselected defaults unless you have a specific reason to change them (see [Device Status and Indicators](/en/reference/device-status/#modem-tab)).
+
+A newly added SIM defaults to Airplane Mode with its cellular radio off, so it will not register or use data on its own. Next, you can [enable or disable mobile data for the SIM](/en/guides/devices/card-data/) or [enable VoWiFi](/en/guides/calls/enable-vowifi/).
+
+### Modem Not Showing Under Other Devices
+
+- If the list says "No Other Devices Found", verify power and the USB cable, then click **Rescan**.
+- If the row is grayed out with "Device not responding; unable to read IMEI", the modem may still be booting. Wait about 30 seconds and click **Rescan**; if the IMEI remains unreadable, see [Unable to Read IMEI When Managing a Modem](/en/troubleshooting/modems-and-sim/#unable-to-read-imei-when-managing-a-modem).
+- If you see **Unable to Scan**, resolve the reported error and click **Retry**. If the modem was previously placed in **Ignored Devices**, click **Stop Ignoring** there to make it reappear.
+- If it still does not appear, run `nsim probe` to check driver bindings and refer to [Modem Missing or SIM Not Detected](/en/troubleshooting/modems-and-sim/).
+
+**Changing a managed device’s backend or channel may reinitialize it and briefly interrupt calls and network access.** Wait for active sessions to finish first.
+
+## Ignore a Modem Used by Other Software
+
+If another program (or another nSIM instance) on the same host is using a modem, expand it under **Other Devices** and click **Ignore**. nSIM will stop opening its ports. To use it later, click **Stop Ignoring** under **Ignored Devices**.
+
+## Rename a Device
+
+Open the device's **Modem** tab, edit **Name**, and press Enter or click **Save**. Renaming only changes the label shown in the UI and does not affect the device ID or existing SMS and call history. Always reference the device ID when troubleshooting or editing configuration files, because Linux network interface names such as `wwan0` can change across reboots.
+
+## Stop Managing a Modem
+
+Stop managing a modem before handing it over to other software or removing it from the host.
+
+:::caution
+Keep two things in mind before proceeding:
+- Stopping management **immediately disconnects** VoWiFi, proxies, and mobile data on this modem.
+- On supported Quectel modems, nSIM writes **Boot in Airplane Mode** to modem firmware, and **stopping management does not revert this setting**. If you plan to move the modem to a router, laptop, or another program later, restore it first by following [Stop the Modem from Booting in Airplane Mode](/en/guides/deploy/uninstall/#stop-the-modem-from-booting-in-airplane-mode); otherwise it will boot into Airplane Mode and fail to find a network.
+:::
+
+1. Open **Settings › Managed Devices**, expand the modem under **Managed Devices**, and click **Stop Managing** (you can also click **Stop Managing** on the device's **Modem** tab).
+2. Click **Stop Managing** again in the confirmation dialog.
+
+The modem is removed from the device list; if it remains plugged into the host, it returns to **Other Devices**. Existing SMS and call logs are kept, and SIM policies stay tied to the SIM's ICCID so they follow the SIM if you move it to another modem.

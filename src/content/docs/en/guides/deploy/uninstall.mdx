@@ -1,0 +1,78 @@
+---
+title: Uninstall
+description: Stop and remove nSIM, and restore modems to register automatically on boot if you plan to reuse them elsewhere.
+sidebar:
+  order: 8
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+When you no longer need nSIM, you can stop the service and remove its local data. If you plan to reuse a Quectel Qualcomm-based modem in another device or app, also follow the steps at the bottom of this page to disable **Boot in Airplane Mode**.
+
+:::danger
+Deleting the deployment directory permanently erases all messages, call history, configuration, and the master key. If you might need them later, [export a backup](/en/guides/deploy/backup-restore/) first. In addition, uninstalling nSIM does not revert the **Boot in Airplane Mode** setting written to Quectel Qualcomm modems.
+:::
+
+## Stop and Remove the Service
+
+<Tabs syncKey="deploy">
+<TabItem label="Docker">
+
+```bash
+cd /opt/nsim
+docker compose down
+docker image rm ghcr.io/nsim-project/nsim:latest
+```
+
+If you pinned a specific version tag in `docker-compose.yml`, replace `latest` with the tag you pulled.
+
+</TabItem>
+<TabItem label="Binary">
+
+```bash
+systemctl disable --now nsim
+rm /etc/systemd/system/nsim.service
+systemctl daemon-reload
+```
+
+</TabItem>
+</Tabs>
+
+## Delete Data
+
+Removing the deployment directory also deletes any SMS translations, rollback snapshots, and local backups inside it. Move any encrypted backups you want to keep outside that directory first.
+
+Once you are sure you no longer need your config, database, or logs, remove the deployment directory:
+
+```bash
+rm -rf /opt/nsim
+```
+
+## Stop the Modem from Booting in Airplane Mode
+
+On Quectel Qualcomm-based modems (such as EC20, EC25, EP06, EM12, RM500Q, and RM520N), nSIM enables **Boot in Airplane Mode** when managing the device so the radio stays off on power-up until nSIM applies your SIM policy. After uninstalling nSIM, these modems stay in Airplane Mode when powered on elsewhere. Modems from other vendors and non-Qualcomm Quectel models (such as EC200 and EC600) do not get this setting written, so you can skip this section.
+
+To restore automatic network registration on boot:
+
+1. List the modem's serial ports on the host:
+
+   ```bash
+   ls /dev/ttyUSB*
+   ```
+
+   On Quectel modems, the third serial port (for example, `/dev/ttyUSB2`) is usually the AT port. If you are unsure, connect to each port in turn and type `AT` followed by Enter; the one that replies `OK` is the AT port.
+2. Open the AT port with a serial terminal such as `picocom` or `minicom`:
+
+   ```bash
+   picocom -b 115200 /dev/ttyUSB2
+   ```
+
+3. Send the command below and press Enter; the modem should reply `OK`:
+
+   ```text
+   AT+QCFG="airplane",0
+   ```
+
+4. Press `Ctrl+A` then `Ctrl+X` to exit `picocom`, then power-cycle the modem (or send `AT+CFUN=1,1` before exiting to reboot it).
+
+After rebooting, the modem registers on the cellular network automatically at startup as usual. Other settings nSIM writes, such as **USB Audio** and **SIM Hot-Swap Detection**, generally do not interfere with using the modem in other environments.

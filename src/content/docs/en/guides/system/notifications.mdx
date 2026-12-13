@@ -1,0 +1,150 @@
+---
+title: Receive Notifications
+description: Pick the notification channels that fit your setup to push SMS, incoming calls, and device alerts to your phone or chat apps, and add nSIM to your phone's Home Screen.
+sidebar:
+  order: 1
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Once a notification channel is set up, nSIM pushes incoming SMS, calls, data quota alerts, and automation failures to your phone or chat apps.
+
+Before starting, keep **Notification Channels** and **SMS Forwarding** distinct: **Notification Channels** deliver all event types (all 10 categories by default, including SMS, calls, and device alerts); [SMS Forwarding](/en/guides/sms/forward-sms/) routes specific messages by SIM or keyword to dedicated targets (messages matching a forwarding rule are sent only by that rule and do not repeat through default notifications). If you only want SMS and call alerts, setting up a notification channel here is enough — no forwarding rules needed.
+
+## Choosing a Channel
+
+nSIM includes 8 built-in notification channels; see [Notification Channel Settings](/en/reference/notification-channels/) for all fields:
+
+| Channel | Direct in Mainland China | Bot Commands | Best For |
+| --- | --- | --- | --- |
+| Bark | Yes | No | **Best for iPhone OTPs**: lets iOS autofill SMS verification codes right above the keyboard |
+| Feishu | Yes | Yes | Low-effort choice for NAS setups in China; uses a persistent connection with no public URL required (not available on 32-bit platforms) |
+| QQ | Yes | Yes | Receive alerts and send commands via an official QQ bot |
+| PushPlus | Yes | No | Forward to WeChat, WeCom, or email with a single token |
+| Telegram | Requires Telegram access | Yes | Great if you already use Telegram; supports commands in direct chats or groups |
+| Email | Yes | No | Standard SMTP delivery; good for archiving or as a fallback |
+| Browser Push | Depends on push service | No | No third-party account needed, but requires accessing nSIM over `https://` |
+| Webhook | Depends on target URL | No | HTTP POST payloads to your own scripts or services |
+
+## Prepare the Channel Side
+
+Below are setup steps for the four most common options (Telegram, Bark, Feishu, and Browser Push). For other channels, see [Notification Channel Settings](/en/reference/notification-channels/).
+
+<Tabs>
+<TabItem label="Telegram">
+
+1. Message `@BotFather` in Telegram with `/newbot` to create a bot and note the `Bot Token`.
+2. Message your new bot, then call the Telegram Bot API’s `getUpdates` method. Find `id` under `chat` for your **Chat ID**.
+3. Optional: if you plan to add the bot to a group and run commands there, note your own user ID under `from` in the same response so you can fill in **Allowed User**.
+
+:::note
+**Get your Chat ID before saving the channel in nSIM.** As soon as you save with **Take Commands** enabled, nSIM starts polling and consuming updates, after which `getUpdates` usually returns an empty list.
+:::
+
+</TabItem>
+<TabItem label="Bark">
+
+1. Install Bark on your iPhone.
+2. Open Bark and copy the push URL it provides, shaped like `https://api.day.app/<your-key>/`.
+
+</TabItem>
+<TabItem label="Feishu">
+
+1. Create a custom app on the Feishu Open Platform and enable the **Bot** capability.
+2. Under **Event Configuration**, choose to receive events over a persistent connection (nSIM connects outbound to Feishu, so your host needs no public URL).
+3. Add the `im:message` and `im:message:send_as_bot` permissions, publish a version, add the bot to your target group, and collect the App ID, App Secret, and group Chat ID (starting with `oc_`).
+
+</TabItem>
+<TabItem label="Browser Push">
+
+Browser Push requires no third-party account, but you must open nSIM over `https://`; see [Put nSIM Behind an HTTPS Reverse Proxy](/en/guides/deploy/https-reverse-proxy/).
+
+On iPhone or iPad, first [add nSIM to your Home Screen](#add-nsim-to-your-home-screen) and launch it from the Home Screen icon before subscribing.
+
+</TabItem>
+</Tabs>
+
+## Add the Channel in nSIM
+
+:::caution
+Telegram, Feishu, and QQ channels enable **Take Commands** by default, which lets you send SMS, place calls, and switch eSIM profiles from chat (see [Bot Commands](/en/reference/notification-channels/#bot-commands)). When adding a Telegram bot to a group chat, **always** fill in **Allowed User** first — otherwise anyone in the group can operate your SIMs. If you only want one-way alerts, uncheck **Take Commands** before saving.
+:::
+
+Keep the leading minus sign in a Telegram group’s **Chat ID**. After saving, check the status light to distinguish available, paused, and incompletely configured channels.
+
+1. Open **Notifications** (under **More** on mobile), click **Add Channel**, and pick the channel type.
+2. Fill in the fields for your channel:
+   - **Telegram**: enter **Bot Token** and **Chat ID**; for group commands, fill your own user ID in **Allowed User**. If your host cannot reach Telegram directly, expand **Network** and set **Custom API URL** or **HTTP Proxy** — Telegram notifications do **not** route through VoWiFi egress proxy nodes and must be configured here.
+   - **Bark**: click **Add URL** and paste your Bark push URL.
+   - **Feishu**: enter **App ID**, **App Secret**, and the group's **Chat IDs**.
+   - **Browser Push**: all fields can be left empty.
+3. Click **Save**.
+4. Browser Push only: open this channel page on every device that should receive notifications, click **Subscribe**, and click **Allow** when the browser prompts until **Subscription** shows **Subscribed**.
+
+## Send a Test Notification
+
+- **Standard channels**: click **Send Test Notification** after saving (for Telegram with **Take Commands** enabled, you can also send `/list` to the bot and it will reply with your device list).
+- **Browser Push**: click **Send Test Push**; the current device should display a test alert.
+
+A successful test confirms that the channel receives test messages. Receive an SMS on your own SIM to check notification categories and forwarding rules. If nothing arrives, see [Mobile and Notification Troubleshooting](/en/troubleshooting/mobile-and-notifications/).
+
+## Choose the SMS Push Language
+
+**Selecting a translation sends the text to the configured AI service even when automatic inbox translation is off.** **Notifications** and **Settings › SMS** share **SMS Push Language**. Choose original, Chinese, English, or both texts. nSIM waits up to about 3.5 seconds for verification codes or 8 seconds for other SMS and sends the original on failure. Paused or invalid destinations won’t receive late translations. See [Translate SMS and Notifications](/en/guides/sms/translate-sms/).
+
+## Split Message Types Across Channels
+
+Each channel receives all 10 event categories by default (see [Which Events Send Notifications](/en/reference/notification-channels/#which-events-send-notifications)). If you configure multiple channels and want to avoid duplicate pings, split the categories across them.
+
+For example, an iPhone user might send **only verification code SMS to Bark** (for iOS keyboard autofill) and **everything else to a primary channel** (such as Feishu, Telegram, or Browser Push):
+
+1. Open **Bark** under **Notifications**, go to **Notification Content**, turn off **All Messages**, and **keep only Verification Code SMS enabled** (turn off the other 9 categories).
+2. Return to the list, open your other primary channel, go to **Notification Content**, turn off **All Messages**, and turn off **Verification Code SMS** (leaving the other 9 categories enabled).
+
+Changes take effect immediately, and each channel must keep at least one category enabled. Messages matching an [SMS Forwarding](/en/guides/sms/forward-sms/) rule always follow the rule regardless of these toggles.
+
+## Pause a Channel
+
+To temporarily mute a channel, open its details and click **Pause Notifications** (forwarding rules also skip the channel while paused). Click **Resume Notifications** when you want alerts back.
+
+## Add nSIM to Your Home Screen
+
+Adding nSIM to your phone's Home Screen lets it launch like a standalone app. On iPhone, this is also required for Browser Push. Make sure you are accessing nSIM over `https://` before starting.
+
+<Tabs>
+<TabItem label="iPhone & iPad">
+
+1. Open nSIM's `https://` URL in Safari and sign in.
+2. Tap **Share**, choose **Add to Home Screen**, then tap **Add**.
+3. Open nSIM from the new Home Screen icon going forward.
+
+</TabItem>
+<TabItem label="Android">
+
+1. Open nSIM's `https://` URL in Chrome and sign in.
+2. Open the Chrome menu and choose **Add to Home Screen** (labeled **Install app** in some versions).
+3. Open nSIM from the new Home Screen icon going forward.
+
+</TabItem>
+<TabItem label="HarmonyOS NEXT">
+
+Adding a page to the home screen in the browser only creates a plain shortcut without Browser Push support. Use Feishu, QQ, Bark, PushPlus, Telegram, or Email instead.
+
+</TabItem>
+</Tabs>
+
+Feature differences when launched from the Home Screen:
+
+| Feature | iPhone & iPad | Android Chrome | HarmonyOS NEXT |
+| --- | --- | --- | --- |
+| Browser Push | Supported (iOS 16.4+, Home Screen app only) | Supported (works in regular browser too) | Not supported |
+| **Copy Code** button on OTP notifications | Not supported | Supported | Not supported |
+| Native full-screen incoming call UI and persistent ringtone | Not supported | Not supported | Not supported |
+
+- **iPhone OTP autofill**: iOS keyboard autofill does not read Browser Push notifications; use **Bark** for verification code SMS instead.
+- **Answering calls on a locked iPhone**: locking the screen or switching apps suspends browser call audio and microphone access in the Home Screen app. For native-style lock-screen ringing, see [Answer Calls on Your Phone](/en/guides/calls/answer-on-phone/).
+
+## Next Steps
+
+- [Forward SMS to Other Channels](/en/guides/sms/forward-sms/): route specific SMS messages by SIM or keyword to dedicated targets.
+- [Enable Two-Factor Authentication](/en/guides/system/two-factor/): receive sign-in verification codes through a notification channel you configured.
