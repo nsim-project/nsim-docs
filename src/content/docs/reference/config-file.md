@@ -9,6 +9,8 @@ sidebar:
 
 ## 常用配置速查
 
+若要预设明文密码，先限制配置文件的读写权限，分享配置前请删去密码和密钥。
+
 多数家庭或内网自托管用户只需要关注下面几项：
 
 | 配置项 | 作用 | 示例 |
@@ -31,18 +33,23 @@ sidebar:
 
 ## 配置文件与界面的覆盖关系
 
-以下几项由配置文件提供初始值，之后在网页界面修改时的生效方式如下：
+以下几项由配置文件提供初始值。**在界面保存默认内置机型前，请先备份需要保留的自定义机型信息。**
 
 | 配置项 | 界面入口 | 修改后 |
 | --- | --- | --- |
 | `web.password`、`web.two_factor` | 首次引导、「设置 › 账号与安全」 | 写回配置文件（保存密码哈希） |
-| `vowifi.device_profile`、单设备终端设置 | 「默认对外机型」「对外终端身份」 | 单设备内置机型优先，未单设时跟随全局。下次重连或新会话采用 |
-| `devices`、`readers`、`ignored_*` | 「设置 › 设备接管」、设备「模组」页与选网 | 写回配置文件 |
+| `devices`、`readers`、`ignored_*` | 「设置 › 设备接管」、设备详情的「模组」或「读卡器」页签、选网 | 写回配置文件 |
+| `vowifi.device_profile` | 「设置 › 设备接管 › 默认对外机型」 | 保存内置机型会写回配置文件，并清空原有的 `manufacturer`、`model`、`android_version`、`build` 四项自定义信息 |
+| 单设备终端设置 | 「对外终端身份」 | 单设备内置机型优先，未单设时跟随全局。下次重连或新会话采用 |
 | `sip_gateway` | 「设置 › 语音 › Linphone 接听」 | 立即热生效并写回配置文件 |
 | `backup`（`dir` 除外） | 「设置 › 数据与备份 › 定时备份」 | 立即热生效并存入数据库，不再读取配置文件中的对应键；备份目录 `dir` 仍以配置文件为准 |
 | `github_mirror` | 「设置 › GitHub 下载加速」 | 存入数据库，之后不再读取配置文件中的该段 |
 
-以下设置只保存在数据库或浏览器中，配置文件没有对应键：卡策略（见[卡策略](/reference/card-policy/)）、所在地区与访问地址、外观与界面语言、通知渠道、入站/出站代理与订阅、短信转发/拦截/模板、自动化脚本、数据保留期限、API Key、身份验证器、EVS 开关与许可同意记录。
+下列设置只保存在数据库或浏览器中，配置文件没有对应键。
+
+- 卡策略（见[卡策略](/reference/card-policy/)）、所在地区与访问地址、外观与界面语言。
+- 通知渠道、入站与出站代理、节点订阅、短信转发、拦截与模板、短信翻译偏好与推送语言。
+- 软件更新日常策略、自动化脚本、数据保留期限、API Key、身份验证器、EVS 开关与许可同意记录。
 
 ## 数据与日志目录
 
@@ -79,19 +86,21 @@ sidebar:
 | `two_factor.code_ttl_seconds` | 验证码有效期（秒）。 | `300` | 界面可选 30–1800 秒，非正数取默认。 |
 | `two_factor.max_attempts` | 单次通知验证的尝试上限，与账号锁定分别计算。 | `5` | 界面可选 1–10，非正数取默认。 |
 
-密码为空或为默认值 `admin` 时会进入创建管理员流程。清空密码不会解绑身份验证器。忘记密码请看[登录排查](/troubleshooting/login-and-access/)。
+密码为空或为默认值 `admin` 时会进入[创建管理员流程](/guides/deploy/first-login/)。清空密码不会解绑身份验证器。忘记密码请看[登录排查](/troubleshooting/login-and-access/)。
 
 ## devices
 
 `devices` 默认为空列表。已接管的蜂窝模组列表，通常直接在「设置 › 设备接管」接管后由系统自动写入。配置里只记录身份与策略，不写 `/dev` 路径——每次启动都会按 IMEI 重新识别设备路径。
+
+**保存时切换设备后端、连接代理或生效的 eSIM 通道，可能短暂断网、断话。** 正在运行或启动的设备会重新连接，离线设备下次启动时应用。更改硬件 IMEI 或代理端口后留意重启提示。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `id` | 设备 ID，短信和通话记录按此关联。 | 接管时生成 | 手工条目要明确填写，不直接改已有 ID。 |
 | `name` | 界面显示名称。 | 空 | 可随时修改。 |
 | `modem_imei` | 模组 IMEI，用于运行时定位硬件。 | 无 | 手工填写时必填。 |
-| `devices[].terminal_profile` | 模组对外使用的内置终端机型。 | 空 | 跟随全局。 |
-| `devices[].terminal_imei` | 本人设备的备用 IMEI。 | 空 | 留空时按机型与卡身份生成，见[机型规则](#vowifi)。 |
+| `devices[].terminal_profile` | 模组对外使用的内置终端机型。 | 空 | 留空时跟随全局，填内置机型标识可单独覆盖。 |
+| `devices[].terminal_imei` | 本人设备的备用 IMEI。 | 空 | 仅用于对外协议，不影响本地识别。留空时按机型与卡身份生成，见[机型规则](#vowifi)。 |
 | `device_backend` | 控制面：`at`、`qmi` 或 `mbim`。 | `at` | 建议在界面切换；`qmi` / `mbim` 必须与模组实际驱动匹配。 |
 | `disable_public_ip_redial` | 仅关闭公网探测连续失败后的重拨。 | `false` | 默认连续 8 轮失败才升级为重拨，两次至少隔 30 分钟。无法访问公网的专网卡可设 `true`。 |
 | `operator_selection_mode` | 选网方式：`automatic` 或 `manual`。 | `automatic` | 选网可能断线或漫游，请先核对费用。 |
@@ -103,8 +112,8 @@ sidebar:
 
 | 键 | 作用 | 默认值 |
 | --- | --- | --- |
-| `esim_transport` | 读写 eSIM 的通道：`at`、`qmi` 或 `mbim` | `at` |
-| `qmi_transport` | `auto` 按代理程序是否可用选择，`proxy` 仅经代理，`direct` 直连。直连时 eSIM 能力受限 | `auto` |
+| `esim_transport` | 可留空或填 `at`、`qmi`、`mbim`，显式指定的 `device_backend` 优先 | `at` |
+| `qmi_transport` | QMI 控制口模式：`auto`（优先 `qmi-proxy`，不可用再直连）、`proxy`（仅经 proxy）或 `direct`（直连；直连时无法经该 QMI 通道读写 eSIM） | `auto` |
 | `qmi_use_proxy` | 在 `device_backend: at` 下是否仍经 `qmi-proxy` 打开 QMI 控制口（AT 后端同时管理 eSIM 时建议开启） | `false` |
 | `qmi_proxy_path`、`qmi_proxy_executable` | `qmi-proxy` 套接字名与程序路径（发行版安装位置不同时修改） | 空，各自按默认规则查找 |
 | `mbim_transport` | MBIM 控制口模式：`auto`、`proxy` 或 `direct`，未识别的值按自动处理 | `auto` |
@@ -113,7 +122,7 @@ sidebar:
 | `esim_switch.{use_refresh_true,event_gated_converge,radio_cycle}` | 切卡刷新请求、等待设备事件和额外切换射频。切换会断线，不建议为提速开启 | 均为 `false` |
 | `esim_switch.{reinit_window_ms,nas_attach_timeout_ms}` | 对应开关启用后，等待重新初始化和重新附着的毫秒数。非正数分别按 5 秒和跳过附着等待处理 | 均为 `0` |
 | `proxy_port` | 保留的代理端口展示字段；实际代理实例的端口、鉴权与流量额度均在「代理」页管理并存入数据库，不读取此项 | `0` |
-| `baud_rate`、`data_bits`、`stop_bits`、`parity` | 串口参数（校验位取 `N`、`O` 或 `E`）；USB 虚拟串口对波特率不敏感，AT 通道固定按默认值打开 | `115200` / `8` / `1` / `N` |
+| `baud_rate`、`data_bits`、`stop_bits`、`parity` | 仅保存参数，实际串口固定为 115200/8N1 | `115200` / `8` / `1` / `N` |
 
 </details>
 
@@ -126,8 +135,8 @@ sidebar:
 | `id` | 读卡器设备 ID，由卡号派生。 | 接管时生成 | 创建后不要修改。 |
 | `name` | 界面显示名称。 | 空 | 可随时修改。 |
 | `card` | 卡的身份标识：eSIM 填 EID，普通 SIM 填 ICCID。 | 无 | 身份绑定在卡上，换插到其他读卡器仍视为同一设备。 |
-| `readers[].terminal_profile` | 读卡器对外使用的内置终端机型。 | 空 | 跟随全局。 |
-| `readers[].imei` | 本人设备的备用 IMEI。 | 空 | 与模组的 `terminal_imei` 规则相同。 |
+| `readers[].terminal_profile` | 读卡器对外使用的内置终端机型。 | 空 | 选定后覆盖全局，留空时跟随全局。 |
+| `readers[].imei` | 本人设备的备用 IMEI。 | 空 | 不替代 `card`，与模组的 `terminal_imei` 规则相同。 |
 
 ## ignored_modems 与 ignored_readers
 
@@ -140,15 +149,15 @@ sidebar:
 
 VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里只放机型与外置编解码路径。
 
-单设备选定的内置机型优先。跟随全局时，完整的四项自定义资料可以覆盖全局内置机型。机型资料齐全仍可能缺少生成身份所需的型号代码（TAC）。
+**在界面保存全局内置机型会清空下面四项自定义信息。** 如需保留，先备份。单设备指定机型优先，其次是全局完整自定义信息，再看全局内置机型。
 
-备用 IMEI 留空时，使用有效的机型 TAC 和卡身份生成稳定值。缺少条件会提示未就绪。手填只用本人设备有效的 15 位十进制 IMEI，不能全零，须通过 Luhn 校验，不能用 16 位 IMEISV 代替。出错不会自动改用模组硬件号。修改不改变硬件或迁移记录。普通 Profile 下载框的空值含义另见 [eSIM 下载](/guides/devices/esim/)。
+备用 IMEI 留空时，使用有效的机型 TAC 和卡身份生成稳定值。缺少可用 TAC 时需另选机型或提供备用值。手填只用本人设备有效的 15 位十进制 IMEI，不能全零，须通过 Luhn 校验，不能用 16 位 IMEISV 代替。出错不会自动改用模组硬件号。修改不改变硬件或迁移记录。下次重连或新会话生效，见[设置对外终端身份](/guides/devices/terminal-identity/)。普通 Profile 下载框的空值含义另见 [eSIM 下载](/guides/devices/esim/)。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `device_profile.profile` | VoWiFi 注册时向运营商声明的手机机型名（可选内置列表见 `config.example.yaml`）。 | `iphone18promax` | 填了未收录名称时回落为 `iphone18promax` 并记告警。 |
+| `device_profile.profile` | 全局内置机型标识，共 34 款（可选内置列表见 `config.example.yaml`）。 | `iphone18promax` | 填了未收录名称时回落为 `iphone18promax` 并记告警。 |
 | `device_profile.{manufacturer,model,android_version,build}` | 自定义机型信息。 | 空 | 四项必须同时填写才生效，否则使用内置机型。 |
-| `evs_codec_path` | 外置 EVS 语音组件 `evs-codec` 的本地文件路径（覆盖自动下载，同时作用于 VoWiFi 与主机侧 VoLTE）。 | 空（自动下载） | 文件须在运行环境中可见、可执行，仍需在「设置 › 语音 › EVS 编解码」开启开关，见[开启 EVS 语音编码](/guides/calls/enable-evs/)。 |
+| `evs_codec_path` | 外置 EVS 语音组件 `evs-codec` 的本地文件路径（覆盖自动下载，同时作用于 VoWiFi 与主机侧 VoLTE）。 | 空（自动下载） | 离线或自备组件时填写。文件须在运行环境中可见、可执行，仍需在「设置 › 语音 › EVS 编解码」开启开关，见[开启 EVS 语音编码](/guides/calls/enable-evs/)。 |
 
 ## sms
 
@@ -266,6 +275,8 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | `runtime` | `new` 使用下载与缓存的运营商参数。`legacy` 仅用内置缺省参数。 | `new` | 选择内置参数不等于关闭所有下载。 |
 
 ## auto_update
+
+当前正式版的通道和版本清单验签公钥均为空。即使允许更新，主动检查和后台下载也不可用，改清单地址无法启用。请[手动升级](/guides/deploy/upgrade/#手动升级)。
 
 这一段控制当前部署能否自更新、从哪里检查更新以及如何启动新程序，只能在 `config.yaml` 中修改，重启后生效。网页和 API 都不能修改这些键。
 

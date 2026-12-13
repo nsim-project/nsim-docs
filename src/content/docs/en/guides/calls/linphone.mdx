@@ -1,0 +1,78 @@
+---
+title: Answer Calls with Linphone
+description: Enable nSIM's built-in SIP gateway and push wake-up so Linphone on your phone rings even when locked.
+sidebar:
+  order: 5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+A web page cannot ring persistently on a locked phone. To answer nSIM calls on your phone like native calls, enable nSIM's built-in SIP gateway and connect the free Linphone SIP client. Each SIM automatically gets its own SIP account, and incoming calls ring both Linphone and any open nSIM browser tabs at the same time.
+
+## Before You Begin
+
+- **Network reachability**: your phone must be able to reach the nSIM host directly (same LAN, or over a VPN such as Tailscale or WireGuard).
+- **Install Linphone**: download it from the App Store on iOS (not listed on the China mainland App Store; use an Apple ID from another region if needed) or from Google Play or the Linphone website on Android.
+- **Set up an `https://` URL** (for QR code provisioning): Linphone requires HTTPS to fetch remote provisioning configs. Fill in **Public URL** with an `https://` address under **Settings › Managed Devices**, or open nSIM directly over HTTPS.
+- **Dedicated app notice**: importing the nSIM setup link clears passwords on any other SIP accounts already saved in Linphone. Dedicate Linphone to nSIM.
+
+:::caution
+Use the SIP gateway on your LAN or VPN only. Never forward the SIP port (default `5060`) to the public internet on your router — exposed SIP ports are heavily scanned for toll fraud. nSIM also refuses to listen on `0.0.0.0` or `::`, permitting only specific LAN or private IP addresses.
+:::
+
+## Step 1: Enable the SIP Gateway
+
+1. Open **Settings › Voice › Answer with Linphone** (or go to **Voice** and click **More › Voice Settings › Answer with Linphone**).
+2. Expand **Listen Addresses and Ports** and select your host's LAN IP and VPN private IP (such as Tailscale) so your phone stays connected both at home and away over VPN. If your VPN starts after nSIM and its address does not appear in the list yet, enter it under **Custom Private Addresses** (comma-separated for multiple addresses).
+3. Optional settings: adjust **SIP Port** (default `5060`), **Media Port Range** (default `31000–31999`), or **Advertise Host** (set this if the host has multiple network interfaces and you want phones to connect to one specific address; leave empty to use the first listen address).
+4. Click **Save Network Settings**, and allow **SIP Port** (UDP and TCP) and **Media Port Range** (UDP) in your host firewall.
+5. Turn on **Enable SIP Gateway**. The gateway starts immediately and reveals **Phone Setup**, **Push Wake-Up**, **Accounts**, and **Phones** below.
+
+You can also preconfigure these parameters under `sip_gateway` in your config file; see [Configuration File](/en/reference/config-file/#sip_gateway).
+
+If you have many accounts, expand the group of accounts without a connected phone and look for the matching SIM.
+
+## Step 2: Configure Push Wake-Up
+
+When your phone is locked or the OS closes background apps, Linphone depends on push notifications to wake up and ring. Push delivery is relayed for free via `linphone.org`; without it, calls will not ring once the app is killed in the background.
+
+1. Under **Answer with Linphone**, expand **Push Wake-Up** and enter your free **linphone.org Account** and **Password** (click **Sign Up for a Free Account** if you do not have one yet).
+2. Check **Public URL** and confirm it uses `https://`; if it shows **Not set**, click through to **Settings › Managed Devices** to configure it.
+3. Optional settings:
+   - **Delay Before Ringing** (1–10 s): how long to wait after sending the wake push before ringing the phone. Setting this too short can miss calls before Linphone finishes reconnecting.
+   - **Show Full Caller Number**: uncheck to show an abbreviated number on the lock screen.
+4. Click **Save**.
+
+## Step 3: Import the Setup Link on Your Phone
+
+1. Under **Phone Setup**, click **Show QR Code** and scan it with your phone's camera. If you are viewing nSIM in your phone's browser, tap **Open Linphone on This Device** or **Copy Link** instead.
+2. All SIM SIP accounts are imported into Linphone at once. Whenever you add or remove SIMs later, Linphone syncs automatically the next time it launches.
+
+After importing, verify two things:
+
+- Under **Accounts**, each SIM shows **1 phone online** (or **N phones online**).
+- Under **Phones**, your phone appears in the list; click **Test Push** on that row and your phone should show an incoming call. If it shows **Can’t wake by push**, check your `linphone.org` credentials or confirm Linphone has notification permission on your phone.
+
+Incoming calls over VoWiFi or VoLTE now ring in Linphone. If a modem is later removed, its old account is not deleted from your phone automatically — **Accounts** shows "Modem removed. Delete this account on the phone." Remove it manually in Linphone.
+
+The setup link contains the passwords for all SIP accounts. If you suspect it has leaked, click **Replace Link** to invalidate the old link immediately. Already configured phones keep working, but future SIM additions or removals will no longer sync automatically until you re-import using the new link.
+
+## Calling Out from Linphone <Badge text="Experimental" variant="caution" />
+
+Select the corresponding SIM account in Linphone to place an outgoing call; call eligibility follows the same rules as browser dialing. Outgoing calls from Linphone and incoming modem native voice calls routed to Linphone still need broader hardware testing and may behave unexpectedly.
+
+## Switching Between Web and Linphone <Badge text="Experimental" variant="caution" />
+
+During a browser call, the in-call panel shows a **Move to `<phone>`** button. Clicking it rings your phone, and answering transfers the call to Linphone; clicking **Take Over** (or **Answer Here** on mobile) in the web UI pulls the call back to your browser. This handover path is also experimental.
+
+## Testing Audio Quality When Calls Drop Out
+
+If Linphone audio sounds choppy, run the built-in **Line Tests** to check whether the issue is between your phone and nSIM or on the carrier side. The test stays completely local and incurs no carrier charges:
+
+1. From any nSIM account in Linphone, dial `*43`.
+2. Speak for about 30 seconds (you will hear your own echo), then hang up.
+3. Click **Line Tests** under **Answer with Linphone** to inspect the latest report.
+
+High upstream loss makes it harder for the other person to hear you. Downstream loss breaks up the sound you hear. Long round-trip times delay conversation, and high jitter means that delay varies. For issues limited to hold, resume, or keypad tones, see [Call Troubleshooting](/en/troubleshooting/calls/).
+
+A verdict of **Good** means the phone-to-nSIM link is healthy and the problem is likely on the carrier or egress node side. If the verdict is **High** or **Poor**, retest on another Wi-Fi or cellular network, or enable **Duplicate Downlink Packets** under **Answer with Linphone** (trades double downlink bandwidth for stronger packet-loss resilience).

@@ -1,0 +1,64 @@
+---
+title: Feature Maturity
+description: Which features are verified on real hardware and carrier networks, which are still experimental, and what the Experimental badge means in these docs.
+sidebar:
+  order: 5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Some nSIM features have been tested end to end on real modems and live carrier networks; others are implemented in the UI and tested in simulation, but have not yet been verified individually on physical hardware and live carriers. This page lists both groups so you know what you can rely on day to day and what to test carefully first.
+
+## What the Experimental Badge Means
+
+A heading marked with <Badge text="Experimental" variant="caution" /> means:
+
+- The feature is built into the UI and passes simulated tests, but **has not been verified on real hardware or live carrier networks**.
+- Real-world behavior may differ from the documentation, and the feature may fail or be rejected by your carrier.
+- Most experimental features are off by default and must be enabled manually (they are also labeled **Experimental** in the UI).
+
+Features without the badge have worked on at least one real piece of hardware and a live carrier network. Even so, carrier-dependent features (such as VoWiFi, VoLTE, MMS, and supplementary services) still depend on your specific carrier and plan.
+
+## Verified on Real Hardware and Live Networks
+
+| Feature | Notes |
+| --- | --- |
+| VoWiFi calls and SMS | Connects to the carrier over the internet for browser calling and SMS |
+| VoLTE calls and SMS | Handled by nSIM on the host; registers, places calls, and exchanges SMS on verified 4G QMI modems |
+| Standard SMS (single, scheduled, bulk, templates) | Sends and receives SMS over cellular, VoLTE, or VoWiFi |
+| eSIM management in modems | Download, switch, and delete eSIM profiles inside a modem — see [Download, Switch, and Delete eSIM Profiles](/en/guides/devices/esim/) |
+| VoWiFi over USB card readers | Establishes VoWiFi through PC/SC or native USB CCID card readers with automatic hang recovery — see [Manage SIMs with a USB Card Reader](/en/guides/devices/card-reader/) |
+| Answering calls in Linphone | Incoming VoWiFi or VoLTE calls ring in Linphone with push wake-up |
+| Supplementary services and basic voicemail | Read/write call forwarding and call waiting settings, receive voicemail alerts, and dial voicemail |
+| Sending MMS via modem | Text-only MMS sent through verified 4G modems (such as EC20) — see [Send, Schedule, and Bulk-Send SMS](/en/guides/sms/send-sms/) |
+
+Compatibility tiers by modem model and hardware type are listed in [Supported Modems and Hosts](/en/reference/supported-modems/).
+
+## Experimental Features <Badge text="Experimental" variant="caution" />
+
+These features have limited test coverage. Workflows tested in simulation still need verification with specific readers and carrier networks.
+
+| Feature | Current Status |
+| --- | --- |
+| In-app installation and rollback | The release lacks both sets of verification keys. [Upgrade manually](/en/guides/deploy/upgrade/) for now. |
+| Cross-device subscription and activation | Check both identities and carrier support. If the outcome is unclear, check for an installed profile before reusing an activation code. |
+| eSIM management in card readers | Downloading and switching eSIM profiles in a USB card reader has not been tested on a real eUICC |
+| Receiving MMS; sending/receiving MMS over VoWiFi | Only sending MMS via modem has been verified; receiving MMS and VoWiFi MMS are unverified |
+| External EVS voice codec (`evs-codec`) | Not yet tested on live carrier calls |
+| Non-Quectel, generic MBIM, and AT-only modems | Adapted from standard protocols and public datasheets without per-model hardware testing; run `nsim probe` to check first |
+| Dual-SIM slot switching | Not yet tested on physical dual-SIM modems |
+| **Advanced Calling** panel features | Conferences, video calls, real-time text (RTT), VoNR, last known cell, call completion, call forwarding info, malicious call reporting, attended transfer takeover, and location headers are not yet verified on live networks |
+| In-call transfer (**Transfer Now**, **Consult First**) | Depends on carrier support; no live-network test records yet |
+| Visual Voicemail | Local simulation only; not yet tested with live carriers |
+| RCS messages | Not yet verified on physical devices and live carriers |
+| Emergency address registration (E911) | Registration flow not yet verified on real hardware |
+| Outgoing calls from Linphone, forwarding modem native calls, and switching calls mid-call | Dialing out from Linphone, routing modem native incoming calls to Linphone, and moving active calls between browser and Linphone are unverified |
+
+When trying an experimental feature, test it on a secondary SIM or non-critical workflow first until you confirm it behaves reliably on your carrier. Badges are removed as features pass live hardware verification. If you run into problems, export a diagnostic bundle under **Settings › Feedback & Logs** — see [Collect Information Before Asking for Help](/en/troubleshooting/get-help/).
+
+## Related Pages
+
+- [Advanced Calling](/en/reference/advanced-call-features/)
+- [Enable the EVS Voice Codec](/en/guides/calls/enable-evs/)
+- [Supported Modems and Hosts](/en/reference/supported-modems/)
+- [Three Ways to Make Calls](/en/concepts/call-types/)

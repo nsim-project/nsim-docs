@@ -67,6 +67,8 @@ nSIM 只在 Linux 上运行。如果模组插在 Mac 上，可以借 [OrbStack](
 模组原生通话需要透传 USB 声卡，暂未在 OrbStack 上验证；VoWiFi 通话不受影响。
 :::
 
+USB 设备重新接入后，先在虚拟机里确认透传，再到设备页核对在位卡和当前会话。使用 Docker 部署时按[更换镜像](/guides/deploy/upgrade/#手动升级)更新。
+
 ## 接下来
 
 - [完成首次使用引导](/guides/deploy/first-login/)

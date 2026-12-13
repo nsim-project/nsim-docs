@@ -1,0 +1,40 @@
+---
+title: Send USSD Codes to Check Balance
+description: Dial carrier USSD codes such as *100# in nSIM to check balances or plans, navigate interactive menus, and handle channel limitations.
+sidebar:
+  order: 7
+---
+
+Use the USSD Terminal to dial carrier service codes such as `*100#` to check your balance, view remaining data, or navigate carrier menus.
+
+## Before You Begin
+
+- The SIM is registered with its carrier (VoWiFi or VoLTE is ready, or Airplane Mode is off and the modem is registered on a cellular network).
+
+## Send a Code
+
+1. On the **Devices** page, open the device and switch to the **USSD Terminal** tab (labeled **USSD** on card readers and narrow screens).
+2. Enter the carrier code (for example, `*100#`) and click **Send**.
+
+The carrier's reply appears in the session history area.
+
+## Respond to Interactive Menus
+
+When the carrier replies with a numbered menu, **Session in progress** and the active transport appear, and the bottom button switches to **Reply**:
+
+1. Enter the menu option number and click **Reply** to step through each prompt.
+2. Click **Cancel Session** whenever you want to exit the menu.
+
+Once the interaction completes, **Session in progress** disappears. Clicking **Clear** wipes the visible history and also ends any active multi-step session.
+
+Press Enter to reply in a multi-step session. If a menu and a closing message arrive together, use the final screen. Without an available channel, the command never left the device. If it timed out after sending, check the result before retrying, especially for balance changes.
+
+## Common Errors and Channel Limitations
+
+By default, nSIM sends USSD over VoWiFi or VoLTE first and falls back to the modem's regular cellular network when IMS is unavailable (carrier settings can change this preference).
+
+- **"Session expired (ended by the network). Start a new one."**: Too much time passed before replying and the carrier closed the session. Send the initial code again.
+- **"[Not supported by network / no response]"** or a banner saying USSD over IMS was last rejected by the network: Many carriers do not support USSD over VoWiFi or VoLTE.
+  - If the earlier failure looked temporary, click **Try Again** on the banner to retry over IMS.
+  - On a cellular modem in the SIM's home country, you can temporarily disable **Airplane Mode** to send the code over the regular cellular network (note: turning off Airplane Mode on an overseas SIM locally causes roaming).
+  - A USB card reader has no cellular radio and can only use VoWiFi. If the carrier does not support USSD over VoWiFi, check your balance through the carrier's website or app instead.

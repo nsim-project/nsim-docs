@@ -28,12 +28,16 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 	<LinkCard title="用 Docker 安装" description="准备主机与模组，启动 nSIM，再走完首次使用引导。" href="/guides/deploy/install-docker/" />
 	<LinkCard title="从插上模组到收发第一条短信" description="本地卡从这里开始，接管模组、设好卡策略、收发一条短信。" href="/start/first-sms/" />
 	<LinkCard title="打通第一通 VoWiFi 电话" description="先查运营商支持和出口，再测试呼出与接听。" href="/start/first-vowifi-call/" />
-	<LinkCard title="境外卡先防漫游" description="插卡之前选择读卡器或核实模组开机时的射频状态。" href="/guides/devices/prevent-roaming-charges/" />
+	<LinkCard title="境外卡先防漫游" description="插卡之前选择读卡器或核实模组开机时的射频状态和卡策略。" href="/guides/devices/prevent-roaming-charges/" />
+	<LinkCard title="版本更新日志" description="按版本查新功能、兼容性和修复范围。" href="/reference/release-notes/" />
+	<LinkCard title="升级与回退" description="备份数据，手动替换程序或镜像，检查升级结果。" href="/guides/deploy/upgrade/" />
 </CardGrid>
 
 按现象排查：[模组不出现](/troubleshooting/modems-and-sim/)、[短信发不出](/troubleshooting/sms/)、[通话异常](/troubleshooting/calls/)、[代理连不上](/troubleshooting/proxy/)。
 
 想先弄清 nSIM 怎么工作：[nSIM 怎么认设备和卡](/concepts/devices-and-cards/)、[三种通话方式](/concepts/call-types/)、[两种「代理」](/concepts/two-kinds-of-proxy/)。
+
+已经装好 nSIM？可以[设置对外终端身份](/guides/devices/terminal-identity/)、[翻译短信和通知](/guides/sms/translate-sms/)，或[用自动化脚本保号](/guides/system/automation/)。
 
 :::note
 [在线体验](https://preview.nsim.cc)使用演示数据，可先熟悉常用界面。

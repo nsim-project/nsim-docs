@@ -26,6 +26,8 @@ import { Badge } from '@astrojs/starlight/components';
 
 你也可以在配置文件的 `sip_gateway` 段预设这些参数，见[配置文件](/reference/config-file/#sip_gateway)。
 
+账号较多时，尚未连接手机的账号会收在一起，展开后按对应的卡找账号。
+
 ## 第二步：配置推送唤醒
 
 手机锁屏或系统杀掉后台后，Linphone 必须靠推送服务唤醒才能响铃接来电。推送经 linphone.org 免费转发，不配置则后台被杀后收不到来电。
@@ -70,5 +72,7 @@ import { Badge } from '@astrojs/starlight/components';
 1. 在 Linphone 上用任意一个 nSIM 账号拨打 `*43`。
 2. 对着手机说话约半分钟（会听到自己的回声），然后挂断。
 3. 在「Linphone 接听」里点「线路测试」，查看最新一条报告。
+
+上行丢包高时，对方更容易听不清你说话，下行丢包高时你更容易听到断续。往返时间长会延迟对话，抖动大表示延迟不稳定。若只有保持、恢复或按键失效，另查[通话排障](/troubleshooting/calls/)。
 
 结论为「达标」说明手机到 nSIM 链路正常，问题多半在运营商或出口节点侧；结论为「偏高」或「很差」时，可换 Wi-Fi 或移动网络复测，也可以在「Linphone 接听」里打开「下行重复发包」（以加倍下行流量换取更强抗丢包能力）。

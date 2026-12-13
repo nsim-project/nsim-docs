@@ -25,8 +25,8 @@ sidebar:
 3. 关闭「飞行模式」，模组随即开始搜网并注册 VoLTE。
 4. 等待「VoLTE 通话就绪」五段状态（「SIM」「蜂窝」「承载」「注册」「语音」）全部变绿。
 
-VoLTE 本身不要求开启「移动数据」。
+VoLTE 本身不要求开启[移动数据](/guides/devices/card-data/)。注册后分别核对「语音」和「短信」是否「可用」。试拨可能计费，确认资费后再[用浏览器打电话](/guides/calls/call-in-browser/)。
 
-等最后一段「语音」变绿，再分别核对「语音」和「短信」是否「可用」。
+主机侧 VoLTE 还需要建立 IMS 会话。更改[对外终端身份](/guides/devices/terminal-identity/)后，正在运行的会话等下次重连才会采用新值。
 
 开关设置按卡保存，换到别的设备时会自动跟随这张卡。如果卡在某一段不动，见[VoLTE 开不了](/troubleshooting/calls/#volte-开不了)。
