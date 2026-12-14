@@ -2,7 +2,7 @@
 title: Uninstall
 description: Stop and remove nSIM, and restore modems to register automatically on boot if you plan to reuse them elsewhere.
 sidebar:
-  order: 8
+  order: 9
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -36,16 +36,34 @@ systemctl daemon-reload
 ```
 
 </TabItem>
+<TabItem label="Windows">
+
+In tray mode, right-click the nSIM icon in the notification area, uncheck **开机自启** (Start at Sign-in) if enabled, and click **退出 nSIM** (Quit nSIM).
+
+If you installed nSIM as a Windows Service, stop and remove it from an elevated PowerShell prompt:
+
+```powershell
+sc.exe stop nSIM
+sc.exe delete nSIM
+```
+
+</TabItem>
 </Tabs>
 
 ## Delete Data
 
 Removing the deployment directory also deletes any SMS translations, rollback snapshots, and local backups inside it. Move any encrypted backups you want to keep outside that directory first.
 
-Once you are sure you no longer need your config, database, or logs, remove the deployment directory:
+Once you are sure you no longer need your config, database, or logs, remove the deployment directory (`/opt/nsim` on Linux, or `%LOCALAPPDATA%\nSIM` on Windows):
 
 ```bash
 rm -rf /opt/nsim
+```
+
+Windows PowerShell:
+
+```powershell
+Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'nSIM')
 ```
 
 ## Stop the Modem from Booting in Airplane Mode

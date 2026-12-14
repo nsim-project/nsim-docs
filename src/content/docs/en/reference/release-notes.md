@@ -5,6 +5,48 @@ sidebar:
   order: 12
 ---
 
+## v0.0.3
+
+Released: 2026-12-14
+
+This release introduces full native Windows support across three architectures with a system tray and Windows Service runtime, activates built-in Ed25519-signed in-app auto-updates out of the box, and unifies wide-screen desktop layouts and Settings navigation.
+
+### Before You Upgrade
+
+:::caution
+Because v0.0.2 and v0.0.1 shipped without embedded verification keys, existing installations on those versions must [upgrade manually](/en/guides/deploy/upgrade/#manual-upgrade) once to reach v0.0.3. Starting with v0.0.3, in-app updates and seven-day rollback points work out of the box on Linux binary and Windows installations. Upgrading restarts the service and interrupts active calls and proxies, so export an [encrypted backup](/en/guides/deploy/backup-restore/) first.
+:::
+
+1. For Docker, switch the image to `ghcr.io/nsim-project/nsim:0.0.3`. For Linux binary and Windows installations, verify your architecture binary against `SHA256SUMS` from the same release before replacing it.
+2. Upgrading from v0.0.2 keeps the database schema at **78** (data format generation **1**) with no schema migration. Upgrading directly from v0.0.1 automatically migrates schema 75 to 78.
+3. After startup, check the version and **Software Update** status under **Settings › About**, confirm there are no master key or storage warnings under **Settings › Data & Backup**, and verify your SIMs, voice registration, SMS, and automations.
+
+### Full Windows Support (3 Architectures)
+
+- Added standalone pure-Go (`CGO_ENABLED=0`) Windows builds for `windows/amd64`, `windows/arm64`, and `windows/386` with zero external runtime dependencies and no black console window (`-H=windowsgui`). See [Install on Windows](/en/guides/deploy/install-windows/).
+- Added native Windows system tray UX: double-clicking `nsim.exe` creates a minimal loopback-only config (`127.0.0.1:7575`) on first run and opens the web UI; launching a second instance wakes up the running instance and opens the web UI instead of starting a duplicate process; the right-click menu provides Open Web UI, Start at Sign-in (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` with automatic path repair if moved), Auto-Update, Check for Updates, Open Data Folder, Open Log Folder, and Quit nSIM.
+- Added automatic Windows Service Control Manager (SCM) detection (no extra flag required) alongside `-no-tray` and `-console` flags; `nsim.exe probe` and CLI flags attach to the parent console only when stdout/stderr are not redirected.
+- Feature parity on Windows: native PC/SC (`WinSCard`) smart card readers with PnP hot-plug monitoring, WWAN / MBIM (MBN COM API) and AT COM serial modems, pure-Go COM WASAPI audio bridge for modem native voice, external `sing-box` `1.14.4` proxy kernel (3-arch), external `evs-codec` `v0.2.2` (3-arch), live encrypted backup/restore, automation, and notifications (`windows/386` omits Feishu notifications like Linux 32-bit), plus `nsim.exe probe`. Host-side VoLTE and Linux `sysfs` / `usbfs` USB resets remain Linux-only.
+- Recommended user-private NTFS install directory `%LOCALAPPDATA%\nSIM\`; directories writable by unprivileged users (such as `C:\nSIM` or `C:\Users\Public`) trigger the `unsafe_install_directory` fail-closed gate for in-app updates.
+
+### In-App Auto-Updates Enabled Out of the Box
+
+- Official builds now embed both official Ed25519 verification keys (`rel-2026-01` and `ch-2026-01`) to verify channel pointers, release manifests, and binary SHA-256 digests directly from GitHub Releases (`nsim-project/nsim-release`).
+- All supported supervised platforms (Linux `systemd` / `procd`, Windows tray / Windows Service) now default **Install Automatically When Idle** (`auto_install`) to **on** (default 03:00–05:00 window, 48-hour soak), strictly gated until the administrator completes initial WebUI setup and accepts the current License Terms (`auto_install_activation_pending`). Toggle it off anytime under **Settings › About › Software Update** or from the Windows tray menu.
+- Windows uses crash-consistent single-step replacement and automatic rollback via a transaction-isolated external guard (`nsim.update-guard-<tx>.exe`), `nsim.update-prev.exe` backup, and 120-second `/ready` trial verification.
+
+### Wide-Screen Desktop Layout and UI Polish
+
+- Unified wide-screen desktop layout and content width across all Settings categories, removing centered detachment on wide monitors and aligning split panes across 390–2560px viewports and classic Windows scrollbars.
+- Fixed Settings child back-navigation and search return paths, live call and toast overlay stacking above modals, fullscreen video call fallback, centralized IME composition guards (including the Voice dialer), WCAG AA contrast, and ARIA screen-reader and keyboard focus behavior.
+
+### Protocol Stack, API, and Runtime Improvements
+
+- Upgraded the IMS stack from imsue v0.4.17 to **imsue v0.4.20**, hiding the external `evs-codec` subprocess console window on Windows and fixing 32-bit RTT timestamp arithmetic, download limit mapping, and registration/deregistration edge cases.
+- Upgraded the external EVS codec to **evs-codec v0.2.2** with Windows 3-arch support, and added pinned Windows 3-arch archive and binary digests for `sing-box` `1.14.4`.
+- Updated the OpenAPI specification from 4.1.0 to **5.0.0**, adding the shared-kernel MCP (HTTP and stdio) interface, `server.mcp_trusted_origins`, and Windows supervisor types, `auto_install_activation_pending`, and new reason codes in update status.
+- Database schema stays at 78 (data format generation 1); master-key load failures now fail closed against writing plaintext credentials, alongside atomic restore progress persistence and cross-platform concurrency fixes.
+
 ## v0.0.2
 
 You can now choose a terminal profile per device, translate SMS and notifications, and adjust keep-alive schedules based on actual SIM usage. Many fixes preserve the outcome of the last operation across SIM changes, disconnections, and restarts.

@@ -42,7 +42,7 @@ Endpoints return JSON with response payloads under `data` and failure details un
 
 To browse all endpoints, parameters, and required scopes, click **API Docs** under **Settings › API & Monitoring** (served at `/api/docs`). For AI tools or code generators, fetch the machine-readable OpenAPI specification at `/api/openapi.json` or `/api/openapi.yaml` (requires `system:read`).
 
-The OpenAPI document lists API version 4.1.0. Installation and rollback require a dangerous action confirmation and an idempotency key. Check status after a 202 response. Even an authorized key cannot start self-updates on a release without verification keys.
+The OpenAPI document lists API version 5.0.0. Installation and rollback require a dangerous action confirmation and an idempotency key; after a 202 response, poll status or subscribe to events for the final outcome. Container deployments or directories that fail self-update permission checks still reject installation requests even with `system:update`.
 
 ### Calling Billed or Irreversible Endpoints
 

@@ -2,10 +2,10 @@
 title: Try on Mac
 description: Run nSIM with Docker inside OrbStack's Linux environment when your modem is plugged into a Mac.
 sidebar:
-  order: 3
+  order: 4
 ---
 
-nSIM runs on Linux only. When your modem is plugged into a Mac, you can pass the USB modem into [OrbStack](https://orbstack.dev)'s Linux environment and run nSIM with Docker Compose.
+nSIM runs natively on Linux and Windows without a native macOS build. When your modem is plugged into a Mac, you can pass the USB modem into [OrbStack](https://orbstack.dev)'s Linux environment and run nSIM with Docker Compose.
 
 ## Before You Begin
 

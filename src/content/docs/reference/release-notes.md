@@ -5,6 +5,48 @@ sidebar:
   order: 12
 ---
 
+## v0.0.3
+
+发布日期：2026-12-14
+
+本版本正式带来 Windows 三架构原生支持、原生系统托盘与 Windows 服务托管，同时在全部官方正式构建中启用内置双层 Ed25519 签名的应用内自动更新，并统一了宽屏桌面端布局与设置界面体验。
+
+### 升级前必读
+
+:::caution
+由于 v0.0.2 与 v0.0.1 未内置正式验签公钥，现有旧版实例仍需按[手动升级](/guides/deploy/upgrade/#手动升级)方式升到 v0.0.3 一次；从 v0.0.3 起，Linux 二进制与 Windows 部署的应用内更新与 7 天回退点均开箱可用。升级会重启服务并短暂中断通话与代理，请先导出[加密备份](/guides/deploy/backup-restore/)。
+:::
+
+1. Docker 部署将镜像切换至 `ghcr.io/nsim-project/nsim:0.0.3`；Linux 二进制与 Windows 部署用同版 `SHA256SUMS` 核对目标架构程序后再替换。
+2. 从 v0.0.2 升级数据库结构保持 **78**（数据格式代仍为 **1**），无额外数据库迁移；从 v0.0.1 直接升级会自动完成 75 → 78 迁移。
+3. 升级后在「设置 › 关于」核对版本号与「软件更新」状态，在「设置 › 数据与备份」确认无主密钥或存储告警，再核对卡、通话注册、短信与自动化计划。
+
+### Windows 完整支持（三架构）
+
+- 新增 `windows/amd64`、`windows/arm64`、`windows/386` 三个官方单文件构建：纯 Go（`CGO_ENABLED=0`）、无外部运行库依赖、无黑色命令行窗口（`-H=windowsgui`）。安装与使用详见[在 Windows 上安装](/guides/deploy/install-windows/)。
+- 新增原生 Windows 系统托盘体验：首次双击自动生成仅监听 `127.0.0.1:7575` 的最小配置并打开 Web UI；重复启动会直接唤起已有实例打开网页而不启动第二个进程；右键菜单提供「打开 Web UI」「开机自启」（写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`，移动目录后自动修复路径）「自动更新」「检查更新」「打开数据目录」「打开日志目录」「退出 nSIM」。
+- 自动识别 Windows 服务控制管理器（SCM）托管模式（无需额外标志），并新增 `-no-tray` 与 `-console` 命令行参数；`nsim.exe probe` 与其他 CLI 参数按需附着父进程控制台且不破坏管道重定向。
+- 核心硬件与组件能力对等：支持原生 WinSCard（PC/SC）智能卡读卡器与 PnP 热插拔、WWAN / MBIM（MBN COM 接口）与 AT COM 串口模组、纯 Go COM WASAPI 模组原生语音音频桥、`sing-box` `1.14.4` Windows 三架构代理内核、`evs-codec` `v0.2.2` Windows 三架构外置组件、加密备份热恢复与自动化通知（`windows/386` 与 Linux 32 位一致不含飞书通知）。主机侧 VoLTE 与 Linux `sysfs` / `usbfs` 硬件复位仍仅限 Linux。
+- 推荐使用用户私有 NTFS 目录 `%LOCALAPPDATA%\nSIM\`；放在低权限用户可写的目录（如 `C:\nSIM`、`C:\Users\Public`）时自动触发 `unsafe_install_directory` 保护并拒绝应用内自更新。
+
+### 应用内自动更新正式启用
+
+- 官方正式构建已内置两层 Ed25519 验签公钥（`rel-2026-01` 与 `ch-2026-01`），直接从 GitHub Releases（`nsim-project/nsim-release`）校验通道指针、版本清单与程序 SHA-256 摘要，应用内检查、预下载、安装与 7 天回退开箱可用。
+- 全平台受支持托管环境（Linux `systemd` / `procd`、Windows 托盘 / Windows 服务）默认开启「空闲自动安装」（`auto_install = true`，默认 03:00–05:00 时段、发布满 48 小时），并在管理员完成首次 Web UI 引导且同意当前版本许可条款之前保持暂停待激活（`auto_install_activation_pending`）。随时可在「设置 › 关于 › 软件更新」或 Windows 托盘菜单关闭。
+- Windows 采用崩溃一致单步替换与自动回退：按事务隔离命名的独立守护进程（`nsim.update-guard-<tx>.exe`）配合旧版备份 `nsim.update-prev.exe` 与 120 秒 `/ready` 试运行检查，启动失败或崩溃自动回退并重新拉起旧版。
+
+### 桌面端宽屏布局与界面体验
+
+- 统一桌面端宽屏主布局与全部设置分类的阅读宽度，消除超宽屏下内容区与侧边栏脱离的问题，在 390–2560px 视口及经典 Windows 滚动条下保持一致几何与对齐表现。
+- 修复设置页子级返回路径与搜索返回状态、通话浮层/提示与模态对话框叠层优先级、视频通话全屏回退层级、输入法组字（IME）回车保护（含语音拨号盘）、WCAG AA 对比度及 ARIA 读屏与键盘焦点无障碍体验。
+
+### 协议栈、接口与运行时改进
+
+- IMS 协议栈由 imsue v0.4.17 升级至 **imsue v0.4.20**，在 Windows 下隐藏外置 `evs-codec` 子进程窗口，修复 32 位架构 RTT 时间戳计算、下载上限映射与注册/注销稳定性问题。
+- 外置 EVS 编解码组件升级至 **evs-codec v0.2.2**，补齐 Windows 三架构支持；`sing-box` `1.14.4` 补齐 Windows 三架构官方压缩包与二进制双重摘要校验。
+- OpenAPI 文档版本由 4.1.0 升级至 **5.0.0**，新增共享内核的 MCP（HTTP 与 stdio）支持与 `server.mcp_trusted_origins` 配置项，并在更新状态接口补充 Windows 托管类型、`auto_install_activation_pending` 及对应原因码。
+- 数据库结构保持 78（数据格式代 1）；主密钥加载失败时改为严格拒绝将新凭据明文写入数据库，并完善备份恢复进度持久化与多平台并发稳定性。
+
 ## v0.0.2
 
 这次更新可以为不同设备分别选对外机型、翻译短信和通知，也能按实际用卡时间调整保号计划。大量改动集中在换卡、断线和重启时如何保住上一笔操作的结果。

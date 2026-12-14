@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-nSIM runs on Linux hosts and supports USB smart card readers as well as 4G, LTE-A, and 5G cellular modems across AT, QMI, and MBIM control planes. If you are still choosing hardware, start with three practical rules:
+nSIM runs natively on Linux and Windows hosts, supporting USB smart card readers as well as 4G, LTE-A, and 5G cellular modems (AT, QMI, and MBIM on Linux; native WWAN / MBIM and AT COM serial ports on Windows). If you are still choosing hardware, start with three practical rules:
 
 - **Receiving SMS and using VoWiFi only (typical overseas SIM keep-alive setup)**: Buy a USB smart card reader. It has no cellular radio, can never roam, and works plug-and-play.
 - **Need mobile data, inbound proxies, or host-side VoLTE**: Choose a Quectel EC20 (fully verified on real hardware). Other Qualcomm QMI modems have generic experimental support.
@@ -35,7 +35,7 @@ Inside **Model Capabilities**, each feature is labeled **Verified**, **Datasheet
 Hard hardware limits to weigh before buying:
 
 - **MBIM modems keep the cellular radio on during VoWiFi**: Overseas SIMs risk local roaming. If you need the radio strictly off for VoWiFi, use a USB card reader or a Qualcomm QMI modem.
-- **Host-side VoLTE requires Qualcomm QMI + QMAP**: MBIM (USB or PCIe MHI) and AT-only modems do not support host-side VoLTE.
+- **Host-side VoLTE requires Linux with Qualcomm QMI + QMAP**: Windows, MBIM (USB or PCIe MHI), and AT-only modems do not support host-side VoLTE.
 - **Video calls, RCS, real-time text, and EVS**: Implemented in nSIM's host-side protocol stack independent of modem voice hardware; all are currently experimental — see [Feature Maturity](/en/concepts/maturity/).
 
 ## Detecting Hardware with `nsim probe`
@@ -92,7 +92,7 @@ nSIM identifies modems using a combination of firmware version prefix, model str
 
 ## USB Smart Card Readers
 
-Common USB CCID and PC/SC smart card readers work plug-and-play. Standard CCID readers are accessed directly via `/dev/bus/usb/` with no extra driver required, supporting multi-slot readers and automatic hang resets. Other readers fall back to PC/SC automatically (the Docker image bundles `pcsc-lite` and `libccid`; on bare metal, install `pcscd` and `libccid` on the host). See [Manage SIMs with a USB Card Reader](/en/guides/devices/card-reader/).
+Common USB CCID and PC/SC smart card readers work plug-and-play on both platforms. On Linux, standard CCID readers are accessed directly via `/dev/bus/usb/` with no extra driver required, supporting multi-slot readers and automatic hang resets, while other readers fall back to PC/SC automatically (the Docker image bundles `pcsc-lite` and `libccid`; on bare metal, install `pcscd` and `libccid` on the host). On Windows, nSIM accesses readers directly through native Windows PC/SC (`WinSCard`) with PnP hot-plug monitoring and no extra daemon. See [Manage SIMs with a USB Card Reader](/en/guides/devices/card-reader/).
 
 The optional host autosuspend rule matches standard CCID interfaces. Check vendor-specific classes separately. The [external profile catalog](/en/guides/devices/terminal-identity/) defines protocol identities only. A listed phone model does not imply you can connect that phone to nSIM.
 
@@ -100,12 +100,12 @@ The optional host autosuspend rule matches standard CCID interfaces. Check vendo
 
 | Requirement | Details |
 | --- | --- |
-| Operating system | Linux (kernel 5.10+ recommended; USB port reconnect recovery requires kernel 6.0+ and writable `/sys`). On macOS, nSIM can run via OrbStack 2.2.3+ — see [Try nSIM on macOS](/en/guides/deploy/try-on-mac/). |
+| Operating system | Linux (kernel 5.10+ recommended; USB port reconnect recovery requires kernel 6.0+ and writable `/sys`); Windows 10 / 11 or Windows Server (native pure-Go binary; see [Install on Windows](/en/guides/deploy/install-windows/)). On macOS, nSIM can run via OrbStack 2.2.3+ — see [Try nSIM on macOS](/en/guides/deploy/try-on-mac/). |
 | Memory | 512 MiB or more available RAM recommended; not recommended on hosts with 256 MiB or less. |
-| Storage | `data/` must reside on a local POSIX file system (ext4, xfs, btrfs, etc. — NFS, SMB, and exFAT are not supported). Reserve at least 1 GiB of free space. |
+| Storage | `data/` must reside on a local POSIX file system (ext4, xfs, btrfs, etc.) on Linux or a local NTFS volume with persistent ACLs on Windows (FAT32, exFAT, NFS, and SMB are not supported). Reserve at least 1 GiB of free space. |
 | Connection & power | USB or PCIe MHI; use an externally powered USB hub when running multiple USB modems. |
-| Kernel drivers | `option` / `cdc_acm` (AT serial), `qmi_wwan` or `cdc_mbim` / MHI (control port & network interface), `snd_usb_audio` (native voice audio). |
-| Ports & bare-metal deps | Web UI defaults to TCP 7575; bare-metal QMI requires `qmi-proxy` from `libqmi` (bundled in Docker) — see [Install qmi-proxy](/en/guides/deploy/install-binary/#install-qmi-proxy). |
+| System drivers & APIs | Linux: `option` / `cdc_acm` (AT serial), `qmi_wwan` or `cdc_mbim` / MHI (control port & network interface), `snd_usb_audio` (native voice audio). Windows: native `WinSCard` (card readers), WWAN / MBN and COM serial ports (modems), WASAPI (modem native voice audio). |
+| Ports & bare-metal deps | Web UI defaults to TCP 7575 (Windows first-run bootstrap binds `127.0.0.1:7575`). Bare-metal Linux QMI recommends `qmi-proxy` from `libqmi` (bundled in Docker) — see [Install qmi-proxy](/en/guides/deploy/install-binary/#install-qmi-proxy). Windows has zero external runtime dependencies. |
 
 ### Linux CPU Architecture Tiers
 
@@ -118,3 +118,10 @@ The optional host autosuspend rule matches standard CCID interfaces. Check vendo
 | Community experimental (Tier-2) | `loong64` | Standalone binary only (no container image); not verified on physical hardware |
 
 Big-endian architectures as well as `mips`, `mipsle`, `mips64`, and `s390x` are not supported.
+
+### Windows CPU Architecture Support
+
+| Architectures | Details & Known Limitations |
+| --- | --- |
+| `windows/amd64`, `windows/arm64` | Pure-Go static executable with native system tray, Windows Service, WinSCard readers, WWAN / AT modems, WASAPI audio bridge, external `sing-box` and `evs-codec` binaries, and in-app auto-updates; Linux host-side VoLTE and `sysfs` / `usbfs` USB resets remain Linux-only |
+| `windows/386` | Same Windows feature set; 32-bit build omits the Feishu notification channel and caps the in-memory recent diagnostic log buffer at 16 MiB |

@@ -2,10 +2,10 @@
 title: 在 Mac 上试用
 description: 模组插在 Mac 上时，借 OrbStack 的 Linux 环境用 Docker 运行 nSIM。
 sidebar:
-  order: 3
+  order: 4
 ---
 
-nSIM 只在 Linux 上运行。如果模组插在 Mac 上，可以借 [OrbStack](https://orbstack.dev) 把 USB 模组透传进它的 Linux 环境，再直接用 Docker Compose 运行 nSIM。
+nSIM 原生支持 Linux 与 Windows，暂不提供 macOS 原生程序。如果模组插在 Mac 上，可以借 [OrbStack](https://orbstack.dev) 把 USB 模组透传进它的 Linux 环境，再直接用 Docker Compose 运行 nSIM。
 
 ## 开始之前
 

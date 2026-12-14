@@ -50,7 +50,7 @@ The following settings live only in the database or browser and have no configur
 
 ## Data and Log Directories
 
-All paths are relative to the working directory (`/app` in Docker) and cannot be relocated. `data/` must reside on a local POSIX filesystem (such as ext4, xfs, or btrfs) — never on NFS, SMB, or exFAT.
+All paths are relative to the working directory (`/app` in Docker) and cannot be relocated. `data/` must reside on a local POSIX filesystem (such as ext4, xfs, or btrfs) on Linux, or a local NTFS volume with persistent ACLs on Windows — never on FAT32, exFAT, NFS, or SMB.
 
 | Path | Contents |
 | --- | --- |
@@ -269,11 +269,9 @@ Downloads carrier parameters and carrier logos on demand (sends only public netw
 
 ## auto_update
 
-The current release has no public keys for verifying either the channel pointer or the release manifest. Online checks and background downloads remain unavailable even if enabled or pointed at a different manifest URL. [Upgrade manually](/en/guides/deploy/upgrade/#manual-upgrade).
+Official Linux and Windows releases embed both official Ed25519 verification keys (`rel-2026-01` and `ch-2026-01`) and check GitHub Releases (`nsim-project/nsim-release`) out of the box. This section controls whether this deployment can update itself, where it checks, and how it starts the new binary. Change these keys only in `config.yaml` and restart. Neither the web console nor the API can edit them.
 
-This section controls whether this deployment can update itself, where it checks, and how it starts the new binary. Change these keys only in `config.yaml` and restart. Neither the web console nor the API can edit them.
-
-The database stores **Check Automatically**, **Download Automatically**, **Install Automatically When Idle**, **Install Window**, **Update Channel**, and **Notify After Automatic Update**. Adjust them in [Settings › About › Software Update](/en/reference/settings/#software-update). Keep **Install Automatically When Idle** off to choose when to install.
+The database stores **Check Automatically**, **Download Automatically**, **Install Automatically When Idle**, **Install Window**, **Update Channel**, and **Notify After Automatic Update**. Adjust them in [Settings › About › Software Update](/en/reference/settings/#software-update) (or toggle **自动更新** in the Windows system tray menu). On supported supervised hosts (`systemd`, `procd`, Windows tray, and Windows Service), all three automatic switches default to on once initial setup and the license terms are completed. Turn off **Install Automatically When Idle** anytime to control restarts manually. Windows always uses the `flat` layout and enforces NTFS ACL checks; see [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
 
 | Key | Default | Effect |
 | --- | --- | --- |
@@ -293,7 +291,11 @@ The database stores **Check Automatically**, **Download Automatically**, **Insta
 | `-backend-only` | Run only the API server without serving the web UI. | Off |
 | `-healthcheck` | Probe `/ready` using `server.port` from the config selected by `-c`, exiting 0 when ready (used by Docker healthcheck). | Off |
 | `-reset-secrets` | Run while nSIM is stopped to regenerate a lost master key and clear credentials that can no longer be decrypted (requires typing a confirmation phrase). See [Cannot Open UI or Sign In](/en/troubleshooting/login-and-access/). | Off |
+| `-no-tray` | Windows only: disable the system tray icon and menu while running in a user session. | Off |
+| `-console` | Windows only: attach to the parent console for log output and disable the system tray. | Off |
 | `probe [--active] [--json] [--out <file>] [--timeout <duration>]` | Read-only, redacted hardware probe subcommand that scans modems, card readers, and drivers without needing a config file or database. See [Supported Modems and Hosts](/en/reference/supported-modems/#detecting-hardware-with-nsim-probe). | Passive read-only mode |
+
+When launched by the Windows Service Control Manager (SCM), nSIM detects service mode automatically and disables the tray with no extra CLI flag; see [Running as a Windows Service](/en/guides/deploy/install-windows/#running-as-a-windows-service).
 
 ## Docker Environment Variables
 

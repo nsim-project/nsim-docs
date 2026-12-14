@@ -53,7 +53,7 @@ sidebar:
 
 ## 数据与日志目录
 
-以下列出相对工作目录的默认路径，Docker 内工作目录为 `/app`。`data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），不能放在 NFS、SMB 或 exFAT 上。
+以下列出相对工作目录的默认路径，Docker 内工作目录为 `/app`。Linux 上 `data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），Windows 上必须位于本地 NTFS 分区，不能放在 FAT32、exFAT、NFS 或 SMB 上。
 
 | 路径 | 内容 |
 | --- | --- |
@@ -277,11 +277,9 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 
 ## auto_update
 
-当前正式版的通道和版本清单验签公钥均为空。即使允许更新，主动检查和后台下载也不可用，改清单地址无法启用。请[手动升级](/guides/deploy/upgrade/#手动升级)。
+官方 Linux 与 Windows 正式版已内置双层 Ed25519 验签公钥（`rel-2026-01` 与 `ch-2026-01`），默认从 GitHub Releases（`nsim-project/nsim-release`）检查并校验更新。这一段控制当前部署能否自更新、从哪里检查更新以及如何启动新程序，只能在 `config.yaml` 中修改，重启后生效。网页和 API 都不能修改这些键。
 
-这一段控制当前部署能否自更新、从哪里检查更新以及如何启动新程序，只能在 `config.yaml` 中修改，重启后生效。网页和 API 都不能修改这些键。
-
-日常的「自动检查更新」「自动下载更新」「空闲自动安装」「安装时段」「更新通道」和「更新完成后推送通知」保存在数据库中，在[「设置 › 关于 › 软件更新」](/reference/settings/#软件更新)调整。只想自己决定何时安装，关闭「空闲自动安装」即可。
+日常的「自动检查更新」「自动下载更新」「空闲自动安装」「安装时段」「更新通道」和「更新完成后推送通知」保存在数据库中，在[「设置 › 关于 › 软件更新」](/reference/settings/#软件更新)调整（Windows 桌面端也可经右下角托盘菜单同步切换「自动更新」）。在受支持的托管环境（`systemd`、`procd`、Windows 托盘或 Windows 服务）中，三项自动开关默认开启，但在完成首次引导并同意许可条款之前保持暂停等待激活；只想自己决定何时安装，随时关闭「空闲自动安装」即可。Windows 始终使用平铺布局，并校验安装目录 NTFS ACL，详见[升级与回退](/guides/deploy/upgrade/)。
 
 | 键 | 默认值 | 作用 |
 | --- | --- | --- |
@@ -303,9 +301,13 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | `-backend-only` | 仅启动 API 服务，不托管网页界面。 | 关闭 |
 | `-healthcheck` | 按 `-c` 所指配置中的 `server.port` 探测 `/ready`。收到 HTTP 200 就以 0 退出，维护中（`maintenance`）也可能返回 200。确认服务就绪要看响应里的 `status` 是否为 `ok`。 | 关闭 |
 | `-reset-secrets` | 停止服务后重置丢失的主密钥并清除库内无法解密的凭据（需手动输入确认词），见[打不开界面或登录不了](/troubleshooting/login-and-access/)。 | 关闭 |
+| `-no-tray` | Windows 专用：禁用右下角系统托盘图标与菜单，在用户会话内无界面运行。 | 关闭 |
+| `-console` | Windows 专用：附着父进程控制台输出日志并关闭系统托盘，便于终端前台排障。 | 关闭 |
 | `probe` | 紧跟程序名，无需配置和数据库，见[硬件探测](/reference/supported-modems/#用-nsim-probe-探测硬件)。主动探测会访问控制口，写出报告会覆盖同名文件。 | 被动扫描 |
 | `--active`、`--json`、`--out`、`--timeout` | 探测时主动查询、输出 JSON、写入指定文件、设置正超时时长 | 关闭、关闭、空、`3s` |
 | `--sys-root`、`--proc-root` | 离线分析时指定探测目录 | `/sys`、`/proc` |
+
+在 Windows 上通过服务控制管理器（SCM）启动时，程序会自动识别为 Windows 服务模式并关闭系统托盘，无需额外传递命令行参数，见[在 Windows 上安装](/guides/deploy/install-windows/#以-windows-服务运行)。
 
 ## Docker 环境变量
 

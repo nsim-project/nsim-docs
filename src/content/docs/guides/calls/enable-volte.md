@@ -9,7 +9,7 @@ sidebar:
 
 ## 开始之前
 
-- 使用支持 VoLTE 的 4G 模组（目前支持高通 QMI 平台模组，如移远 EC20 等，见[支持的模组与主机](/reference/supported-modems/)）。读卡器没有蜂窝射频，MBIM 和纯 AT 模组不支持此方式。主机侧 VoLTE 要求 QMI 支持多路数据，Docker 还需允许写入对应的设备配置。
+- 主机运行在 Linux 上，并使用支持 VoLTE 的 4G 模组（目前支持高通 QMI 平台模组，如移远 EC20 等，见[支持的模组与主机](/reference/supported-modems/)）。Windows 主机、读卡器、MBIM 和纯 AT 模组不支持主机侧 VoLTE。主机侧 VoLTE 要求 QMI 支持多路数据，Docker 还需允许写入对应的设备配置。
 - 当地有该运营商（或其漫游伙伴）的 4G 信号，且这张卡已开通 VoLTE。卡在漫游时能否使用 VoLTE 取决于归属运营商策略。
 
 :::caution

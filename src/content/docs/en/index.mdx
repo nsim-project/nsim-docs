@@ -1,9 +1,9 @@
 ---
 title: nSIM Docs
-description: "Manage 4G/5G modems and USB card readers on your own NAS or Linux host: send and receive SMS, make VoWiFi/VoLTE calls, manage eSIMs, and route traffic through per-SIM proxies."
+description: "Manage 4G/5G modems and USB card readers on your own NAS, Linux host, or Windows PC: send and receive SMS, make VoWiFi/VoLTE calls, manage eSIMs, and route traffic through per-SIM proxies."
 template: splash
 hero:
-  tagline: Plug 4G/5G modems or USB card readers into your NAS or Linux host to send and receive SMS, make VoWiFi/VoLTE calls from a browser or phone, manage eSIMs, and turn each SIM into its own proxy exit.
+  tagline: Plug 4G/5G modems or USB card readers into your NAS, Linux host, or Windows PC to send and receive SMS, make VoWiFi calls (and Linux host-side VoLTE) from a browser or phone, manage eSIMs, and turn each SIM into its own proxy exit.
   image:
     file: ../../../assets/logo.svg
   actions:
@@ -25,12 +25,12 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 ## Where to Start
 
 <CardGrid>
-	<LinkCard title="Install with Docker" description="Prepare your host and modem, start nSIM, and complete first-time setup." href="/en/guides/deploy/install-docker/" />
+	<LinkCard title="Install with Docker" description="Prepare your Linux host or NAS, start nSIM, and complete first-time setup." href="/en/guides/deploy/install-docker/" />
+	<LinkCard title="Install on Windows" description="Standalone pure-Go binary for 3 architectures with native system tray, Windows Service, and auto-update." href="/en/guides/deploy/install-windows/" />
 	<LinkCard title="Plug In a Modem and Send Your First SMS" description="First steps after installation: manage a modem, set up its SIM policy, and send and receive a test SMS." href="/en/start/first-sms/" />
 	<LinkCard title="Make Your First VoWiFi Call" description="Enable VoWiFi so a SIM can make calls and handle SMS over the internet in Airplane Mode." href="/en/start/first-vowifi-call/" />
-	<LinkCard title="Troubleshooting" description="Diagnose by symptom: missing modems, failed SMS, calls not connecting, or unreachable proxies." href="/en/troubleshooting/modems-and-sim/" />
 	<LinkCard title="Release Notes" description="Check new features, compatibility, and fixes by version." href="/en/reference/release-notes/" />
-	<LinkCard title="Upgrade and Roll Back" description="Back up, replace the binary or image manually, and verify the upgrade." href="/en/guides/deploy/upgrade/" />
+	<LinkCard title="Upgrade and Roll Back" description="Configure in-app automatic updates and rollback, or upgrade manually." href="/en/guides/deploy/upgrade/" />
 </CardGrid>
 
 Want to understand how nSIM works first? Read [How nSIM Identifies Devices and SIMs](/en/concepts/devices-and-cards/), [Three Ways to Make Calls](/en/concepts/call-types/), and [Two Kinds of Proxy](/en/concepts/two-kinds-of-proxy/).

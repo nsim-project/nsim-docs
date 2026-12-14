@@ -9,7 +9,7 @@ When a SIM can receive its carrier's 4G signal locally, you can enable VoLTE to 
 
 ## Before You Begin
 
-- Use a 4G modem that supports VoLTE (currently Qualcomm QMI-based modems such as the Quectel EC20; see [Supported Modems and Hosts](/en/reference/supported-modems/)). Card readers have no cellular radio, and MBIM or AT-only modems do not support this mode.
+- A Linux host with a 4G modem that supports VoLTE (currently Qualcomm QMI-based modems such as the Quectel EC20; see [Supported Modems and Hosts](/en/reference/supported-modems/)). Windows hosts, card readers, and MBIM or AT-only modems do not support host-side VoLTE.
 - Local 4G coverage from the SIM's carrier (or a roaming partner) is available, and VoLTE is provisioned on the SIM. Whether VoLTE works while roaming depends on the home carrier's policy.
 
 :::caution

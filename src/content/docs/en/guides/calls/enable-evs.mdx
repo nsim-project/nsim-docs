@@ -13,8 +13,8 @@ import { Badge } from '@astrojs/starlight/components';
 
 ## Before You Begin
 
-- Your host runs a supported Linux architecture (`amd64`, `arm64`, or `armv7`).
-- The filesystem storing `data/` is not mounted `noexec`, or the downloaded binary will fail to execute.
+- Your host runs a supported platform: Linux (`amd64`, `arm64`, or `armv7`) or Windows (`amd64`, `arm64`, or `386`).
+- The filesystem storing `data/` allows running binaries (not mounted `noexec` on Linux), or the downloaded component will fail to execute.
 
 You can also opt in during initial setup on the license terms step; see [Accept the License Terms](/en/guides/deploy/first-login/#accept-the-license-terms).
 
@@ -41,12 +41,12 @@ To check whether a call actually negotiated EVS, inspect the audio codec shown i
 
 If your host has no internet access, or you want to use your own `evs-codec` binary, set its path in the config file:
 
-1. Place the binary in a path accessible to the host or container and make it executable (`chmod 0755`). In Docker deployments, put it inside the mounted `./data/bin/evs-codec` directory.
+1. Place the binary in a path accessible to the host or container and make it executable (`chmod 0755` on Linux). In Docker deployments, put it inside `./data/bin/evs-codec`; on Windows, use `evs-codec.exe`.
 2. Add the path under `vowifi` in your config file; see [Configuration File](/en/reference/config-file/#vowifi):
 
    ```yaml
    vowifi:
-     evs_codec_path: /app/data/bin/evs-codec   # On bare metal, use the actual path such as /opt/nsim/bin/evs-codec
+     evs_codec_path: /app/data/bin/evs-codec   # Linux bare metal: /opt/nsim/bin/evs-codec; Windows: C:\Users\...\AppData\Local\nSIM\evs-codec.exe
    ```
 
 3. Restart nSIM, then still enable **EVS Codec** and confirm the prompt under **Settings › Voice › EVS Codec**.

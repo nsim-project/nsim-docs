@@ -1,9 +1,9 @@
 ---
 title: nSIM 文档
-description: 在 NAS 或 Linux 主机上用模组管理蜂窝网络、短信和通话，或用 USB 读卡器通过 VoWiFi 收发短信和接听电话。
+description: 在 NAS、Linux 主机或 Windows 电脑上用模组管理蜂窝网络、短信和通话，或用 USB 读卡器通过 VoWiFi 收发短信和接听电话。
 template: splash
 hero:
-  tagline: 把卡接到家里的 NAS，用浏览器收短信、接电话、管理 eSIM。读卡器走 VoWiFi，移动数据代理需要蜂窝模组，主机侧 VoLTE 还需匹配的 QMI 硬件。
+  tagline: 把卡接到家里的 NAS、Linux 主机或 Windows 电脑，用浏览器收短信、接电话、管理 eSIM。读卡器走 VoWiFi，移动数据代理需要蜂窝模组，主机侧 VoLTE 需 Linux 与匹配的 QMI 硬件。
   image:
     file: ../../assets/logo.svg
   actions:
@@ -25,12 +25,12 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 ## 从哪里读起
 
 <CardGrid>
-	<LinkCard title="用 Docker 安装" description="准备主机与模组，启动 nSIM，再走完首次使用引导。" href="/guides/deploy/install-docker/" />
+	<LinkCard title="用 Docker 安装" description="在 Linux 主机或 NAS 上启动 nSIM，再走完首次使用引导。" href="/guides/deploy/install-docker/" />
+	<LinkCard title="在 Windows 上安装" description="纯 Go 单文件版，支持三架构、系统托盘、Windows 服务与自动更新。" href="/guides/deploy/install-windows/" />
 	<LinkCard title="从插上模组到收发第一条短信" description="本地卡从这里开始，接管模组、设好卡策略、收发一条短信。" href="/start/first-sms/" />
 	<LinkCard title="打通第一通 VoWiFi 电话" description="先查运营商支持和出口，再测试呼出与接听。" href="/start/first-vowifi-call/" />
-	<LinkCard title="境外卡先防漫游" description="插卡之前选择读卡器或核实模组开机时的射频状态和卡策略。" href="/guides/devices/prevent-roaming-charges/" />
 	<LinkCard title="版本更新日志" description="按版本查新功能、兼容性和修复范围。" href="/reference/release-notes/" />
-	<LinkCard title="升级与回退" description="备份数据，手动替换程序或镜像，检查升级结果。" href="/guides/deploy/upgrade/" />
+	<LinkCard title="升级与回退" description="了解应用内自动更新、自动回退，以及手动升级与恢复步骤。" href="/guides/deploy/upgrade/" />
 </CardGrid>
 
 按现象排查：[模组不出现](/troubleshooting/modems-and-sim/)、[短信发不出](/troubleshooting/sms/)、[通话异常](/troubleshooting/calls/)、[代理连不上](/troubleshooting/proxy/)。

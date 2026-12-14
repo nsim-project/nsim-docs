@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-If you prefer not to use Docker, you can run the nSIM binary directly on a Linux host and let systemd handle startup on boot and automatic restarts.
+If you prefer not to use Docker, you can run the nSIM binary directly on a Linux host and let systemd handle startup on boot and automatic restarts. For Windows hosts, see [Install on Windows](/en/guides/deploy/install-windows/).
 
 ## Before You Begin
 
@@ -127,7 +127,7 @@ If the page does not load, check the following:
 
 For USB card readers, nSIM accesses standard CCID readers directly. Models that need a PC/SC driver only require `pcscd` and `libccid` on the host; see [Manage SIMs with a USB Card Reader](/en/guides/devices/card-reader/).
 
-For future releases, [upgrade manually](/en/guides/deploy/upgrade/#manual-upgrade) by replacing the binary. In-app updates require write and execute access to the program directory and two sets of built-in verification keys. The current release lacks these keys, so online checks and installation are unavailable.
+For future releases, you can update directly in **Settings › About › Software Update** (official releases embed both Ed25519 verification keys and enable idle automatic installation by default once initial setup and license terms are completed), or [upgrade manually](/en/guides/deploy/upgrade/#manual-upgrade) whenever you prefer. See [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
 
 ## Next Steps
 

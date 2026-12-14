@@ -1,32 +1,77 @@
 ---
 title: Upgrade and Roll Back
-description: Upgrade manually from v0.0.1, check the database and devices, and restore a matching release and backup if necessary.
+description: Use built-in signed in-app auto-updates and automatic rollback on Linux and Windows, or upgrade and downgrade manually.
 sidebar:
-  order: 6
+  order: 7
 ---
 
-import { Badge, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-To go from v0.0.1 to v0.0.2, [upgrade manually](#manual-upgrade). Both sets of signature verification keys are missing, so nSIM rejects online checks, downloads, and self-updates. Replace the Docker image or the installed binary. **Neither method creates an in-app rollback point.**
+Starting with v0.0.3, official Linux and Windows releases embed both official Ed25519 verification keys (`rel-2026-01` and `ch-2026-01`), so in-app updates from GitHub Releases (`nsim-project/nsim-release`) work out of the box. Docker deployments continue upgrading by pulling a newer image. If you are currently running v0.0.2 or v0.0.1 (which shipped without embedded signing keys), use [Manual Upgrade](#manual-upgrade) once to reach v0.0.3; from v0.0.3 onward, in-app updates and seven-day rollback points are available automatically.
 
 :::caution
-Installation and rollback restart nSIM, interrupting calls and proxy connections. A new version may also change the database schema. Before upgrading, note the version under **Settings › About**, then click **Back Up Data** to [export an encrypted backup](/en/guides/deploy/backup-restore/#export-a-backup).
+Installation and rollback restart nSIM, interrupting calls and proxy connections. A new version may also change the database schema. Before major upgrades, note the version under **Settings › About**, then [export an encrypted backup](/en/guides/deploy/backup-restore/#export-a-backup) under **Settings › Data & Backup**.
 :::
 
-## Before Upgrading from v0.0.1
+## In-App Updates
 
-- First startup migrates the schema from 75 to 78, adding automation deferrals, SMS translations and preferences, then update policies. The data format generation stays at 1. The old binary cannot open the new database. To downgrade, [restore a matching backup](#manual-downgrade).
-- Without an explicit valid profile, the default changes from Galaxy A55 to iPhone 18 Pro Max. Valid explicit profiles stay in effect. Saving a global built-in profile clears four custom fields, so record the [external terminal identity](/en/guides/devices/terminal-identity/) first.
-- The API version for scripts changes from 3.0.0 to 4.1.0. Review nulls, new states, automation steps, and [update permissions](/en/reference/api-scopes/). See the [release notes](/en/reference/release-notes/).
+Official Linux (`systemd` / `procd`) and Windows (system tray / Windows Service) releases can check, download, install, and roll back updates directly from **Settings › About › Software Update**. Container deployments remain image-managed (the page displays the Docker Compose command to pull and recreate the container).
+
+### Default Policy and Activation Gate
+
+On all supported supervised platforms, v0.0.3 enables all three update settings by default:
+
+- **Check Automatically**: Periodically fetches and verifies signed channel pointers and release manifests from GitHub Releases.
+- **Download Automatically**: Stages and SHA-256 verifies the binary in the background without interrupting calls or proxies.
+- **Install Automatically When Idle**: Enabled by default (`auto_install = true`). By default, nSIM installs releases that are at least 48 hours old between 03:00 and 05:00 server time, postponing automatically if calls, recent SMS activity, SIM switches, backups, or active proxy connections are detected. The install window is configurable and supports overnight ranges.
+
+To prevent an uninitialized instance from changing versions before you set it up, **background checks, downloads, and automatic installation remain paused until the administrator completes initial WebUI setup and accepts the current License Terms** (`auto_install_activation_pending: true`). Once activated, automatic updates take effect automatically.
+
+If you prefer to control every restart yourself, turn off **Install Automatically When Idle** anytime under **Settings › About › Software Update**, or uncheck **自动更新** (Auto-Update) in the Windows system tray right-click menu (the two toggles stay in sync). **Cancel** stops only the current attempt; use **Skip This Version** to pass over a specific release.
+
+### Triggering an Immediate Update
+
+1. Open **Settings › About › Software Update** and click **Check for Updates** (on Windows, you can also right-click the tray icon and choose **检查更新**).
+2. Click **Download and Install** when an update is available, or **Install Now** if it is already staged and verified.
+3. If active calls, SMS jobs, SIM switches, or backups are running, wait for them to finish if possible. Click **Interrupt & Install** only if you can accept interrupting them.
+
+### Verification, Rehearsal, and 120-Second Trial
+
+Every in-app installation verifies the dual-layer Ed25519 signatures (channel pointer and release manifest) and binary SHA-256 digest, checks free disk space, runs an offline self-test and database migration rehearsal on a copy, and saves a static snapshot in `data/update-rollback/` after closing the database (retained for seven days; excluded from diagnostic bundles).
+
+After switching to the new version, nSIM runs a 120-second trial and commits the update as healthy only after `/ready` continuously reports `status=ok`. If startup fails or crashes during the trial, the external guard automatically rolls back to the previous version and notifies through your alert channels (success notifications default to off and can be turned on under **Update Options**).
+
+### Windows Crash-Consistent Updates and Directory ACL Gate
+
+Windows always uses a flat layout (`nsim.exe`) without requiring administrator symlink privileges, using a crash-consistent single-step replacement flow:
+
+1. Before switching, `nsim.exe` remains untouched while nSIM verifies the staged package, backs up the running binary to `nsim.update-prev.exe`, and saves the post-close database and config snapshot.
+2. nSIM spawns a transaction-isolated external guard (`nsim.update-guard-<tx>.exe`). Once the previous process exits and releases file locks, the guard atomically replaces `nsim.exe` in a single step and launches the new binary (detached in tray mode, or via SCM in Windows Service mode).
+3. The guard watches the 120-second `/ready` trial. If the new version fails to become ready or crashes, the guard automatically restores `nsim.update-prev.exe` (and the snapshot if needed), restarts the previous version, and cleans up stale guard binaries on subsequent startup.
+
+:::caution[Windows NTFS ACL Safety Gate]
+If the installation directory or `nsim.exe` is writable by low-privilege principals such as `Users`, `Authenticated Users`, or `Everyone` (for example `C:\nSIM` or `C:\Users\Public`), nSIM fails closed and disables in-app updates (`unsafe_install_directory`).
+
+For desktop tray use, install in `%LOCALAPPDATA%\nSIM\`. For a `LocalSystem` Windows Service, install in an NTFS directory writable only by `SYSTEM` and `Administrators` (such as `C:\Program Files\nSIM\`). See [Install on Windows](/en/guides/deploy/install-windows/#recommended-installation-directory).
+:::
 
 ## Manual Upgrade
 
-These commands assume `/opt/nsim`. Check free space and rename any existing backups or binaries that would be overwritten. Docker must mount the entire `data` directory at `/app/data`. After stopping nSIM, back up `config` and all of `data`, including `data/secrets/master.key`. Restrict read access to yourself.
+Use manual upgrades for Docker deployments, unsupervised binary runs, or when upgrading once from v0.0.2 or v0.0.1 to v0.0.3. Manual upgrades interrupt active calls and proxies and **do not create an in-app seven-day rollback point**.
+
+- Upgrading from v0.0.2 to v0.0.3: The database schema stays at 78 (data format generation 1) with no schema migration.
+- Upgrading from v0.0.1 to v0.0.3: First startup migrates the schema from 75 to 78 (v0.0.1 cannot open the migrated database), and the default external terminal profile changes from Galaxy A55 to iPhone 18 Pro Max (explicit valid profiles remain active).
+
+The Linux commands below assume `/opt/nsim`, and the Windows example assumes `%LOCALAPPDATA%\nSIM`. Docker must mount the entire `data` directory at `/app/data`, including `data/secrets/master.key`.
+
+:::caution
+The full-directory backup archives below are unencrypted and include your master key. Restrict read access to yourself and encrypt them before moving them off the host. Stop immediately if any step fails.
+:::
 
 <Tabs syncKey="deploy">
 <TabItem label="Docker">
 
-1. Record the old image version. Set `image:` in `docker-compose.yml` to `ghcr.io/nsim-project/nsim:0.0.2`. If you use `NSIM_IMAGE`, update that environment variable.
+1. Record the old image version. Set `image:` in `docker-compose.yml` to `ghcr.io/nsim-project/nsim:0.0.3` (or update `NSIM_IMAGE` if you use that variable).
 
    ```bash
    cd /opt/nsim &&
@@ -36,8 +81,9 @@ These commands assume `/opt/nsim`. Check free space and rename any existing back
 2. Stop the container and archive the current configuration and data.
 
    ```bash
-   docker compose stop &&
-   tar czf /root/nsim-before-upgrade.tar.gz config data
+   umask 077 && saved=$(mktemp -d /root/nsim-upgrade-XXXXXX) && echo "$saved" &&
+   docker compose stop && tar czf "$saved/files.tar.gz" config data &&
+   tar tzf "$saved/files.tar.gz" >/dev/null
    ```
 
 3. Start the new container.
@@ -47,24 +93,51 @@ These commands assume `/opt/nsim`. Check free space and rename any existing back
    ```
 
 </TabItem>
-<TabItem label="Binary">
+<TabItem label="Linux Binary">
 
-Download the binary and `SHA256SUMS` from the same [GitHub release](https://github.com/nsim-project/nsim-release/releases). Put both in one directory and run `sha256sum -c --ignore-missing SHA256SUMS` there. Continue only if the line for your binary says `OK`. This example uses systemd and amd64. Substitute the filename for your architecture.
+Download the binary and `SHA256SUMS` from the same [GitHub release](https://github.com/nsim-project/nsim-release/releases). Put both in one directory and run `sha256sum -c --ignore-missing SHA256SUMS` there. Continue only if the line for your binary says `OK`. This example uses systemd and amd64; substitute the absolute path to your verified file (such as `nsim_v0.0.3_linux_amd64`).
 
 1. Stop nSIM and back up the configuration, data, and old binary.
 
    ```bash
+   new_bin='/path/to/verified/nsim_v0.0.3_linux_amd64' && test -f "$new_bin" &&
+   umask 077 && saved=$(mktemp -d /root/nsim-upgrade-XXXXXX) && echo "$saved" &&
    systemctl stop nsim &&
-   tar czf /root/nsim-before-upgrade.tar.gz -C /opt/nsim config data &&
-   cp /opt/nsim/nsim /opt/nsim/nsim.old
+   tar czf "$saved/files.tar.gz" -C /opt/nsim config data &&
+   tar tzf "$saved/files.tar.gz" >/dev/null && cp -p /opt/nsim/nsim "$saved/nsim"
    ```
 
 2. Install the new binary and start nSIM.
 
    ```bash
-   install -m 0755 'nsim_v0.0.2_linux_amd64' /opt/nsim/nsim &&
+   install -m 0755 "${new_bin:?}" /opt/nsim/nsim &&
    systemctl start nsim
    ```
+
+</TabItem>
+<TabItem label="Windows">
+
+Download the `.exe` for your architecture and `SHA256SUMS` from the same [GitHub release](https://github.com/nsim-project/nsim-release/releases) into one folder. Right-click the tray icon and choose **退出 nSIM** (or run `sc.exe stop nSIM` from an elevated PowerShell prompt for Windows Service mode), confirm the process has exited, then run:
+
+```powershell
+$newBin = '.\nsim_v0.0.3_windows_amd64.exe'
+$name = Split-Path -Leaf $newBin
+$actual = (Get-FileHash -Algorithm SHA256 $newBin).Hash.ToLower()
+$expected = (Select-String -Path .\SHA256SUMS -Pattern "(^|\s)\*?$([regex]::Escape($name))$").Line.Split()[0].ToLower()
+if (-not $expected -or $actual -ne $expected) { throw "SHA-256 verification failed" }
+
+$appDir = Join-Path $env:LOCALAPPDATA 'nSIM'
+$backupDir = Join-Path $env:LOCALAPPDATA ("nSIM-upgrade-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+Copy-Item (Join-Path $appDir 'nsim.exe') $backupDir
+Copy-Item -Recurse (Join-Path $appDir 'config') $backupDir
+Copy-Item -Recurse (Join-Path $appDir 'data') $backupDir
+
+Copy-Item $newBin (Join-Path $appDir 'nsim.exe') -Force
+Start-Process (Join-Path $appDir 'nsim.exe')
+```
+
+If running as a Windows Service, replace `$appDir` with your service directory and run `sc.exe start nSIM` after replacing the binary.
 
 </TabItem>
 </Tabs>
@@ -72,42 +145,33 @@ Download the binary and `SHA256SUMS` from the same [GitHub release](https://gith
 ## Verify the Upgrade
 
 1. Wait 10–30 seconds, then open the web console. If the release updates the license, review and accept **License Terms** after signing in.
-2. Check the new version under **Settings › About** and look for **Master Key** or **Storage Location** warnings under **Settings › Data & Backup**.
-3. Verify the current SIM, VoWiFi registration, pending SIM switches, and next automation runs. Check the identity source, inbox, and SMS push language, then receive a test message through your channel.
+2. Check the new version under **Settings › About** and confirm there are no **Master Key** or **Storage Location** warnings under **Settings › Data & Backup**.
+3. Check **Settings › About › Software Update** to confirm in-app update status, then verify your SIMs, VoWiFi registration, pending SIM switches, and next automation runs.
 
-For `/ready` and `/api/ready`, only `status` equal to `ok` indicates readiness. Process handover can return HTTP 200 with `maintenance`. Startup can return HTTP 503 with `not_ready`. For other 503 responses, wait as directed by `Retry-After`. If the service stays unavailable, check container logs or `journalctl -u nsim -f`.
-
-## In-App Updates <Badge text="Experimental" variant="caution" />
-
-Use the manual steps above for v0.0.2. These options require a Linux release with valid built-in keys for both verification layers and write and execute permissions in the program directory. Check **Software Update** for availability. On supported installations, automatic checks and downloads default to on. **Install Automatically When Idle** defaults to off.
-
-- **To install now**, click **Check for Updates**, then **Download and Install**. For a verified download, click **Install Now**. **Interrupt & Install** cuts off calls or tasks, so wait for them to finish if possible.
-- **To install when idle**, run nSIM under systemd or procd. Enable **Install Automatically When Idle** and adjust **Install Window**. By default, nSIM tries between 03:00 and 05:00 server time once a release is 48 hours old. Calls, recent SMS activity, and active proxy connections can postpone installation.
-
-Keep **Install Automatically When Idle** off to choose when to restart. **Cancel** stops only the current attempt. Use **Skip This Version** to pass over a release.
-
-nSIM verifies the channel pointer, release manifest, and binary digest, checks disk space, and rehearses database migration. A 120-second trial follows the switch. nSIM attempts recovery if that fails. Keep a separate backup even if checks pass.
+For `/ready` and `/api/ready`, only `status` equal to `ok` indicates readiness. Process handover can return HTTP 200 with `maintenance`, and startup can return HTTP 503 with `not_ready`. For other 503 responses, wait as directed by `Retry-After`. If the service stays unavailable, check container logs, `journalctl -u nsim -f` on Linux, or `logs\app.log` on Windows.
 
 ## Roll Back to the Previous Version
 
-### In-App Rollback <Badge text="Experimental" variant="caution" />
+### In-App Rollback
 
-After an in-app update, open **Settings › About › Software Update**. **Version Rollback** appears only while the previous rollback point is available. It lasts seven days. Wait for any update or pending backup restore to finish first.
+After an in-app update, open **Settings › About › Software Update**. **Version Rollback** appears only while the previous rollback point is available (retained for seven days after passing health checks). Wait for any active update or pending backup restore to finish first.
 
 :::danger
 Rollback restarts the service. If a database snapshot must be restored, newer SMS and call records disappear from the UI and database settings revert to their snapshot values. Click **Back Up Data First** to export current data.
 :::
 
-Check the version and time under **Available Snapshot**. Click the button showing the target version. nSIM checks the database schema and data format and explains the result in **Restore Previous Version**.
+Check the version and time under **Available Snapshot**, then click the button showing the target version. nSIM checks the database schema and data format and explains the result in **Restore Previous Version**:
 
-- **Compatible database.** The UI restores only the binary by default and preserves new data. Explicitly requesting `restore_db` through the API overwrites the database even in this case.
-- **Database restore required.** The dialog lists the snapshot time, subsequent SMS and call counts, and where the current database will be saved separately. Cancel if you still need these records in the UI.
+- **Compatible database**: The UI restores only the binary by default and preserves new data. Explicitly requesting `restore_db` through the API overwrites the database even in this case.
+- **Database restore required**: The dialog lists the snapshot time, subsequent SMS and call counts, and where the current database will be saved separately. Cancel if you still need these records in the UI.
 
-To proceed, enter the target version as prompted and confirm.
+To proceed, enter the target version as prompted and confirm. On Windows, the external guard handles swapping `nsim.update-prev.exe` back into place and verifying readiness.
 
 ### Manual Downgrade
 
-To return from v0.0.2 to v0.0.1, restore the pre-upgrade binary or image, configuration, and data together. Never point the old binary at schema 78 or mix a database with WAL files from another time.
+Manual upgrades create no in-app rollback point. Before downgrading, confirm whether the target version supports the current database schema and configuration.
+
+To return from v0.0.3 or v0.0.2 to v0.0.1, restore the pre-upgrade binary or image, configuration, and data together. Never point v0.0.1 at schema 78 or mix a database with WAL files from another time.
 
 :::danger
 Restoring the pre-upgrade backup replaces configuration and data. Later messages and changes won’t merge back in. Save current data first and wait for calls and tasks to finish before stopping nSIM.
@@ -117,17 +181,17 @@ If you only have an encrypted `.tar.gz.age` export, stop the current service and
 
 For a full directory archive made above, confirm it matches the old version. Stop if any step fails.
 
-1. For Docker, run `docker compose down` in `/opt/nsim` and restore the exact previous version in `image:` in `docker-compose.yml` or in `NSIM_IMAGE`. For a binary installation, run `systemctl stop nsim` and check that `/opt/nsim/nsim.old` exists.
-2. Move the current configuration and data aside before unpacking the old archive.
+1. For Docker, run `docker compose down` in `/opt/nsim` and restore the exact previous version in `image:` in `docker-compose.yml` or in `NSIM_IMAGE`. For a Linux binary installation, run `systemctl stop nsim` and check that the saved `nsim` binary exists in your backup directory. On Windows, quit from the tray or run `sc.exe stop nSIM`.
+2. Move the current configuration and data aside before unpacking the old archive (Linux example):
 
    ```bash
-   cd /opt/nsim &&
-   tar tzf /root/nsim-before-upgrade.tar.gz >/dev/null &&
+   backup='/path/to/saved/backup-dir' && cd /opt/nsim &&
+   tar tzf "$backup/files.tar.gz" >/dev/null &&
    saved=$(mktemp -d ./before-rollback.XXXXXX) &&
    mv config data "$saved/" &&
-   tar xzf /root/nsim-before-upgrade.tar.gz
+   tar xzf "$backup/files.tar.gz"
    ```
 
-3. For Docker, run `docker compose up -d`. For a binary installation, run `mv nsim.old nsim && systemctl start nsim`.
+3. For Docker, run `docker compose up -d`. For Linux binaries, verify `"$backup/nsim"` and run `cp -p nsim "${saved:?}/nsim" && install -m 0755 "${backup:?}/nsim" nsim && systemctl start nsim`. On Windows, copy the saved `nsim.exe`, `config`, and `data` back into place before restarting.
 
-After startup, confirm the previous version under **Settings › About**.
+After startup, confirm the previous version under **Settings › About** and verify readiness, sign-in, SIM policies, and messaging.

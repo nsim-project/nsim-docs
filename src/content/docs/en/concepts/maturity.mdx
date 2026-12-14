@@ -40,7 +40,7 @@ These features have limited test coverage. Workflows tested in simulation still 
 
 | Feature | Current Status |
 | --- | --- |
-| In-app installation and rollback | The release lacks both sets of verification keys. [Upgrade manually](/en/guides/deploy/upgrade/) for now. |
+| [In-app installation and rollback](/en/guides/deploy/upgrade/) | Built-in dual-layer Ed25519 verification keys are active out of the box on Linux and Windows starting in v0.0.3; keep a separate encrypted backup before major upgrades |
 | Cross-device subscription and activation | Check both identities and carrier support. If the outcome is unclear, check for an installed profile before reusing an activation code. |
 | eSIM management in card readers | Downloading and switching eSIM profiles in a USB card reader has not been tested on a real eUICC |
 | Receiving MMS; sending/receiving MMS over VoWiFi | Only sending MMS via modem has been verified; receiving MMS and VoWiFi MMS are unverified |

@@ -2,7 +2,7 @@
 title: Complete First-Time Setup
 description: Create the administrator account, accept the license terms (optionally enabling the EVS codec), and confirm your region and public URL on first launch.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 The first time you open the web console after installing nSIM, a 5-step setup wizard walks you through creating the administrator account, accepting the license terms, and setting your region and public URL.

@@ -70,7 +70,7 @@ import { Badge } from '@astrojs/starlight/components';
 
 ## 驱动模式与挂死自动恢复
 
-原生 USB CCID 可直连支持的读卡器，能与 PC/SC 并存。Docker 镜像内置 `pcscd` 与 `libccid`，服务选择见 [Docker 环境变量](/reference/config-file/#docker-环境变量)。二进制部署按需安装系统服务，见[支持的读卡器](/reference/supported-modems/#usb-智能卡读卡器)。
+在 Linux 上，原生 USB CCID 可直连支持的读卡器，能与 PC/SC 并存；Docker 镜像内置 `pcscd` 与 `libccid`（服务选择见 [Docker 环境变量](/reference/config-file/#docker-环境变量)），裸机部署按需安装系统服务。在 Windows 上，nSIM 直接经系统原生 PC/SC（`WinSCard`）访问读卡器并监听热插拔，无需安装额外后台服务，见[支持的读卡器](/reference/supported-modems/#usb-智能卡读卡器)。
 
 停止系统 `pcscd` 可能中断其他智能卡应用。先核对占用和共享情况，再决定是否在维护时切换服务。
 

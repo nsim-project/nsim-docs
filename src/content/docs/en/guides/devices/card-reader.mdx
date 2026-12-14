@@ -68,7 +68,7 @@ Stopping management **immediately disconnects** VoWiFi on this card.
 
 ## Driver Modes and Automatic Hang Recovery
 
-Standard CCID USB card readers work directly with nSIM out of the box, and the Docker image bundles current versions of `pcscd` and `libccid` for models that need PC/SC drivers (see [Supported Modems and Hosts](/en/reference/supported-modems/#usb-smart-card-readers)). For bare-metal binary installs using a PC/SC-dependent reader, install the system `pcscd` and `libccid` packages on the host.
+On Linux, standard CCID USB card readers work directly with nSIM out of the box, and the Docker image bundles current versions of `pcscd` and `libccid` for models that need PC/SC drivers (for bare-metal Linux installs using a PC/SC-dependent reader, install the system `pcscd` and `libccid` packages). On Windows, nSIM accesses readers directly through native system PC/SC (`WinSCard`) with PnP hot-plug monitoring and no extra daemon; see [Supported Modems and Hosts](/en/reference/supported-modems/#usb-smart-card-readers).
 
 Only if an outdated `pcscd` on the host prevents reader detection should you stop the host `pcscd` and set the Docker environment variable `NSIM_PCSC_MODE` to `bundled` (see [Configuration File](/en/reference/config-file/#docker-environment-variables) for all options).
 

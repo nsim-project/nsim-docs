@@ -2,7 +2,7 @@
 title: 卸载
 description: 停止并删除 nSIM，并在需要复用模组时将模组恢复为开机自动驻网。
 sidebar:
-  order: 8
+  order: 9
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -34,16 +34,34 @@ systemctl daemon-reload
 ```
 
 </TabItem>
+<TabItem label="Windows">
+
+桌面托盘模式下，右键右下角 nSIM 图标，先取消勾选「开机自启」（如已开启），再点「退出 nSIM」。
+
+如果注册了 Windows 服务，在管理员 PowerShell 中停止并移除服务：
+
+```powershell
+sc.exe stop nSIM
+sc.exe delete nSIM
+```
+
+</TabItem>
 </Tabs>
 
 ## 删除数据
 
 删除部署目录也会清掉其中的短信译文、回退快照和本地备份。要保留的加密备份请先移到部署目录之外。
 
-确认不再需要配置、数据库和日志后，删除整个部署目录：
+确认不再需要配置、数据库和日志后，删除整个部署目录（Linux 示例为 `/opt/nsim`，Windows 默认推荐目录为 `%LOCALAPPDATA%\nSIM`）：
 
 ```bash
 rm -rf /opt/nsim
+```
+
+在 Windows PowerShell 中执行：
+
+```powershell
+Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'nSIM')
 ```
 
 ## 让模组开机不再进入飞行模式

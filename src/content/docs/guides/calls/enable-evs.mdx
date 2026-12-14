@@ -13,8 +13,8 @@ import { Badge } from '@astrojs/starlight/components';
 
 ## 开始之前
 
-- 主机为支持下载组件的 Linux 平台（`amd64`、`arm64` 或 `armv7`）。
-- 存放 `data/` 的磁盘未挂载为 `noexec`，否则下载后的组件无法运行。
+- 主机为支持自动下载组件的平台：Linux（`amd64`、`arm64`、`armv7`）或 Windows（`amd64`、`arm64`、`386`）。
+- 存放 `data/` 的磁盘允许执行程序（Linux 下未挂载为 `noexec`），否则下载后的组件无法运行。
 
 首次初始化时也可以在引导的「许可条款」一步勾选「下载并启用 EVS 编解码」，再点「同意」，见[完成首次使用引导](/guides/deploy/first-login/#同意许可条款)。
 
@@ -41,12 +41,12 @@ import { Badge } from '@astrojs/starlight/components';
 
 如果主机无法访问外网，或想使用自备的 `evs-codec` 程序，可通过配置文件指定路径：
 
-1. 将可执行文件放到主机或容器可访问的路径并赋予执行权限（`chmod 0755`）；Docker 部署可放在已挂载的 `./data/bin/evs-codec`。
+1. 将可执行文件放到主机或容器可访问的路径并赋予执行权限（Linux 下 `chmod 0755`）；Docker 部署可放在已挂载的 `./data/bin/evs-codec`，Windows 下为 `evs-codec.exe`。
 2. 在配置文件的 `vowifi` 段写入路径，见[配置文件](/reference/config-file/#vowifi)：
 
    ```yaml
    vowifi:
-     evs_codec_path: /app/data/bin/evs-codec   # 裸机部署填实际路径，如 /opt/nsim/bin/evs-codec
+     evs_codec_path: /app/data/bin/evs-codec   # Linux 裸机如 /opt/nsim/bin/evs-codec；Windows 如 C:\Users\...\AppData\Local\nSIM\evs-codec.exe
    ```
 
 3. 重启会中断通话和代理。空闲时重启 nSIM 后，仍需按上文在「设置 › 语音 › EVS 编解码」打开开关并确认启用。

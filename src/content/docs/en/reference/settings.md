@@ -151,17 +151,19 @@ Exports automatically redacted, encrypted-by-default diagnostic bundles scoped b
 
 ### Software Update
 
-**Settings › About › Software Update** shows what this installation supports. The current release lacks verification keys for the channel pointer and release manifest, so online checks, automatic downloads, and in-app installation are unavailable. Replace the Docker image or [upgrade the binary manually](/en/guides/deploy/upgrade/#manual-upgrade).
+**Settings › About › Software Update** shows what this deployment supports. Official Linux and Windows releases embed both Ed25519 verification keys and check, download, and install signed updates directly from GitHub Releases (`nsim-project/nsim-release`). Docker deployments display the Docker Compose command to pull a new image; manual upgrades remain available in [Upgrade and Roll Back](/en/guides/deploy/upgrade/#manual-upgrade).
 
-These defaults apply only when signature checks and self-updates are supported.
+Success notifications default to off, while failures and automatic rollbacks always notify through alert channels. On supported supervised hosts (`systemd`, `procd`, Windows tray, and Windows Service), the defaults below take effect once initial setup and the current license terms are completed:
 
 | Setting | Default and effect |
 | --- | --- |
 | **Check Automatically** | On. Turning it off also disables **Download Automatically** and **Install Automatically When Idle**. Manual checks remain available |
 | **Download Automatically** | On when self-updates are supported. Downloads and verifies packages ahead of time. Turning it off leaves **Install Automatically When Idle** unchanged |
-| **Install Automatically When Idle** | Off. Requires systemd or procd. Installation restarts the service during the window and waits if calls, SMS activity, or active proxy connections are detected |
+| **Install Automatically When Idle** | On by default (paused until initial setup and license terms are accepted; can be turned off anytime in the web UI or Windows tray menu). Requires `systemd`, `procd`, Windows tray, or Windows Service. Installation restarts the service during the window and waits if calls, SMS activity, or active proxy connections are detected |
 | **Install Window** | Server time, 03:00–05:00 by default. Can cross midnight. Automatic installs normally wait 48 hours after release. Manual installs bypass the delay. See [`auto_update`](/en/reference/config-file/#auto_update) |
 | **Update Channel** | **Stable** by default, with **Beta** available |
+
+On Windows, placing `nsim.exe` in a directory writable by unprivileged users (such as `C:\nSIM` or `C:\Users\Public`) disables in-app updates (`unsafe_install_directory`); move it to a user-private NTFS folder such as `%LOCALAPPDATA%\nSIM\`. See [Install on Windows](/en/guides/deploy/install-windows/#recommended-installation-directory).
 
 **Version Rollback** appears only while a rollback point for the previous version is available. Retention is seven days. Rolling back restarts the service. Back up first and see [Roll Back to the Previous Version](/en/guides/deploy/upgrade/#roll-back-to-the-previous-version).
 

@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Most people run nSIM with Docker Compose on a Linux host or home NAS. If you prefer not to use Docker, see [Install from Binary](/en/guides/deploy/install-binary/); if your modem is plugged into a Mac, see [Try on Mac](/en/guides/deploy/try-on-mac/).
+Most people run nSIM with Docker Compose on a Linux host or home NAS. If you prefer not to use Docker, see [Install from Binary](/en/guides/deploy/install-binary/); on Windows, see [Install on Windows](/en/guides/deploy/install-windows/); if your modem is plugged into a Mac, see [Try on Mac](/en/guides/deploy/try-on-mac/).
 
 ## Before You Begin
 

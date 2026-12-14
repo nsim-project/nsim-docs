@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-nSIM 运行在 Linux 主机上，支持 USB 智能卡读卡器与多厂商 4G / LTE-A / 5G 蜂窝模组（AT、QMI、MBIM 三种控制面）。如果还在选硬件，先看下面三条直接建议：
+nSIM 原生运行在 Linux 与 Windows 主机上，支持 USB 智能卡读卡器与多厂商 4G / LTE-A / 5G 蜂窝模组（Linux 支持 AT、QMI、MBIM，Windows 支持原生 WWAN / MBIM 与 AT COM 串口）。如果还在选硬件，先看下面三条直接建议：
 
 - **只用 VoWiFi 收发短信和通话**。先确认已开通服务，再选兼容的 USB 智能卡读卡器。它没有蜂窝射频，不能驻网。
 - **需要移动数据上网、入站代理或主机侧 VoLTE**：优先选移远 EC20（已完整真机验证）；其他高通 QMI 模组为通用实验支持。
@@ -35,7 +35,7 @@ nSIM 运行在 Linux 主机上，支持 USB 智能卡读卡器与多厂商 4G / 
 选型前需要注意的几条硬边界：
 
 - **MBIM 模组跑 VoWiFi 不关射频**：境外卡存在本地漫游风险。需要严格关闭射频只走 VoWiFi，请选 USB 读卡器或高通 QMI 模组。
-- **主机侧 VoLTE 仅支持高通 QMI + QMAP**：MBIM（无论 USB 还是 PCIe MHI）和纯 AT 模组不支持主机侧 VoLTE。
+- **主机侧 VoLTE 仅支持 Linux 下的高通 QMI + QMAP**：Windows、MBIM（无论 USB 还是 PCIe MHI）和纯 AT 模组不支持主机侧 VoLTE。
 - **视频通话、RCS、实时文字与 EVS**：由 nSIM 主机侧协议栈实现，与模组自带能力无关，目前均属实验性功能，见[功能成熟度](/concepts/maturity/)。
 
 ## 用 `nsim probe` 探测硬件
@@ -96,7 +96,7 @@ nSIM 综合固件版本前缀、型号名与 USB VID/PID 识别型号；未收�
 
 ## USB 智能卡读卡器
 
-常见 USB CCID / PC/SC 智能卡读卡器可通过两种方式接入：标准 CCID 读卡器由 nSIM 经 `/dev/bus/usb/` 直接访问，无需额外驱动，支持多卡槽与挂死自动复位。其他受支持型号可经 PC/SC 接入（Docker 镜像已内置 `pcsc-lite` 与 `libccid`，裸机部署安装宿主机 `pcscd` 和 `libccid` 即可）。使用步骤见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
+常见 USB CCID / PC/SC 智能卡读卡器在不同平台均即插即用：Linux 上标准 CCID 读卡器由 nSIM 经 `/dev/bus/usb/` 直接访问，无需额外驱动，支持多卡槽与挂死自动复位；其他受支持型号可经 PC/SC 接入（Docker 镜像已内置 `pcsc-lite` 与 `libccid`，裸机部署安装宿主机 `pcscd` 和 `libccid` 即可）。Windows 上直接通过系统原生 PC/SC（`WinSCard`）访问读卡器并监听热插拔，无需安装额外后台服务。使用步骤见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
 
 可选的宿主机防挂起规则匹配标准 CCID 接口，厂商自定义类需另行确认。无论使用哪种硬件，[对外机型目录](/guides/devices/terminal-identity/)只决定协议身份，不代表那些手机都能接入 nSIM。
 
@@ -104,12 +104,12 @@ nSIM 综合固件版本前缀、型号名与 USB VID/PID 识别型号；未收�
 
 | 项 | 要求 |
 | --- | --- |
-| 操作系统 | Linux（建议内核 5.10+；USB 端口断开再接通自愈需内核 6.0+ 且 `/sys` 可写）。macOS 可借 OrbStack 2.2.3+ 运行，见[在 Mac 上试用](/guides/deploy/try-on-mac/)。 |
+| 操作系统 | Linux（建议内核 5.10+；USB 端口断开再接通自愈需内核 6.0+ 且 `/sys` 可写）；Windows 10 / 11 或 Windows Server（纯 Go 原生运行，见[在 Windows 上安装](/guides/deploy/install-windows/)）。macOS 可借 OrbStack 2.2.3+ 运行，见[在 Mac 上试用](/guides/deploy/try-on-mac/)。 |
 | 内存 | 建议 512 MiB 及以上可用内存，不建议在 256 MiB 及以下设备运行。 |
-| 存储 | `data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等，不支持 NFS、SMB、exFAT），建议预留至少 1 GiB 空间。 |
+| 存储 | Linux 上 `data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），Windows 上必须位于本地 NTFS 分区（不支持 FAT32、exFAT、NFS、SMB），建议预留至少 1 GiB 空间。 |
 | 连接与供电 | 经 USB 或 PCIe MHI 接入；多台 USB 模组请使用带独立供电的 USB hub。 |
-| 内核驱动 | `option` / `cdc_acm`（AT 串口）、`qmi_wwan` 或 `cdc_mbim` / MHI（控制口与网卡）、`snd_usb_audio`（原生语音声卡）。 |
-| 端口与裸机依赖 | 管理界面默认 TCP 7575。裸机使用 QMI 推荐安装 libqmi 的 `qmi-proxy`（Docker 已自带）。可用独占控制口时可直连，但 eSIM 能力受限，见[用二进制文件安装](/guides/deploy/install-binary/#安装-qmi-proxy)。 |
+| 系统驱动与接口 | Linux：`option` / `cdc_acm`（AT 串口）、`qmi_wwan` 或 `cdc_mbim` / MHI（控制口与网卡）、`snd_usb_audio`（原生语音声卡）。Windows：系统原生 `WinSCard`（读卡器）、WWAN / MBN 与 COM 串口（模组）、WASAPI（模组原生语音）。 |
+| 端口与裸机依赖 | 管理界面默认 TCP 7575（Windows 首次自举默认绑定 `127.0.0.1:7575`）。Linux 裸机使用 QMI 推荐安装 libqmi 的 `qmi-proxy`（Docker 已自带）；Windows 无额外运行库依赖。 |
 
 ### Linux CPU 架构支持分级
 
@@ -122,3 +122,10 @@ nSIM 综合固件版本前缀、型号名与 USB VID/PID 识别型号；未收�
 | 社区实验（Tier-2） | `loong64` | 仅提供二进制文件，无容器镜像，未实机运行验证 |
 
 不支持大端架构以及 `mips`、`mipsle`、`mips64`、`s390x`。
+
+### Windows CPU 架构支持
+
+| 架构 | 说明与已知限制 |
+| --- | --- |
+| `windows/amd64`、`windows/arm64` | 纯 Go 静态单文件，支持系统托盘、Windows 服务、WinSCard 读卡器、WWAN / AT 模组、WASAPI 音频桥、`sing-box` 与 `evs-codec` 外置组件及应用内自动更新；不含 Linux 主机侧 VoLTE 与 `sysfs` / `usbfs` 硬件复位 |
+| `windows/386` | 具备上述完整 Windows 能力；32 位平台不含飞书通知渠道，内存中保留的近期诊断日志上限缩减为 16 MiB |

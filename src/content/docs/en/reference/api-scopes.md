@@ -38,7 +38,7 @@ There are 19 granular scopes and `admin`, for 20 in total. New keys have every *
 
 Both `system:update` and `system:write` include `system:read`. They are independent and can be combined. With only `system:write` you cannot install updates. With only `system:update` you cannot change the region.
 
-The current release lacks both sets of verification keys. Permissions cannot enable online checks or self-updates. Where installation is supported, HTTP 202 means the request was accepted. Check status or subscribe to events for the result.
+On deployments that support in-app updates (official Linux and Windows releases), HTTP 202 from an install or rollback request means only that the request was accepted; check status or subscribe to update events for the final result. Container deployments or directories that fail permission checks reject installation requests automatically.
 
 ## Operations Requiring Admin Access
 

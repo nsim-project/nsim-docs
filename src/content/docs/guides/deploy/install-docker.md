@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-大多数人会在 Linux 主机或家用 NAS 上用 Docker Compose 运行 nSIM。不想用 Docker 的话，可以看[用二进制文件安装](/guides/deploy/install-binary/)；模组插在 Mac 上则看[在 Mac 上试用](/guides/deploy/try-on-mac/)。
+大多数人会在 Linux 主机或家用 NAS 上用 Docker Compose 运行 nSIM。不想用 Docker 的话，可以看[用二进制文件安装](/guides/deploy/install-binary/)；使用 Windows 电脑看[在 Windows 上安装](/guides/deploy/install-windows/)；模组插在 Mac 上则看[在 Mac 上试用](/guides/deploy/try-on-mac/)。
 
 ## 开始之前
 
