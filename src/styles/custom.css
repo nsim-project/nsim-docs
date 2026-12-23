@@ -1,0 +1,11 @@
+/* 强调色与 nSIM 界面的主色一致（亮色 #0066cc）。 */
+:root {
+	--sl-color-accent-low: #0a2a52;
+	--sl-color-accent: #2b8cff;
+	--sl-color-accent-high: #cfe3ff;
+}
+:root[data-theme='light'] {
+	--sl-color-accent-low: #d9e9ff;
+	--sl-color-accent: #0066cc;
+	--sl-color-accent-high: #003a75;
+}

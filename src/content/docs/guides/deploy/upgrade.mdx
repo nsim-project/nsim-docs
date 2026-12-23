@@ -1,0 +1,184 @@
+---
+title: 升级与回退
+description: 使用应用内自动更新与自动回退升级 Linux 和 Windows 上的 nSIM，或按需手动更换镜像、替换程序与恢复备份。
+sidebar:
+  order: 7
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Linux 和 Windows 官方程序可在通过环境检查后使用应用内更新。Docker 用镜像标签升级或回退。
+
+:::caution
+安装与回退都会重启 nSIM，正在进行的通话和代理连接会中断。新版本还可能更改数据库结构，重要升级前建议在「设置 › 关于」记下当前版本号，并在「设置 › 数据与备份」[导出加密备份](/guides/deploy/backup-restore/#导出一份备份)。
+:::
+
+## 在应用内更新
+
+在「设置 › 关于 › 软件更新」检查、下载和安装更新。Linux 直接从终端运行时无法空闲自动安装，仍可在目录权限和环境检查通过后从网页手动安装。容器不支持应用内安装和回退，见[平台对照](/reference/platform-support/)。
+
+### 自动更新的默认设置
+
+完成首次引导并同意许可条款后，以下三项默认在 `systemd`、`procd`、Windows 托盘或 Windows 服务托管时生效。
+
+- **「自动检查更新」**：定期检查稳定版通道的签名指针与版本清单。
+- **「自动下载更新」**：后台静默下载并通过 SHA-256 校验，不影响当前通话与代理。
+- 「空闲自动安装」按服务器时间在 03:00–05:00 尝试安装已发布满 48 小时的版本，遇到通话、近期短信活动、切卡、备份或活跃代理连接会推迟。安装时段可自定义并支持跨午夜。
+
+如果你希望完全自己决定重启时机，可随时在网页端「设置 › 关于 › 软件更新」关闭「空闲自动安装」，或在 Windows 右下角托盘右键菜单中取消勾选「自动更新」（两处开关双向同步）。点「取消」仅终止本次尝试，想略过某个版本可点「跳过此版本」。
+
+### 立即手动触发安装
+
+1. 打开「设置 › 关于 › 软件更新」，点「检查更新」（Windows 桌面也可在托盘右键点「检查更新」）。
+2. 有新版本时点「下载并安装」；若已提前下载并通过校验，可直接点「立即安装」。
+3. 若当前有正在进行的通话、发信、切卡或备份任务，界面会列出活跃任务，尽量等待它们结束；仅在确认可以接受中断时再选「中断并安装」。
+
+### 验签、预演与 120 秒试运行
+
+nSIM 会校验签名和程序摘要、检查剩余空间，用数据库副本预演升级，再保存回退快照。快照不进诊断包。
+
+切换到新版本后，nSIM 进入 120 秒试运行期，持续确认 `/ready` 返回 `status=ok` 后才提交健康状态。若新版本无法就绪或崩溃，进程外守护会自动恢复上一版本并尝试经设备告警渠道推送通知（成功通知默认关闭，可在「更新选项」中开启）。
+
+### Windows 更新权限
+
+Windows 更新会保留上一版程序。若新版本在 120 秒内未通过健康检查，会自动恢复上一版。应用内安装还要检查 NTFS 权限。当前账号需要写权限，其他普通用户不能改写程序或安装目录。服务账号还需有权查询、启动和停止自身服务。详见[推荐安装目录](/guides/deploy/install-windows/#推荐安装目录)。
+
+## 手动升级
+
+手动升级会中断通话和代理，**不会生成应用内回退点**。Docker 部署或未通过应用内安装检查时使用以下方法。
+
+数据格式代始终为 `1`，跨版本升级会自动按序执行中间的数据库结构迁移（v0.0.1 为结构号 `75`，v0.0.2 / v0.0.3 为 `78`，v0.0.4 为 `83`，v0.0.5 为 `84`），旧版本程序无法直接打开已迁移的数据库。此外，从 v0.0.3 及更早版本升级且未显式指定端口时，默认端口变为 `6746`；从 v0.0.1 升级时默认对外机型变为 iPhone 18 Pro Max（显式指定的有效机型保持不变）。升级前请先对照[版本更新日志](/reference/release-notes/)核对所跨版本的注意事项。
+
+以下 Linux 示例以 `/opt/nsim` 为例，Windows 示例以 `%LOCALAPPDATA%\nSIM` 为例，请将命令中的 `<版本>` 替换为目标已发布版本号（Docker 镜像标签不带前缀 `v`，例如 `0.0.4`）。Docker 部署请确认已挂载配置和整个 `data` 目录（对应 `/app/data`），包含数据库和配套的 `data/secrets/master.key`。
+
+:::caution
+下面的整目录归档没有加密，包含主密钥。请仅限自己读取，移出主机前另行加密。任何步骤失败都先停下排查，不要继续替换或启动。
+:::
+
+<Tabs syncKey="deploy">
+<TabItem label="Docker">
+
+1. 记下原镜像版本，在 `docker-compose.yml` 中将 `image:` 设为 `ghcr.io/nsim-project/nsim:<版本>`（使用 `NSIM_IMAGE` 时改对应环境变量）。
+
+   ```bash
+   cd /opt/nsim &&
+   docker compose pull
+   ```
+
+2. 停止容器并打包当前配置和数据。
+
+   ```bash
+   umask 077 && saved=$(mktemp -d /root/nsim-upgrade-XXXXXX) && echo "$saved" &&
+   docker compose stop && tar czf "$saved/files.tar.gz" config data &&
+   tar tzf "$saved/files.tar.gz" >/dev/null
+   ```
+
+3. 启动新版本容器。
+
+   ```bash
+   docker compose up -d
+   ```
+
+</TabItem>
+<TabItem label="Linux 二进制">
+
+从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载同一版本的程序与 `SHA256SUMS`，放在同一目录，运行 `sha256sum -c --ignore-missing SHA256SUMS`。确认目标程序那一行显示 `OK` 再继续。下面以 systemd 和 amd64 为例，把 `new_bin` 设为已核验程序（如 `nsim_v<版本>_linux_amd64`）的绝对路径。
+
+1. 停止 nSIM，备份配置、数据和旧程序。
+
+   ```bash
+   new_bin='/请替换为已核验的文件路径' && test -f "$new_bin" &&
+   umask 077 && saved=$(mktemp -d /root/nsim-upgrade-XXXXXX) && echo "$saved" &&
+   systemctl stop nsim &&
+   tar czf "$saved/files.tar.gz" -C /opt/nsim config data &&
+   tar tzf "$saved/files.tar.gz" >/dev/null && cp -p /opt/nsim/nsim "$saved/nsim"
+   ```
+
+2. 换上新程序并启动。
+
+   ```bash
+   install -m 0755 "${new_bin:?}" /opt/nsim/nsim &&
+   systemctl start nsim
+   ```
+
+</TabItem>
+<TabItem label="Windows">
+
+从 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 下载目标架构的 `.exe` 与同版 `SHA256SUMS` 放在同一目录。先右键托盘图标选「退出 nSIM」（Windows 服务模式在管理员 PowerShell 运行 `sc.exe stop nSIM`），确认进程完全退出后执行：
+
+```powershell
+$newBin = '.\nsim_v<版本>_windows_amd64.exe'
+$name = Split-Path -Leaf $newBin
+$actual = (Get-FileHash -Algorithm SHA256 $newBin).Hash.ToLower()
+$expected = (Select-String -Path .\SHA256SUMS -Pattern "(^|\s)\*?$([regex]::Escape($name))$").Line.Split()[0].ToLower()
+if (-not $expected -or $actual -ne $expected) { throw "SHA-256 校验失败" }
+
+$appDir = Join-Path $env:LOCALAPPDATA 'nSIM'
+$backupDir = Join-Path $env:LOCALAPPDATA ("nSIM-upgrade-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+Copy-Item (Join-Path $appDir 'nsim.exe') $backupDir
+Copy-Item -Recurse (Join-Path $appDir 'config') $backupDir
+Copy-Item -Recurse (Join-Path $appDir 'data') $backupDir
+
+Copy-Item $newBin (Join-Path $appDir 'nsim.exe') -Force
+Start-Process (Join-Path $appDir 'nsim.exe')
+```
+
+如以 Windows 服务运行，将 `$appDir` 替换为实际服务目录，并在替换完成后执行 `sc.exe start nSIM`。
+
+</TabItem>
+</Tabs>
+
+## 验证升级结果
+
+1. 等待 10–30 秒后打开管理界面。如果新版本更新了许可条款，登录后会先弹出「许可条款」确认页，勾选同意后即可继续使用。
+2. 到「设置 › 关于」确认版本号已更新，再到「设置 › 数据与备份」确认没有「主密钥」或「存储位置」告警。
+3. 到「设置 › 关于 › 软件更新」确认本机自动更新状态正常，再核对当前卡、VoWiFi 注册、待处理的切卡和自动化计划。
+
+页面一直打不开时，可在主机上探测 `http://127.0.0.1:6746/ready`。`/ready` 和 `/api/ready` 只有 `status` 为 `ok` 才算就绪；进程交接可能返回 HTTP 200 和 `maintenance`，启动期间可能返回 HTTP 503 和 `not_ready`。其他接口遇到 503 先按 `Retry-After` 等待，持续不恢复再查容器日志、Linux 的 `journalctl -u nsim -f` 或 Windows 下的 `logs\app.log`。
+
+## 回退到升级前
+
+### 在应用内回退
+
+新版通过健康检查后，可在「设置 › 关于 › 软件更新」查看「版本回退」。上一版最多保留 7 天，下一次更新会提前结束这个期限。若正在更新或等待备份恢复，请等它完成。
+
+:::danger
+回退会重启服务。如果要还原数据库快照，之后新增的记录不会合并，库内设置也会退回。旧卡策略可能让境外卡重新驻网并产生漫游费。**配置文件会单独检查**，旧程序读不了现有配置时还可能换回升级前的配置，并另存现件。登录、访问地址和网络设置都可能改变。先点「先备份数据」，再单独留好现用配置。
+:::
+
+核对「可恢复快照」的版本和时间，点下方带目标版本号的回退按钮。nSIM 会检查数据库结构和数据格式，并在「恢复到上一版本」确认框中说明结果：
+
+- **数据库兼容时**，界面默认换回旧程序并沿用当前数据库，升级后的短信、通话记录和库内设置会保留。配置仍可能单独还原。通过接口指定 `restore_db` 仍会覆盖数据库。
+- **必须一并回退数据库时**，确认框会列出快照时间、此后新增的短信和通话记录数量，以及当前数据库的另存路径。如果还要在界面里查看这些记录，先取消回退。
+
+缺少快照或验证失败时不要强行换文件。确认能接受结果后，按提示输入目标版本号并确认。Windows 上回退同样由独立守护进程接管换回 `nsim.update-prev.exe` 并验证就绪。恢复后检查就绪状态、登录、网络、卡策略和短信收发。
+
+### 手动降级
+
+手动更换镜像或程序不会生成应用内回退点。降级前请核对目标版本与当前数据库及配置的兼容性。无法确认兼容时，不要直接用目标版本打开当前数据库。
+
+跨数据库结构版本降级时（例如从 v0.0.5 结构号 `84` 退回 v0.0.4 结构号 `83`，从 v0.0.4 退回 v0.0.3 / v0.0.2 结构号 `78`，或从 v0.0.3 / v0.0.2 退回 v0.0.1 结构号 `75`），必须同时恢复升级前的程序或镜像、配置与数据目录，不要让旧程序直接打开高结构号的数据库，也不要混用不同时间的数据库与 WAL 文件。
+
+:::danger
+恢复升级前的备份会换回旧数据库和随包保存的配置，之后收到的短信和做过的修改不会合并回来。旧卡策略生效后可能重新驻网并产生漫游费。降级前先核对卡和资费，备份现有数据，等通话和任务结束再停机。
+:::
+
+如果只有网页导出的 `.tar.gz.age` 加密备份，先停掉当前服务，保留现有目录，用独立的配置和数据目录启动与备份配套的版本，再按[从备份恢复](/guides/deploy/backup-restore/#从备份恢复)导入升级前的备份。
+
+如果按上面的命令备份了整个目录，确认备份与目标版本对应后再继续。任一步报错都请先停下。
+
+1. Docker 部署先确认配置和完整数据已挂载并另存，再在 `/opt/nsim` 下运行 `docker compose down`，把 `docker-compose.yml` 的 `image:` 或对应的 `NSIM_IMAGE` 改回升级前的具体版本号。Linux 二进制部署运行 `systemctl stop nsim`，确认已保留升级前备份目录中的配套程序 `nsim`。Windows 部署先退出托盘或停止 `nSIM` 服务。
+2. 将现有配置和数据移到单独的目录，再放回升级前的备份（Linux 示例）：
+
+   ```bash
+   backup='/请替换为升级前记下的目录' && cd /opt/nsim &&
+   tar tzf "$backup/files.tar.gz" >/dev/null &&
+   saved=$(mktemp -d ./before-rollback.XXXXXX) &&
+   mv config data "$saved/" &&
+   tar xzf "$backup/files.tar.gz"
+   ```
+
+3. Docker 部署运行 `docker compose up -d`。Linux 二进制部署确认 `"$backup/nsim"` 是配套程序，运行 `cp -p nsim "${saved:?}/nsim" && install -m 0755 "${backup:?}/nsim" nsim && systemctl start nsim`。Windows 部署把备份目录中的 `nsim.exe`、`config` 和 `data` 完整还原到安装目录后再启动。
+
+启动后在「设置 › 关于」确认版本号已回到升级前的版本。再核对就绪状态、登录、网络、卡策略、历史记录与短信收发。

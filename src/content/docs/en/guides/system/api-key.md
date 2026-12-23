@@ -1,0 +1,97 @@
+---
+title: Call the API with an API Key
+description: Create a scoped API key for scripts, AI tools, or monitoring systems and use it to call nSIM's HTTP endpoints.
+sidebar:
+  order: 3
+---
+
+When scripts, AI tools, or Prometheus need to read SMS, check device status, or trigger actions, create a scoped API key in the UI rather than hardcoding your login password. Each key can be revoked independently at any time.
+
+## Create an API Key
+
+Grant only the scopes you need. Reading a device may expose its external IMEI. The SMS write scope allows translation requests that send message text to an external AI service and incur fees. Installing updates requires separate permission beyond ordinary system writes.
+
+![New API Key form showing Name, Valid For (Days), and permissions grouped by feature](../../../guides/system/images/api-key/new-api-key-form.png)
+
+1. Open **Settings › API & Monitoring** and click **New API Key**.
+2. Enter a recognizable **Name** (for example, `sms-bot` — the audit log uses this name to identify which key ran each action) and optionally set **Valid For (Days)** (leave empty to never expire).
+3. Expand the groups you need under **Permissions** and select the required scopes. All **Read** permissions are selected by default; uncheck any you do not need. For the endpoints covered by each scope, see [API Scopes](/en/reference/api-scopes/).
+4. Click **Create**. The page displays the plaintext key starting with `nsk_` — **it is shown only once**. Click **Copy** and store it safely before clicking **Saved**. If you lose it, revoke the key and create a new one.
+
+The new key appears in the **API Keys** list with its prefix, permission summary, last-used time, and expiration.
+
+## Calling Endpoints
+
+Pass the key in the `X-API-Key` header (`Authorization: Bearer` is also supported). Replace the placeholder `nsim.example.com:6746` host and key in the examples below with your own.
+
+List devices (each device's `id` field is the `<device-id>` used in subsequent calls):
+
+```bash
+curl -fsS -H 'X-API-Key: <api-key>.xxxxxxxx' \
+     http://nsim.example.com:6746/api/devices
+```
+
+Search or read recent SMS messages (requires `sms:read`):
+
+```bash
+curl -fsS -H 'X-API-Key: <api-key>.xxxxxxxx' \
+     'http://nsim.example.com:6746/api/sms/search?limit=10'
+```
+
+Endpoints return JSON with response payloads under `data` and failure details under `error`. Insufficient permissions return `403` and name the missing scope.
+
+To browse all endpoints, parameters, and required scopes, click **API Docs** under **Settings › API & Monitoring** (served at `/api/docs`). For AI tools or code generators, fetch the machine-readable OpenAPI specification at `/api/openapi.json` or `/api/openapi.yaml` (requires `system:read`).
+
+The OpenAPI document lists API version 5.0.0. Installation and rollback require a dangerous action confirmation and an idempotency key; after a 202 response, poll status or subscribe to events for the final outcome. Container deployments or directories that fail self-update permission checks still reject installation requests even with `system:update`.
+
+### Calling Billed or Irreversible Endpoints
+
+Actions such as sending SMS, placing calls, switching eSIM profiles, or rotating IPs incur real carrier charges or interrupt connectivity. To guard against accidental triggers from scripts or AI agents — and prevent retries from sending duplicate messages or double-billing — these endpoints require two additional headers:
+
+- `X-NSIM-Confirm`: the identifier of the target being acted on. Use `<device-id>` for device-scoped paths, or the action name (such as `sendSms`) when the path has no device ID. Omitting it or passing the wrong value returns `409` with the expected value in `confirm_with`.
+- `Idempotency-Key`: a fresh unique string per operation (at least 8 characters, such as `uuidgen`). Repeating the same request with the same key within 24 hours returns the original response without executing the action again.
+
+Send an SMS (requires `sms:send`; specify `device_id` or `imsi` in the body when multiple devices are connected):
+
+```bash
+curl -fsS -X POST http://nsim.example.com:6746/api/sms/send \
+     -H 'X-API-Key: <api-key>.xxxxxxxx' \
+     -H 'Content-Type: application/json' \
+     -H 'X-NSIM-Confirm: sendSms' \
+     -H "Idempotency-Key: $(uuidgen)" \
+     -d '{"device_id":"<device-id>","phone":"<recipient-number>","message":"Test SMS"}'
+```
+
+Rotate the mobile data IP on a device (requires `network:write`; get `<device-id>` from `/api/devices`):
+
+```bash
+curl -fsS -X POST 'http://nsim.example.com:6746/api/devices/<device-id>/actions/rotate-ip' \
+     -H 'X-API-Key: <api-key>.xxxxxxxx' \
+     -H 'X-NSIM-Confirm: <device-id>' \
+     -H "Idempotency-Key: $(uuidgen)"
+```
+
+For the full list of endpoints requiring these headers and error code details, see [Dangerous Actions](/en/reference/api-scopes/#dangerous-actions).
+
+## Connect Prometheus Monitoring
+
+1. Create an API key following the steps above, checking only **Read** under **System**.
+2. Open **Settings › API & Monitoring**, expand the generated `prometheus.yml` snippet under **Metrics**, replace the placeholder under `credentials` with your new key, add it to Prometheus, and reload:
+
+   ```yaml
+   scrape_configs:
+     - job_name: nsim
+       scheme: http
+       metrics_path: /api/system/metrics
+       authorization:
+         type: Bearer
+         credentials: <api-key>.xxxxxxxx
+       static_configs:
+         - targets: ['nsim.example.com:6746']
+   ```
+
+Once reloaded, `nsim` appears as `UP` on Prometheus's Targets page. To preview available metrics beforehand, click **View** on the **Current Metrics** row under **Metrics**.
+
+## Revoke an API Key
+
+When a key is no longer needed or may have leaked, click the delete button on its row in **API Keys**, confirm by entering its name, and click **Revoke API Key**. The key stops working immediately; create a new key if you need access again later.

@@ -1,0 +1,107 @@
+---
+title: API Scopes
+description: Endpoint capabilities for each API key scope, admin and web session requirements, and required headers for dangerous actions.
+sidebar:
+  order: 8
+---
+
+What endpoints an API key can call is controlled by the scopes selected when creating it. For creation and usage steps, see [Call the API with an API Key](/en/guides/system/api-key/).
+
+Signed-in web sessions always have full administrative access (`admin`). Use scopes to limit what each API key can do.
+
+## Scopes
+
+There are 19 granular scopes and `admin`, for 20 in total. New keys have every **Read** permission selected by default. Reading one device’s external identity may return its backup and effective IMEIs. Mask both in logs and screenshots.
+
+| **Permissions** group | Scope | **Read** capabilities | **Write** and other permissions |
+| --- | --- | --- | --- |
+| **Devices** | `device:read` / `device:write` | Device list, hardware, runtime status, and individual external identities | Rename devices, edit phone numbers, rescan USB, ignore or unignore hardware, stop managing modems, restart recovery, redetect SIMs, control the locate LED, set supplementary services and individual external identities |
+| **SIMs & eSIM** | `card:read` / `card:write` | SIM cards, eSIM profiles, and SIM policies | Switch, download, disable, or delete eSIM profiles, reset eUICC, switch SIM slot, edit SIM policy, MMS, RCS, voicemail, and SMSC settings, manage card readers |
+| **Network (incl. IP Change)** | `network:read` / `network:write` | Registration status, signal, and network details | Rotate IP, toggle Airplane Mode, change IP type and mobile data network settings, scan and select carrier networks, send USSD, establish or tear down the VoLTE IMS bearer, allow or revoke temporary Windows roaming data |
+| **Proxy** | `proxy:read` / `proxy:write` | Inbound proxy instances, traffic, and outbound nodes | Start/stop proxy instances, edit data limits, manage upstream nodes and subscriptions, configure VoWiFi egress |
+| **SMS** | `sms:read` / `sms:write` / `sms:send` | Messages, translations, and translation preferences | `write` can mark messages read, mute or pin threads, manage blocking rules, templates and Yellow Pages labels, download MMS attachments, empty trash, translate individual messages and change translation and push preferences (external fees may apply). `send` covers billed SMS, MMS, RCS, bulk and scheduled sending |
+| **Voice** | `voice:read` / `voice:write` / `voice:call` | Call log, recordings, and transcripts | `write`: toggle recording and transcription, toggle VoWiFi/VoLTE, delete recordings and call content, manage visual voicemail and supplementary services (unbilled); `call`: place calls, answer, hang up, conference calls, real-time text (RTT), control host-side VoLTE sessions (billed) |
+| **Automation** | `automation:read` / `automation:write` | Automation list and run history | Create, edit, delete, restore versions, run manually, and reset timers |
+| **System** | `system:read` / `system:write` / `system:update` | Global profile, system info, metrics, audit log, update status and event stream | `write` covers browser push subscriptions, region, default terminal profile, and developer options. `update` covers update checks, policy changes, skipping, cancellation, installation, and rollback |
+| Full administrative access (unavailable in the UI picker) | `admin` | All read permissions above | All write, billed, and update permissions above plus the administrative operations below |
+
+- **Write**, **Send SMS (Billed)**, **Make Calls (Billed)**, and **Manage software updates** include **Read** within their group.
+- `admin` implies all scopes. Signed-in web sessions have it automatically. The **New API Key** dialog omits it to limit access for everyday scripts and AI tools. Only `POST /api/system/api-keys` with explicit `scopes: ["admin"]` can create such a key. The list shows it as **All permissions**.
+- Keys that include `sms:send` or `voice:call` are marked **Includes billed actions** in the key list.
+- To see the exact scope required by any endpoint, open **Settings › API & Monitoring › API Docs**. Calling an endpoint outside a key's scopes returns `403`, with the missing scope named in the response.
+
+`sms:write` can send message text to the configured translation service but cannot send SMS. `sms:send` does not include `sms:write`. Grant each as needed.
+
+### Software Update Permissions
+
+`system:read` lets you view status and subscribe to update events. Initiating a check requires **System › Manage software updates** (`system:update`). Installation and rollback restart the service. Rollback may also [restore a database snapshot](/en/guides/deploy/upgrade/#roll-back-to-the-previous-version).
+
+Both `system:update` and `system:write` include `system:read`. They are independent and can be combined. With only `system:write` you cannot install updates. With only `system:update` you cannot change the region.
+
+On deployments that support in-app updates (official Linux and Windows releases), HTTP 202 from an install or rollback request means only that the request was accepted; check status or subscribe to update events for the final result. Container deployments or directories that fail permission checks reject installation requests automatically.
+
+## Operations Requiring Admin Access
+
+The operations below involve account security, notification routing, or low-level hardware and require `admin`. Keys created with grouped permissions cannot call them. **Managing sign-in sessions, clearing sign-in lockouts, and linking or unlinking an authenticator (including recovery codes)** require a web session. Even an `admin` key receives `403` for those operations.
+
+| Category | Actions |
+| --- | --- |
+| Accounts & Keys | Change the login password, manage sessions, clear lockouts, link or unlink an authenticator (the last three require a web session), create, view, or revoke API keys |
+| Notifications & Access URL | Create, edit, or delete notification channels, send test notifications, edit SMS forwarding rules, configure verification codes via notifications, change **Public URL** |
+| Low-Level Hardware Control | Send AT commands, switch control planes, restart modems, modify low-level modem settings (including **Modem Settings Check** writes and USB network mode), manage new modems |
+| Logs & Diagnostics | View live and historical runtime logs, toggle debug domains, toggle full raw signaling capture, edit carrier parameter overrides, save and download flight records, preview and export diagnostic bundles |
+| Backup & Data | Export backups, upload and restore backups, configure scheduled backups, change data retention periods, compact the database |
+| Downloads & Components | Configure GitHub mirrors, download or delete the proxy kernel, enable, disable, or delete the EVS codec |
+| AI Services | Configure and test external services and API keys for call transcription and caption translation |
+| Linphone & E911 | Enable, disable, and configure the SIP gateway, test push wake-up, replace the setup link; enable E911 emergency address registration |
+
+## Recommended Scopes
+
+Grant only the scopes your script actually needs:
+
+| Common Use Case | Recommended Permissions |
+| --- | --- |
+| Read status, fetch SMS, or pull metrics | Keep the default all **Read** permissions |
+| Scheduled IP rotation script | **Write** under **Network (incl. IP Change)** |
+| Periodic keep-alive SMS or automated messaging | **Send SMS (Billed)** under **SMS** |
+| Prometheus metrics scraping | **Read** under **System** only |
+
+## Dangerous Actions
+
+Endpoints that may incur carrier charges, interact with a live cellular/IMS network, or perform irreversible changes require two extra headers when called with an API key (in the web UI, confirmation dialogs attach them automatically):
+
+| Header | Value | If Missing or Invalid |
+| --- | --- | --- |
+| `X-NSIM-Confirm` | Identifier of the target resource (the last path parameter, such as a device ID or ICCID; for global endpoints without path parameters, use the endpoint's `operationId`). Do not pass `true`. | Returns `409` with error code `confirmation_required`; `confirm_with` in the response gives the exact expected value |
+| `Idempotency-Key` | A unique string generated per operation, at least 8 characters long (for example, `uuidgen` output) | Returns `400` if missing or shorter than 8 characters |
+
+Rotating the IP interrupts proxy connections on this device and requires `network:write`. Set the service URL (`base`), API key (`key`) and device ID (`device`) in your shell. Run `request_id=$(uuidgen)` once for this operation and keep the value. When ready for the interruption, run the request.
+
+```bash
+curl -sS -i -X POST "${base:?}/api/devices/${device:?}/actions/rotate-ip" \
+  -H "X-API-Key: ${key:?}" -H "X-NSIM-Confirm: $device" \
+  -H "Idempotency-Key: ${request_id:?}"
+```
+
+If the request times out, check its result first. For retries within 24 hours, reuse the same key, caller, method, path, query and body.
+
+| Scenario | Behavior |
+| --- | --- |
+| Same key and identical request within 24 hours | Returns the original result directly with response header `Idempotency-Replayed: true` |
+| Same key with a different HTTP method, path, or body | Returns `422` with error code `idempotency_key_reused` |
+| Previous request with the same key is still running | Returns `409` with error code `request_in_flight` |
+
+Dangerous actions callable via API key include:
+
+- **SMS, MMS, and RCS**: send, resend, bulk-send, or schedule SMS; send MMS; send RCS messages and files; create RCS groups; download MMS attachments; permanently delete messages from Recently Deleted and Blocked Messages; leave or remove members from an RCS group.
+- **Voice calls**: place calls (including test calls, modem native calls, and WebRTC voice/video/RTT calls); answer video or RTT calls; create conferences and add participants; trigger call completion; start or stop host-side VoLTE sessions; toggle VoWiFi/VoLTE; delete recordings or call content; modify call forwarding, call waiting, or call barring; operate visual voicemail (activate, query, delete messages).
+- **SIMs and eSIM**: switch, download, disable, or delete eSIM profiles; reset eUICC; change the default SM-DP+; delete eSIM notification records; switch SIM slots; change SIM policy or SMSC; stop managing a card reader; trigger ODSA or RCS auto-configuration.
+- **Devices and network**: rotate IP; toggle Airplane Mode; modify mobile data network settings; allow temporary Windows roaming data (`allowDeviceRoamingData`, requires `network:write` and both headers; revoking via `revokeDeviceRoamingData` requires `network:write` without danger headers); run manual or automatic network selection; send USSD; establish or tear down the VoLTE IMS bearer; stop managing a modem; configure supplementary services.
+- **Proxy and automation**: delete upstream proxy nodes or subscriptions (and force-refresh subscriptions); trigger manual runs, restore versions, or delete automations.
+- **Software updates** require `installSystemUpdate` to confirm installation and `rollbackSystemUpdate` to confirm rollback.
+
+See **API Docs** for the complete list; every dangerous endpoint documents its required confirmation value and side effects.
+
+## Audit
+
+Every write operation performed through an API key is logged with the key's name in **Diagnostics › Audit**. See [Diagnostics](/en/reference/diagnostics/#audit).

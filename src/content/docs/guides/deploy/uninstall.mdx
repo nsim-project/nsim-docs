@@ -1,0 +1,94 @@
+---
+title: 卸载
+description: 停止并删除 nSIM，并在需要复用模组时将模组恢复为开机自动驻网。
+sidebar:
+  order: 9
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+以下以 Linux 上的 `/opt/nsim` 为例。请先核对实际部署路径，Mac 体验环境不要照搬。
+
+:::danger
+删除部署目录会永久清空全部短信、通话记录、配置与主密钥，无法恢复。如果以后可能还会用到，请先[导出一份备份](/guides/deploy/backup-restore/)。另外，卸载程序不会还原已写入移远高通模组的「开机即飞行」设置。停止服务会中断通话和代理。网页备份不含录音，需要保留时请[停机备份整目录](/guides/deploy/backup-restore/#连同通话录音一起备份)。
+:::
+
+## 停止并删除服务
+
+<Tabs syncKey="deploy">
+<TabItem label="Docker">
+
+```bash
+cd /opt/nsim && docker compose down
+```
+
+可选用 `docker image rm ghcr.io/nsim-project/nsim:latest` 移除镜像，标签按实际版本替换。删除镜像不会清理挂载的数据。
+
+</TabItem>
+<TabItem label="二进制文件">
+
+```bash
+systemctl disable --now nsim &&
+rm /etc/systemd/system/nsim.service &&
+systemctl daemon-reload
+```
+
+</TabItem>
+<TabItem label="Windows">
+
+桌面托盘模式下，右键右下角 nSIM 图标，先取消勾选「开机自启」（如已开启），再点「退出 nSIM」。
+
+如果注册了 Windows 服务，在管理员 PowerShell 中停止并移除服务：
+
+```powershell
+sc.exe stop nSIM
+sc.exe delete nSIM
+```
+
+</TabItem>
+</Tabs>
+
+## 删除数据
+
+删除部署目录也会清掉其中的短信译文、回退快照和本地备份。要保留的加密备份请先移到部署目录之外。
+
+确认不再需要配置、数据库和日志后，删除整个部署目录（Linux 示例为 `/opt/nsim`，Windows 默认推荐目录为 `%LOCALAPPDATA%\nSIM`）：
+
+```bash
+rm -rf /opt/nsim
+```
+
+在 Windows PowerShell 中执行：
+
+```powershell
+Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'nSIM')
+```
+
+## 让模组开机不再进入飞行模式
+
+支持「开机即飞行」且已写入此项的移远高通模组，卸载后仍可能在开机时保持飞行模式。其他型号请先核实支持情况。
+
+恢复开机自动驻网后可能立即产生漫游费。拔卡和重启会中断通话和数据。请等设备空闲，先移除境外卡，确认已停止接管并释放串口再操作。以下命令适用于 Linux。
+
+1. 在主机上查看模组的串口节点：
+
+   ```bash
+   ls /dev/ttyUSB*
+   ```
+
+   移远模组通常第 3 个串口（例如 `/dev/ttyUSB2`）是 AT 串口；如果拿不准，逐个连上去输入 `AT` 回车，返回 `OK` 的就是 AT 串口。
+2. 用串口工具（如 `picocom` 或 `minicom`）打开 AT 串口：
+
+   ```bash
+   picocom -b 115200 /dev/ttyUSB2
+   ```
+
+3. 输入下面的命令并回车，模组应回复 `OK`：
+
+   ```text
+   AT+QCFG="airplane",0
+   ```
+
+4. 按 `Ctrl+A` 再按 `Ctrl+X` 退出 `picocom`，然后将模组断电再重新插上（或在退出前发送 `AT+CFUN=1,1` 重启模组）。
+
+重启后核实驻网状态。USB 声卡和 SIM 热插拔检测等其他设置不会随卸载自动还原。

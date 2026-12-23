@@ -1,0 +1,96 @@
+---
+title: Uninstall
+description: Stop and remove nSIM, and restore modems to register automatically on boot if you plan to reuse them elsewhere.
+sidebar:
+  order: 9
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+When you no longer need nSIM, you can stop the service and remove its local data. If you plan to reuse a Quectel Qualcomm-based modem in another device or app, also follow the steps at the bottom of this page to disable **Boot in Airplane Mode**.
+
+:::danger
+Stopping nSIM interrupts calls and proxies. Removing its directory permanently erases messages, call logs, configuration and the master key. [Export a backup](/en/guides/deploy/backup-restore/) first. For recordings, also save the whole directory while stopped. Uninstalling leaves modem firmware settings in place.
+:::
+
+## Stop and Remove the Service
+
+<Tabs syncKey="deploy">
+<TabItem label="Docker">
+
+```bash
+cd /opt/nsim
+docker compose down
+docker image rm ghcr.io/nsim-project/nsim:latest
+```
+
+If you pinned a specific version tag in `docker-compose.yml`, replace `latest` with the tag you pulled.
+
+</TabItem>
+<TabItem label="Binary">
+
+```bash
+systemctl disable --now nsim
+rm /etc/systemd/system/nsim.service
+systemctl daemon-reload
+```
+
+</TabItem>
+<TabItem label="Windows">
+
+In tray mode, right-click the nSIM icon in the notification area, uncheck **开机自启** (Start at Sign-in) if enabled, and click **退出 nSIM** (Quit nSIM).
+
+If you installed nSIM as a Windows Service, stop and remove it from an elevated PowerShell prompt:
+
+```powershell
+sc.exe stop nSIM
+sc.exe delete nSIM
+```
+
+</TabItem>
+</Tabs>
+
+## Delete Data
+
+Removing the deployment directory also deletes any SMS translations, rollback snapshots, and local backups inside it. Move any encrypted backups you want to keep outside that directory first.
+
+Once you are sure you no longer need your config, database, or logs, remove the deployment directory (`/opt/nsim` on Linux, or `%LOCALAPPDATA%\nSIM` on Windows):
+
+```bash
+rm -rf /opt/nsim
+```
+
+Windows PowerShell:
+
+```powershell
+Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'nSIM')
+```
+
+## Stop the Modem from Booting in Airplane Mode
+
+A Qualcomm-based Quectel modem with **Boot in Airplane Mode** successfully written may still start with the radio off after uninstalling. Check firmware support before applying these steps to other models.
+
+Restoring registration at boot can trigger roaming charges. Removing a SIM and restarting interrupt calls and data. Wait until idle, remove any overseas SIM and confirm that management has stopped and the serial port is free. The commands below are for Linux.
+
+1. List the modem's serial ports on the host:
+
+   ```bash
+   ls /dev/ttyUSB*
+   ```
+
+   On Quectel modems, the third serial port (for example, `/dev/ttyUSB2`) is usually the AT port. If you are unsure, connect to each port in turn and type `AT` followed by Enter; the one that replies `OK` is the AT port.
+2. Open the AT port with a serial terminal such as `picocom` or `minicom`:
+
+   ```bash
+   picocom -b 115200 /dev/ttyUSB2
+   ```
+
+3. Send the command below and press Enter; the modem should reply `OK`:
+
+   ```text
+   AT+QCFG="airplane",0
+   ```
+
+4. Press `Ctrl+A` then `Ctrl+X` to exit `picocom`, then power-cycle the modem (or send `AT+CFUN=1,1` before exiting to reboot it).
+
+After reboot, verify the radio and registration state. This command changes only the boot setting. Other firmware changes remain in place.

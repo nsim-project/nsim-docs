@@ -1,0 +1,43 @@
+---
+title: Enable or Disable Mobile Data for a SIM
+description: Manage mobile data with SIM policy and choose whether to use a SIM as a proxy exit.
+sidebar:
+  order: 2
+---
+
+Use the **SIM** tab to control whether nSIM connects through this SIM. [SIM policy](/en/reference/card-policy/) follows the SIM. New SIMs default to **Airplane Mode**.
+
+## Before You Begin
+
+- The modem holding the SIM is already managed (see [Manage a Modem](/en/guides/devices/adopt-modem/)) and shows **Online**. SIM policy settings are read-only while a device is offline.
+- Windows needs a unique WWAN adapter match. Linux Docker’s read-only `/sys` default can block QMI mode changes. See the [platform comparison](/en/reference/platform-support/).
+
+## Turn On Mobile Data
+
+For a private or restricted SIM without internet access, add `disable_public_ip_redial: true` to the [device configuration](/en/reference/config-file/#devices) first. Restarting interrupts calls and proxies, so wait until idle. This disables redial after public IP checks fail. By default, such redials are at least 30 minutes apart.
+
+:::caution
+Turning off **Airplane Mode** immediately stops VoWiFi, may interrupt calls and restores the saved **Mobile Data** setting. If already enabled, the SIM may use data as soon as it registers. Overseas SIMs may incur [roaming charges](/en/guides/devices/prevent-roaming-charges/).
+:::
+
+1. On the **Devices** page, select the device, open the **SIM** tab, and locate the **Network & Calls** section. Each switch saves independently; while **Airplane Mode** is on, **Mobile Data** and **VoLTE** do not take effect, and the footer indicates which switches are inactive.
+2. If the carrier requires an APN, open **Advanced** on the **SIM** tab, enter the **APN** under **Mobile Data Network** and click **Save**. A blank value enables automatic detection. Changes apply the next time data starts.
+3. Turn off **Airplane Mode**. Enable **Mobile Data** if it is still off.
+4. **Roaming on Windows**: On a uniquely bound managed Windows WWAN adapter, enabling **Mobile Data** while roaming saves the preference while keeping cellular data blocked by default. After confirming you accept potential high roaming charges, click **Allow Roaming Data** on the device page and confirm to allow roaming data for the current SIM and session only (clears automatically on exit, restart, SIM or eSIM change/removal, turning off **Mobile Data**, or enabling **Airplane Mode**; not yet verified on physical Windows hardware).
+
+Once connected, the **Status** tab shows the carrier name, **Data connected**, and the assigned public IP address.
+
+A dual-stack connection may only work over one protocol. Check external connectivity separately for IPv4 and IPv6. After switching SIMs, wait for the new connection before testing. A failed IP rotation alone doesn’t mean the SIM is inactive.
+
+Once the data connection is up, configure an inbound proxy if you want other LAN devices or applications to route traffic through this SIM—see [Route Other Apps Through a SIM](/en/guides/proxy/card-proxy/).
+
+## Turn Off Mobile Data
+
+Both actions disconnect proxies using this SIM. Enabling **Airplane Mode** also interrupts cellular calls and SMS. Generic Linux MBIM modems may stay registered. Windows may connect independently, so check system auto-connect and data roaming separately.
+
+- To keep cellular calls and SMS, turn off **Mobile Data**. On Windows, if you allowed roaming data for the current session and want to keep your saved **Mobile Data** preference, you can also click **Revoke Roaming Data** on the device page to disconnect immediately. **Saving VoWiFi preference alone does not guarantee revoking** active roaming authorization—revoke explicitly or turn off **Mobile Data** to stop roaming data immediately.
+- To stop cellular calls and data on modems with radio control, turn on **Airplane Mode**.
+
+## If a Switch Does Not Take Effect
+
+If the section footer displays `"Not applied:"` with a reason, the change could not be completed and the UI keeps its previous state—resolve the reported issue and try again. If **Mobile Data** is enabled but you still have no internet access, see [Signal Present but No Internet Access](/en/troubleshooting/data-connection/).

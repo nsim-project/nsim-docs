@@ -1,0 +1,44 @@
+---
+title: nSIM Docs
+description: "Manage 4G/5G modems and USB card readers on your own NAS, Linux host, or Windows PC: send and receive SMS, make VoWiFi/VoLTE calls, manage eSIMs, and route traffic through per-SIM proxies."
+template: splash
+hero:
+  tagline: Use your NAS, Linux host or Windows PC to handle SMS, calls and eSIMs in a browser. Readers use VoWiFi. Mobile proxies require a modem. Host-side VoLTE requires Linux and a compatible Qualcomm QMI modem with QMAP.
+  image:
+    file: ../../../assets/logo.svg
+  actions:
+    - text: Install nSIM
+      link: /en/guides/deploy/install-docker/
+      icon: right-arrow
+    - text: Download on GitHub
+      link: https://github.com/nsim-project/nsim-release
+      icon: external
+      variant: secondary
+    - text: Live Preview
+      link: https://preview.nsim.cc
+      icon: external
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## Where to Start
+
+<CardGrid>
+	<LinkCard title="Install with Docker" description="Prepare your Linux host or NAS, start nSIM, and complete first-time setup." href="/en/guides/deploy/install-docker/" />
+	<LinkCard title="Install on Windows" description="Standalone pure-Go binary for 3 architectures with native system tray, Windows Service, and auto-update." href="/en/guides/deploy/install-windows/" />
+	<LinkCard title="Plug In a Modem and Send Your First SMS" description="First steps after installation: manage a modem, set up its SIM policy, and send and receive a test SMS." href="/en/start/first-sms/" />
+	<LinkCard title="Make Your First VoWiFi Call" description="Enable VoWiFi so a SIM can make calls and handle SMS over the internet in Airplane Mode." href="/en/start/first-vowifi-call/" />
+	<LinkCard title="Release Notes" description="Check new features, compatibility, and fixes by version." href="/en/reference/release-notes/" />
+	<LinkCard title="Upgrade and Roll Back" description="Configure in-app automatic updates and rollback, or upgrade manually." href="/en/guides/deploy/upgrade/" />
+</CardGrid>
+
+Compare readers, mobile data and calls in [Platform Support and Limitations](/en/reference/platform-support/) before choosing a host.
+
+Want to understand how nSIM works first? Read [How nSIM Identifies Devices and SIMs](/en/concepts/devices-and-cards/), [Three Ways to Make Calls](/en/concepts/call-types/), and [Two Kinds of Proxy](/en/concepts/two-kinds-of-proxy/).
+
+Already running nSIM? [Set the external terminal identity](/en/guides/devices/terminal-identity/), [translate SMS and notifications](/en/guides/sms/translate-sms/), or [automate SIM keep-alives](/en/guides/system/automation/).
+
+:::note
+The [Live Preview](https://preview.nsim.cc) runs on demo data so you can explore the full interface without hardware. It does not connect to real SIMs or carrier networks.
+:::

@@ -1,0 +1,91 @@
+---
+title: Send, Schedule, and Bulk-Send SMS
+description: Send single, scheduled, or bulk SMS from a chosen SIM, manage templates, and understand MMS channel limits and number formatting rules.
+sidebar:
+  order: 1
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+From the **SMS** page you can send single, scheduled, bulk, or MMS messages. To reply in an existing conversation, type in the box at the bottom of the thread and click **Send** — it sends from that conversation's SIM automatically. If you have not sent your first message yet, start with [Plug In a Modem and Send Your First SMS](/en/start/first-sms/).
+
+Filter conversations by **Unread** or use full-text search to jump to a matching message. Right-click a thread or bubble on desktop, or press and hold on mobile. [Translating a message](/en/guides/sms/translate-sms/) sends its text to the configured AI service and leaves your outgoing message unchanged.
+
+## Send an SMS
+
+1. On the **SMS** page, click **New Message**.
+2. Pick the outgoing SIM under **Send From** (each entry shows its phone number and device name).
+3. Enter the recipient under **To** — see [Number Formats](#number-formats) for international numbers and short codes.
+4. Type your text under **Message**. The counter underneath updates live with the encoding and segment count (for example, `UCS2 · 1 message · 11 chars`): plain ASCII letters and digits use GSM7 at up to 160 characters per SMS (153 per segment for multipart messages), while any non-GSM7 character such as CJK text or emoji switches the entire message to UCS2 at 70 characters per SMS (67 per segment for multipart messages).
+5. Optionally pick a **Template** and click **Insert**, or check **Flash SMS**, then click **Send**.
+
+   Flash SMS is intended to pop up directly on the recipient's screen without saving to the inbox, though many carriers and mobile OSes silently drop it or downgrade it to a regular SMS.
+
+![New Message dialog showing Send From, To, Template, Message, Flash SMS, and Scheduled controls](../../../guides/sms/images/send-sms/compose-dialog.png)
+
+Sent messages appear in their conversation with a delivery status indicator next to the bubble. A single checkmark staying visible does not necessarily mean delivery failed — see [Sent SMS Stays on a Single Checkmark](/en/troubleshooting/sms/#sent-sms-stays-on-a-single-checkmark).
+
+After a SIM change or disconnection, check the original SIM and the number of segments already submitted. Avoid resending the whole message after a partial submission. The original failure record remains available. See [Message Shows Not Delivered](/en/troubleshooting/sms/#message-shows-not-delivered).
+
+## Number Formats
+
+nSIM normalizes recipient numbers based on the sending SIM's home country, regardless of where your host is located:
+
+- **International recipients**: use `+` followed by the country code and number (such as `+44 7XXX XXXXXX`) — this is always the safest format.
+- **Domestic mobile numbers (same country as the sending SIM)**: enter the local number directly; nSIM does not prepend a country code automatically.
+- **International exit prefixes**: prefixes such as `00 44…` (or `011 44…` on a US SIM) are converted to `+44…` automatically.
+- **Domestic short codes**: enter the short code as-is (such as `10086` or `95588`); if you type `+8610086`, nSIM strips the country code automatically.
+- **Local landlines without an area code**: sent verbatim without being guessed as international numbers.
+- **Formatting tolerance and length limit**: spaces, hyphens, parentheses, and full-width digits are stripped automatically so you can paste numbers directly. Numbers longer than 20 digits are rejected (the protocol limit; forcing them through would truncate trailing digits and misroute the message).
+
+Whenever nSIM rewrites a number, `"Will be sent to …"` appears beneath the input box — verify that line before sending.
+
+## Schedule an SMS
+
+1. In the **New Message** dialog, fill in **Send From**, **To**, and **Message**.
+2. Under **Scheduled**, pick a future **Send At** date and time. The submit button changes to **Schedule** — click it to queue the message.
+
+Open **Scheduled** from the conversation list to review pending messages or cancel them before they’re due. They survive restarts, but sending requires the original SIM to be available at the scheduled time.
+
+:::note
+If a scheduled SMS fails at send time (for example, the device is offline or has no signal), **nSIM does not retry automatically and sends no failure alert** — you have to resend it manually. For recurring keep-alive messages where you want automatic retries and failure alerts, use [Create an Automation](/en/guides/system/automation/) instead.
+:::
+
+## Bulk SMS
+
+1. On the **SMS** page, click **⋯** › **Bulk SMS** in the top-right corner.
+2. Choose **Send From** and enter your **Message**. To personalize each message, insert variables such as `Hi {{name}}, see you {{day}}`.
+3. Enter one number per line under **Recipients**. When your message uses custom variables, separate each column with ASCII commas in the order the variables appear in the message — for example, `<number>,Alice,Saturday` (the column order is also shown above the box). Each batch allows up to 200 recipients, duplicates are removed automatically, and any row missing a variable causes the entire batch to be rejected.
+4. Check **Preview** for the first recipient's rendered text, and adjust **Interval (Seconds)** if needed (default `3`).
+5. Click **Start Bulk Send**, verify the device and recipient count in the confirmation dialog, and click **Send to All**.
+
+Progress updates live in the same panel (`Sent N / Failed N / Total N`). You can click **Cancel Remaining** mid-run, or **Retry Failed** once the batch finishes.
+
+## Save Reusable Templates
+
+1. On the **SMS** page, click **⋯** › **Templates** (or go to **Settings › SMS › SMS Templates**).
+2. Click **New Template**, enter a **Name** and **Content**, and click **Save**. Templates support built-in variables `{{to}}` (recipient number), `{{date}}` (send date), and `{{time}}` (send time), as well as custom variables such as `{{name}}`.
+
+Saved templates are available in **New Message** and **Bulk SMS**; inside a conversation, click **Templates, Flash SMS, and MMS** next to the reply box to insert one.
+
+## Send MMS <Badge text="Experimental" variant="caution" />
+
+:::caution
+The two MMS channels currently differ in capabilities and verification status:
+- **Via Modem** (verified only on EC20): **text-only MMS**, up to 6 recipients, and requires entering the MMSC URL manually.
+- **Via VoWiFi** (not yet verified on real hardware): supports image, video, or contact card attachments (messages over 1 MB total may be rejected by the carrier), up to 20 recipients, and looks up the MMSC from carrier settings automatically if left empty.
+
+Receiving MMS and sending/receiving MMS over VoWiFi have not been verified on live hardware — do not rely on them for important messages. When a carrier is known not to support MMS, the MMS entry is hidden from the UI.
+:::
+
+1. On the **SMS** page, click **⋯** › **Send MMS**.
+2. Confirm **Send From**. The **Route** row states whether the message will go over **VoWiFi** or **Modem**, along with the attachment and recipient limits.
+3. When sending via modem or when **MMSC** shows that setup is required, click **Set Up**, enter your carrier's **MMSC URL** (plus **WAP Proxy** and **Proxy Port** if needed), and save. If you do not know the URL, check your phone's APN settings or your carrier's MMS configuration page.
+4. Fill in **To** (comma-separated for multiple recipients), an optional **Subject**, and **Message**. **Add Attachment** is available only when the active route is **VoWiFi**.
+5. Click **Send**, then confirm by clicking **Send** in the confirmation dialog.
+
+Sent MMS appears in the corresponding conversation. For incoming MMS, open the summary and click **Download MMS**. Check that all attachments arrived. Saving attachments and acknowledging receipt are separate, so a pending acknowledgment alone needs no repeat download. Carriers may omit delivery confirmation.
+
+## Recover Deleted Messages
+
+Manually deleted messages are not purged immediately — they stay under **SMS** › **⋯** › **Recently Deleted** for **60 days**, during which you can recover them at any time.

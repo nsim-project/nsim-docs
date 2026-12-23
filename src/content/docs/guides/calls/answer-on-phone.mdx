@@ -1,0 +1,56 @@
+---
+title: 在手机上接电话
+description: 为手机配置来电提醒，并在手机浏览器里接听或从电脑接管通话。
+sidebar:
+  order: 4
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+在手机上打开着 nSIM 页面时，来电会直接弹出来电浮条；但页面关掉或退到后台后，需要靠浏览器推送或通知渠道提醒你。
+
+先按需求选方案：
+
+- **需要锁屏直接响铃、像原生电话一样接听**：网页做不到，改用 SIP 客户端，见[用 Linphone 接电话](/guides/calls/linphone/)。
+- **能接受提醒后再打开网页**，只要对方还在呼叫，就有机会在网页接听。
+
+## 开始之前
+
+- 至少一张卡可以接听来电。以下以 VoWiFi 或 VoLTE 为例。
+- **手机通过 `https://` 访问 nSIM**：浏览器推送和麦克风权限均要求 HTTPS，配置见[放到 HTTPS 反向代理后面](/guides/deploy/https-reverse-proxy/)。
+- **手机须与 nSIM 主机网络直连**（同一局域网，或通过 Tailscale、WireGuard 等 VPN 互通）：网页通话音频走 WebRTC 直连，如果仅经公网反向代理访问，即使收到通知，接听时也可能没有声音。
+
+## 设置来电提醒
+
+<Tabs>
+  <TabItem label="iPhone">
+    1. 用 Safari 打开 nSIM，点「分享」›「添加到主屏幕」。
+    2. 从主屏幕上的 nSIM 图标打开并登录（iOS 只给主屏幕打开的网页应用发推送）。
+    3. 在该窗口里订阅浏览器推送，见 [接收通知](/guides/system/notifications/)。
+
+    点来电提醒打开网页，还在响铃时可接听。未接来电请从通话记录回拨。
+  </TabItem>
+  <TabItem label="Android">
+    1. 在 Chrome 里打开 nSIM 并登录。
+    2. 订阅浏览器推送，见 [接收通知](/guides/system/notifications/)。
+
+    :::note
+    Chrome 的浏览器推送依赖 Google 服务（FCM）。国内安卓手机若无 GMS 或网络无法直连 Google 推送通道，往往收不到提醒——建议同时启用 Telegram、飞书、Bark、邮件等通知渠道作为兜底，或直接使用 [Linphone](/guides/calls/linphone/)。
+    :::
+  </TabItem>
+  <TabItem label="鸿蒙 NEXT">
+    鸿蒙 NEXT 浏览器目前不支持网页推送，「添加至桌面」也只是普通快捷方式，页面关闭后收不到提醒。
+
+    可改用 [Telegram、飞书、QQ 或邮件提醒](/guides/system/notifications/)，响铃期间打开网页接听。
+  </TabItem>
+</Tabs>
+
+能否收到提醒还取决于渠道是否启用、订阅了哪些来电事件和匹配的规则。
+
+## 接听与跨设备接管
+
+手机前台开着 nSIM 时，来电浮条会显示线路类型、本机号码和对方号码，点「接听」即进入全屏通话界面（首次需允许麦克风权限）。
+
+![手机上的来电浮条，有「拒接」和「接听」两个按钮](./images/answer-on-phone/incoming-mobile.png)
+
+电脑和手机同时打开 nSIM 时，两端都能看到来电。**切换时声音可能短暂中断。** 电脑已接听时，如果手机提示正在其他设备上通话，可以点「在此接听」。接管成功后，声音从电脑转到手机，字幕和录音仍跟随当前通话。

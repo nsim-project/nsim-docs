@@ -1,0 +1,123 @@
+---
+title: Put nSIM Behind an HTTPS Reverse Proxy
+description: Give nSIM an HTTPS address with Tailscale Serve or a reverse proxy so browsers allow microphone, camera, and push notifications.
+sidebar:
+  order: 6
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Browsers expose the microphone, camera, and push notifications only over HTTPS or `localhost`. When you open nSIM over a LAN HTTP address like `http://<host-ip>:6746`, SMS and device management work normally, but browser calling, browser push notifications, and eSIM QR scanning are unavailable, and the page displays "This Connection Isn’t Using HTTPS".
+
+If you only access nSIM at home or away over VPN, Tailscale Serve is the lowest-effort option: it requires no changes to nSIM and keeps direct LAN access working. If you want to use your own domain, put nSIM behind a reverse proxy. If you plan to expose the web console to the public internet, do not open port 6746 directly; put it behind an HTTPS reverse proxy and [enable two-factor authentication](/en/guides/system/two-factor/).
+
+## Set Up an HTTPS Entry Point
+
+<Tabs>
+<TabItem label="Tailscale Serve (Recommended)">
+
+Prerequisites: the nSIM host and your phone or computer are in the same tailnet, and HTTPS certificates are enabled in the Tailscale admin console. This keeps direct LAN access intact and lets browser call audio connect directly to the host.
+
+1. Run on the nSIM host:
+
+   ```bash
+   tailscale serve --bg 6746
+   ```
+
+2. Check the assigned HTTPS URL:
+
+   ```bash
+   tailscale serve status
+   ```
+
+Open the console at `https://<machine-name>.<tailnet>.ts.net`; no changes to `config.yaml` are needed. To remove it later, run `tailscale serve reset`.
+
+If you want the audit log to record each client device's real tailnet IP, add `127.0.0.1` and `::1` to `trusted_proxies` as described in [Configure a Trusted Reverse Proxy](#configure-a-trusted-reverse-proxy) below (keep `port: 6746` unchanged).
+
+</TabItem>
+<TabItem label="nginx & Other Proxies">
+
+Prerequisites: a domain pointing to your proxy host with a valid TLS certificate (`nsim.example.com` in the example below), and network reachability from the proxy host to port 6746 on the nSIM host.
+
+Whether you use nginx, Nginx Proxy Manager, Lucky, Caddy, or Synology's built-in reverse proxy, make sure it meets these three requirements:
+
+- **Serve at the domain root `/`**: nSIM does not support subpaths like `/nsim/`.
+- **Disable response buffering and enable HTTP/1.1**: otherwise live logs, status updates, and incoming call popups stall behind the proxy buffer.
+- **Raise the read timeout and upload size limit** (recommended: `1h` read timeout and `512m` max body size for uploading backup archives), and forward `Host`, `X-Real-IP`, `X-Forwarded-For`, and `X-Forwarded-Proto`.
+
+Here is an nginx site configuration example (if the proxy runs on another LAN host, replace `127.0.0.1:6746` with the nSIM host's LAN address such as `<host-ip>:6746`):
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name nsim.example.com;
+    # Set ssl_certificate and ssl_certificate_key to your certificate paths
+
+    location / {
+        proxy_pass http://127.0.0.1:6746;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;          # Live updates use long-lived connections; do not buffer
+        proxy_read_timeout 1h;        # Prevent the proxy from dropping long-lived connections
+        client_max_body_size 512m;    # Required when uploading backup archives to restore
+    }
+}
+```
+
+Test the configuration and reload:
+
+```bash
+nginx -t && systemctl reload nginx
+```
+
+When using a public or standalone reverse proxy, continue with [Configure a Trusted Reverse Proxy](#configure-a-trusted-reverse-proxy) below.
+
+</TabItem>
+</Tabs>
+
+## Configure a Trusted Reverse Proxy
+
+Behind a reverse proxy, nSIM ignores `X-Forwarded-For` and `X-Real-IP` by default and logs every visitor under the proxy's own IP. Add the proxy's address to `trusted_proxies` under `server` in `config/config.yaml` so audit logs and per-IP sign-in rate limiting see the real client IP:
+
+- When the proxy runs on the same host as nSIM:
+
+  ```yaml
+  server:
+    port: 6746
+    trusted_proxies:
+      - "127.0.0.1"
+      - "::1"
+  ```
+
+- When the proxy runs on another LAN host, add that host's private IP or subnet to `trusted_proxies` (for example, `"<proxy-ip>"`).
+
+If you only want to allow access through a local reverse proxy and block direct LAN or external connections to port 6746, bind `port` to `"127.0.0.1:6746"`.
+
+:::caution
+After changing `port` to `"127.0.0.1:6746"` and restarting, direct access over your LAN IP (such as `http://<host-ip>:6746`) stops working immediately; you can reach nSIM only through the reverse proxy. Keep `port: 6746` if you want direct LAN access or use Tailscale only.
+:::
+
+Restart nSIM after editing the config file for the changes to take effect.
+
+## Verify It Works
+
+1. Open your `https://` address in a browser and sign in; the "This Connection Isn’t Using HTTPS" notice should no longer appear.
+2. Open **Diagnostics** and watch the logs; new lines should stream in automatically without refreshing. If status never updates or incoming call popups do not appear, response buffering is likely still enabled on the proxy.
+3. Update **Public URL** under **Settings › Managed Devices** to this `https://` address so links inside notifications open over HTTPS directly.
+
+If the event stream frequently reconnects through the proxy, also check the read timeout. A brief 503 during maintenance may clear once the service is ready. See [Login and Access Troubleshooting](/en/troubleshooting/login-and-access/).
+
+## Limits of Browser Calling Over the Public Internet
+
+Browser call audio travels over WebRTC rather than through the HTTP reverse proxy, and nSIM does not include a public STUN or TURN relay. Your browser must be able to reach the nSIM host's UDP ports directly for call audio to flow:
+
+- On your LAN, or connected home via Tailscale or WireGuard, browser calling works normally.
+- When dialing in a browser over a 4G/5G cellular connection through a public domain alone, the call may connect and incur carrier charges while neither side hears audio. For reliable calling over cellular data, connect to Tailscale before opening the console, or use [Answer Calls with Linphone](/en/guides/calls/linphone/).
+
+## Next Steps
+
+- [Make Calls in a Browser](/en/guides/calls/call-in-browser/)
+- [Receive Notifications](/en/guides/system/notifications/)

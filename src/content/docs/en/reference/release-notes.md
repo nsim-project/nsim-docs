@@ -1,0 +1,210 @@
+---
+title: Release Notes
+description: Review features, reliability and security fixes, API changes, and upgrade and downgrade requirements for each nSIM release.
+sidebar:
+  order: 12
+---
+
+## v0.0.5
+
+See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for the release date and available packages.
+
+v0.0.5 adds four pure-Go persistent bot channels and twelve-channel rich interactive notifications, native Windows roaming cellular data guard and native IMS/VoLTE preservation, continuous-uptime VoWiFi auto-recovery accounting, experimental GSMA TS.43 ODSA client hardening, updated IMS and container `pcsc-lite` stacks, and smaller binary footprints.
+
+### Before You Upgrade
+
+:::caution
+Upgrading restarts nSIM and interrupts active calls, SMS delivery, and proxy connections. While running, export an [encrypted backup](/en/guides/deploy/backup-restore/) under **Settings › Data & Backup** and keep its passphrase safe. For an offline copy, **stop the service first and copy `config` and all of `data` (including `data/secrets/master.key`)**—never copy live SQLite files while nSIM is running.
+
+- **Database migration**: Data format generation stays at **`1`**. Upgrading from v0.0.4 migrates schema **`83 → 84`** (adding only the `bot_message_bindings` table and indexes for short-lived interactive token digests with 7-day automatic expiry, leaving existing SMS, call, SIM policy, and channel tables untouched). Upgrading directly from v0.0.3 / v0.0.2 (`78 → 84`) or v0.0.1 (`75 → 84`) applies all skipped migrations in order.
+- **No in-place downgrade**: v0.0.4 and earlier refuse the migrated database. Rollback requires restoring both the previous binary or image and a pre-upgrade database snapshot, and **post-upgrade SMS, call records, and settings are not automatically merged back into the active database**—save current data first. In-app updates keep a local rollback point for **at most 7 days** after healthy commit (the next update may replace it earlier); manual binary or image replacement creates no built-in rollback point.
+:::
+
+1. **Upgrade paths**: Eligible Linux (`systemd`/`procd`) and Windows (tray/service) v0.0.4 and v0.0.3 installations can update under **Settings › About › Software Update**. Docker deployments can switch to `ghcr.io/nsim-project/nsim:0.0.5` and run `docker compose pull && docker compose up -d`. For manual steps, see [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
+2. **Configuration and default port**: Relative to v0.0.4, no configuration keys are removed or renamed; only the opt-in Windows-only `windows_guard.experimental_disable_default_routes` key is added (default `false`, ignored on Linux), so existing `config.yaml` files work as-is. Deployments upgrading from v0.0.3 or earlier without an explicit `server.port` switch from default port `7575` to `6746`. The license terms are unchanged.
+3. **Existing group-chat bots**: Group commands now enforce least privilege (chat allowlist plus admin list). Existing Telegram, Feishu, or QQ groups with commands enabled and no admins configured (including legacy Telegram `admin_id=0`) reply only to `/help` and setup guidance after upgrading until Admin IDs or OpenIDs are added under **Notifications**.
+4. **Platform and safety boundaries**: **WeCom is not recommended as a primary login 2FA channel yet.** 32-bit builds (`armv7`, `armv6`, `386`, `windows/386`) continue omitting Feishu (the four new bot channels are available on all architectures). GSMA TS.43 ODSA remains experimental and submitting a carrier conversion or transfer may deactivate the source physical SIM.
+5. **Post-upgrade checks**: Confirm `GET /ready` returns `status=ok`, `GET /api/system/info` reports `version=v0.0.5`, `secrets.state=ready`, and an empty `storage_warnings` array, then check notification channels (especially group admin lists), SIM registrations, SMS, and calling.
+
+### Twelve Notification Channels and Interactive Bots
+
+- **Four new pure-Go persistent bot channels** (experimental; verified in local simulation only and not yet verified against live platforms or physical hardware): WeCom AI Bot (`wecom_bot`, WebSocket), DingTalk (`dingtalk`, Stream), Discord (`discord`, Gateway v10, no privileged intents), and Slack (`slack`, Socket Mode). All four connect outbound from nSIM without requiring a public IP or reverse proxy. All twelve channels are ordered as seven interactive bot channels and five one-way outbound channels; see [Notification Channels](/en/reference/notification-channels/).
+- **Updates to existing channels**: Telegram adds interactive keyboards, callback polling, and **Additional Admin IDs** (merged with positive `admin_id`); Feishu replaces the third-party SDK with a lightweight pure-Go client and Card JSON 2.0 callbacks; QQ improves ordering, pre-send validation, deduplication, and numbered menus; Bark adds **Continuous Call Ringing** (`call_ring`, off by default); Webhook adds **Include Verification Code in Metadata** (`include_otp_code`) and standardizes `timeout_ms` (`5000`) and `retry_max` (`3`, with `0` disabling retries); Email and PushPlus gain improved layouts.
+- **Interaction safeguards**: Dangerous card, button, and form actions require 60-second two-step confirmation. Group replies expose only counts, status, masked summaries, and console links requiring sign-in (never SMS text, OTPs, full phone numbers, or ICCIDs). Quick SMS actions bind to the receiving SIM identity and invalidate after SIM switches or credential rotation. Device-level **Mark All Read** applies only to the current SIM.
+
+### Windows Roaming Data Guard and Native IMS/VoLTE Preservation
+
+- **Default roaming block and session-only manual consent**: On uniquely bound managed Windows WWAN adapters, roaming cellular data is blocked by default across auto-dial, startup roaming, mid-session roaming transitions, explicit data enablement, and IP rotation, while preserving voice, SMS, AT control, and saved normal Mobile Data preferences. Unbound or ambiguous adapters are never blindly disconnected and report a diagnostic notice.
+- **Explicit allow and revoke**: Toggling **Mobile Data** no longer counts as roaming consent. Allowing roaming data requires explicit confirmation via **Allow Roaming Data** on the device page (API requires `network:write` plus `X-NSIM-Confirm` and `Idempotency-Key`; binds the current SIM identity and rolls back on dial failure) and can be stopped anytime via **Revoke Roaming Data** (`network:write`, no danger headers) without changing saved Mobile Data preferences. Temporary authorization is in-memory for the current run and SIM only—it clears immediately on exit/restart, SIM or eSIM change/removal, turning off **Mobile Data**, or enabling **Airplane Mode**. **Saving VoWiFi preference alone does not guarantee revoking** active roaming authorization; explicitly revoke or turn off **Mobile Data** to stop roaming data immediately.
+- **Route protection and verification limits**: By default, nSIM monitors unauthorized OS auto-connects only on the bound WWAN adapter and sets a high metric (`Metric=5000`, deprioritization only; degrades visibly without Administrator privileges) without modifying global `WwanSvc`, the registry, firewall, or unmanaged adapters. An opt-in Administrator option `windows_guard.experimental_disable_default_routes` (default `false`) disables default routes on the single managed adapter and restores on disconnect or normal shutdown (not after forced termination or power loss). Protection applies only while nSIM is running, cannot cover OS auto-connect while stopped or waking from sleep, and **cannot guarantee zero roaming charges** (also disable auto-connect and data roaming in Windows Cellular settings). **The Windows roaming guard and experimental route option have passed local simulation tests only and have not yet been verified on physical Windows hardware.**
+- **Native IMS/VoLTE preserved without automatic restore**: Windows does not support host-side VoLTE, so nSIM stops automatically disabling built-in IMS/VoLTE in modem firmware, reports host-side VoLTE as unsupported, and hides non-actionable VoLTE reconnect controls. nSIM **does not automatically restore** built-in IMS/VoLTE on modems previously disabled in firmware, and leaving firmware untouched does not by itself guarantee modem native calls will work (actual calling still depends on firmware state, carrier voice support, and matching WASAPI audio devices). See [Platform Support and Limitations](/en/reference/platform-support/).
+
+### VoWiFi Recovery Stability, Connectivity, and Experimental ODSA
+
+- **VoWiFi recovery stability window**: Auto-recovery resets its backoff ladder (`90s → 180s → 360s → 900s`) and rolling 6/hour quota only after 5 full minutes of continuous registration, reducing churn during short outages and removing startup egress races and serial shutdown delays.
+- **Device and reader reliability**: Hardened MBIM live-session adoption with ownership checks; switched multi-reader startup to concurrent probing with persistent online, initializing, and offline states for registered readers, fixing false-offline status on empty eUICC or VoWiFi-off readers.
+- **Experimental GSMA TS.43 ODSA client hardening**: Separated **Convert & Transfer** and **Redeem Token** target selection (preventing self-transfer, removing default preselection, probing EID read-only on demand for managed devices, allowing manual EID only for external devices) and added dedicated ODSA Entitlement carrier-config consumption with fallback (client capability only; live carrier support still depends on carrier configurations and carrier policies).
+
+### Update Experience, Performance, Protocol Stack, and API Changes
+
+- **Updates and UI**: Prevented repeat prompts for same or older versions; added a centered 180-second handoff status page during restarts; added in-memory page caching, three-part SMS cursor pagination, and weak ETag / `304` conditional GET support on allowlisted endpoints (keeping `Cache-Control: no-store`); fixed iOS Safari toggle animation and wide-screen search bar overlap.
+- **Protocol stack, compliance, and size**: Upgraded `imsue` from `v0.4.28` to **`v0.5.1`** and bundled container `pcsc-lite` from `2.4.1` to **`2.5.5`** (`libccid` stays at `1.8.4`). Switched to independently verified official ITU-T E.118 EUM and root SKI tables, pure-Go Linux ALSA, and a lightweight pure-Go Feishu client, reducing binary sizes while shipping license and source-offer files in container images.
+- **API and platform tiers**: OpenAPI `3.1.0` advances `info.version` to **`5.2.0`** (348 paths, 432 operations, 90 dangerous operations, 515 schemas), adding Windows roaming allow/revoke operations (`allowDeviceRoamingData`, `revokeDeviceRoamingData`), device `windows_guard` status fields, twelve-channel schemas, `ReaderRegistration.state`, and ODSA fields. Tier-1 platforms are Linux `amd64`/`arm64` and Windows `amd64`/`arm64`; experimental Tier-2 targets are verified mainly via cross-builds and container health checks rather than full physical modem testing.
+
+## v0.0.4
+
+Released: 2026-12-21
+
+This release introduces unread call records with one-click Mark All Read and structured missed/rejected call classification, receiving-card operator icons and compact local phone numbers in SMS, per-SIM VoWiFi registration continuity monitoring, a new default port (`6746`) for fresh installations, an upgraded IMS stack (`imsue v0.4.28`), and broad cellular bearer and SIM-switch isolation hardening.
+
+### Before You Upgrade
+
+:::caution
+Upgrading from v0.0.3 automatically migrates the database schema from **78 to 83** (`75 → 83` from v0.0.1). Older binaries cannot open the migrated database, and upgrading restarts the service and interrupts active calls and proxies, so export an [encrypted backup](/en/guides/deploy/backup-restore/) first.
+:::
+
+1. Eligible Linux and Windows v0.0.3 installations can update in **Settings › About › Software Update**. For Docker use `ghcr.io/nsim-project/nsim:0.0.4`.
+2. Existing installations keep the `server.port` already set in `config.yaml`; fresh installations now default to port **`6746`**.
+3. After startup, verify the version, master key health, SIM registrations, call records, and SMS threads.
+
+### Unread Call Records and Call End Classification
+
+- Added per-record read/unread tracking, unread counts, and **Mark All Read** for call history. See [Call Records and Recordings](/en/guides/calls/call-records/).
+- Wired structured IMS call end causes: only explicit local rejections are marked rejected and read; ring timeouts, remote cancellations, local unavailability, and ICE/PRACK timeouts are accurately classified as missed and unread and trigger missed-call notifications.
+- Unified record-scoped disambiguation when reading or deleting call recordings and transcripts sharing a call identifier.
+
+### SMS Receiving-Card Operator Icons, Compact Numbers, and Cross-SIM Send Protection
+
+- SMS thread rows, thread details, and Recently Deleted now show the receiving card’s operator icon across live modems, smart card readers, and switched-out eSIM profiles, with deterministic monogram fallbacks and full privacy-mask alignment.
+- Compacted the receiving phone number on the second row of each SMS thread (full formatted number and device name remain on hover) and fixed full-text search jumps to use exact stored peer keys.
+- Added SIM-bound send leases so outgoing SMS and retries abort before transmission if a SIM switch or identity refresh occurs.
+- `GET /api/sms/contacts?device_id=all` without `imsi` now returns threads across all SIMs; specify a device or `imsi` for a single SIM, while `/api/sms/thread` with `device_id=all` still requires `imsi`.
+
+### VoWiFi Registration Continuity Monitoring
+
+- Added persistent per-SIM VoWiFi registration continuity tracking and stability summaries for individual devices and across all SIMs.
+- Updated the OpenAPI specification to **5.1.0** (430 operations), adding read-only endpoints for per-device and all-SIM VoWiFi continuity history.
+- Updated `nsim_device_vowifi_active` to reflect active verified registrations (counting connecting or dead tunnels as 0) and include managed smart card readers.
+
+### Protocol Stack, Default Port, and Cellular Bearer Hardening
+
+- Changed the default listen port for fresh installations from `7575` to **`6746`** and added safe read-only Markdown rendering for in-app release notes.
+- Upgraded the IMS stack from imsue v0.4.20 to **imsue v0.4.28**, hardening multi-call hold, conference add/rollback, transfer rollback, Replaces call ownership, early video, and delayed-offer ICE concurrency.
+- Hardened QMI, MBIM, and Windows WWAN bearer recovery alongside consecutive eSIM switch and smart card reader identity-verification isolation.
+
+## v0.0.3
+
+Released: 2026-12-14
+
+This release adds native Windows builds for three architectures, tray and service operation, and in-app updates for eligible installations.
+
+### Before You Upgrade
+
+:::caution
+Upgrading restarts nSIM and interrupts calls and proxies. [Export a backup](/en/guides/deploy/backup-restore/) first. Installations on v0.0.1 or v0.0.2 require a [manual upgrade](/en/guides/deploy/upgrade/#manual-upgrade).
+:::
+
+1. For Docker, switch the image to `ghcr.io/nsim-project/nsim:0.0.3`. For Linux binary and Windows installations, verify your architecture binary against `SHA256SUMS` from the same release before replacing it.
+2. Upgrading from v0.0.2 keeps the database schema at **78** (data format generation **1**) with no schema migration. Upgrading directly from v0.0.1 automatically migrates schema 75 to 78.
+3. After startup, check the version and **Software Update** status under **Settings › About**, confirm there are no master key or storage warnings under **Settings › Data & Backup**, and verify your SIMs, voice registration, SMS, and automations.
+
+### Native Windows Builds (Three Architectures)
+
+- Added standalone pure-Go (`CGO_ENABLED=0`) Windows builds for `windows/amd64`, `windows/arm64`, and `windows/386` with zero external runtime dependencies and no black console window (`-H=windowsgui`). See [Install on Windows](/en/guides/deploy/install-windows/).
+- Added the Windows tray. First launch listens locally and opens the web UI. Launching again brings up the running instance.
+- Added automatic Windows Service Control Manager (SCM) detection (no extra flag required) alongside `-no-tray` and `-console` flags; `nsim.exe probe` and CLI flags attach to the parent console only when stdout/stderr are not redirected.
+- Added WinSCard readers and AT serial modems. Data requires a unique WWAN adapter match and native calls need matching WASAPI audio devices. The `windows/386` build omits Feishu notifications. See [platform limits](/en/reference/platform-support/).
+- For desktop use, prefer a private NTFS folder such as `%LOCALAPPDATA%\nSIM`. Write access for other standard users disables in-app updates.
+
+### In-App Auto-Updates Enabled Out of the Box
+
+- Official builds verify update signatures and program digests from GitHub Releases.
+- **Install Automatically When Idle** defaults to on after setup and license acceptance under `systemd`, `procd`, the Windows tray or a service.
+- Windows supports automatic rollback after a failed 120-second health check. Manual rollback lasts up to 7 days or until the next update, whichever comes first.
+
+### Wide-Screen Desktop Layout and UI Polish
+
+- Unified wide-screen desktop layout and content width across all Settings categories, removing centered detachment on wide monitors and aligning split panes across 390–2560px viewports and classic Windows scrollbars.
+- Fixed Settings child back-navigation and search return paths, live call and toast overlay stacking above modals, fullscreen video call fallback, centralized IME composition guards (including the Voice dialer), WCAG AA contrast, and ARIA screen-reader and keyboard focus behavior.
+
+### Protocol Stack, API, and Runtime Improvements
+
+- Upgraded the IMS stack from imsue v0.4.17 to **imsue v0.4.20**, hiding the external `evs-codec` subprocess console window on Windows and fixing 32-bit RTT timestamp arithmetic, download limit mapping, and registration/deregistration edge cases.
+- Upgraded the external EVS codec to **evs-codec v0.2.2** with Windows 3-arch support, and added pinned Windows 3-arch archive and binary digests for `sing-box` `1.14.4`.
+- Updated the OpenAPI specification from 4.1.0 to **5.0.0**, adding the shared-kernel MCP (HTTP and stdio) interface, `server.mcp_trusted_origins`, and Windows supervisor types, `auto_install_activation_pending`, and new reason codes in update status.
+- The database schema remains at 78 (data format generation 1). If the master key cannot load, nSIM stops saving new credentials. Restore progress tracking and platform stability were improved.
+
+## v0.0.2
+
+You can now choose a terminal profile per device, translate SMS and notifications, and adjust keep-alive schedules based on actual SIM usage. Many fixes preserve the outcome of the last operation across SIM changes, disconnections, and restarts.
+
+### Before You Upgrade
+
+:::caution
+[Upgrade manually](/en/guides/deploy/upgrade/#manual-upgrade) from v0.0.1. This release lacks the public keys for verifying the channel pointer and release manifest. nSIM rejects online checks, advance downloads, and self-updates. Replacing the image or binary creates no seven-day rollback point.
+:::
+
+1. Record the version and profile settings and export an [encrypted backup](/en/guides/deploy/backup-restore/). After shutdown, save the configuration, the entire data directory including the master key, and the old binary or image version separately.
+2. For Docker, use `ghcr.io/nsim-project/nsim:0.0.2`. For binary installations, verify the file for your architecture against `SHA256SUMS` from the same release before replacing it. The database migrates automatically on first startup.
+3. Check readiness, version, master key, and storage location, then verify SIMs, voice registration, SMS, and automation schedules. To return to v0.0.1, save new data first and [manually restore](/en/guides/deploy/upgrade/#manual-downgrade) the matching program, configuration, and backup. Restoring overwrites later messages and settings. The old binary cannot open the migrated database.
+
+### External Terminal Identity
+
+- The [default terminal profile](/en/guides/devices/terminal-identity/) changes from Galaxy A55 to iPhone 18 Pro Max. The catalog expands from 17 to 34 models across Apple iPhone, Samsung Galaxy, and Google Pixel. Explicit valid choices remain active. Unknown names trigger a warning and use the new default. **Saving a built-in profile in the UI clears all four custom fields.**
+- Each modem or reader can follow the global profile, pin a model, or use your own 15-digit backup IMEI. Without a backup value, nSIM derives one from the model TAC and current SIM. Invalid values never fall back to the modem hardware IMEI. Check the source and validity in device details.
+- VoWiFi, host-side VoLTE, supplementary services, emergency address registration, cross-device subscriptions, and RCS configuration share this identity as needed. Existing sessions pick up changes on reconnection. Each brand has its own SIP User-Agent rules. More specific Apple identifiers cannot yet be passed through per carrier.
+
+### SMS, MMS, and Notifications
+
+- [SMS translation](/en/guides/sms/translate-sms/) supports individual messages, retries, copying both texts, and automatic translation of new arrivals. It shares the caption AI service with a separate target language. **The configured service receives message text.** Selecting translated notifications can trigger translation too.
+- Notifications offer original text, Chinese, English, or both texts. Placeholders protect codes, amounts, and links. Critical content includes the original. nSIM waits up to about 3.5 seconds for codes and 8 seconds for other SMS, sending the original on timeout or failure. It rechecks forwarding rules and destinations before sending and skips paused or invalid channels.
+- Long SMS segments merge across storage areas while distinct messages sharing a reference stay separate. Duplicate checks cover the inbox and blocked messages. Incomplete messages are rechecked on restart. Direct cellular deliveries are buffered with per-SIM encryption. Reception mode recovers after VoWiFi switches. Voicemail control messages are classified once all segments arrive, reducing stray messages in conversations.
+- nSIM checks the original SIM before sending, resending, or changing the SMS center. Partial submissions keep the original record to prevent accidental sends after a SIM change. MMS saves the attachment list before acknowledging receipt. Retries preserve successfully downloaded attachments.
+- Filter unread conversations, jump to full-text matches, and view scheduled SMS separately. Desktop menus support right-click and keyboard access. Mobile long presses are less prone to accidental activation. Forwarding lists show priority, times, and **Stop on Match**. Channels distinguish paused from incomplete configuration.
+
+### SIM Keep-Alives and Scheduling
+
+- For fixed intervals, enable [Defer When SIM Was Used](/en/reference/automation/#deferral-and-timer-resets). Before a due run or retry, nSIM checks successful outgoing SMS and connected outbound calls on the selected SIM. The default counts only international numbers outside the SIM’s home country. Use an allowlist or allow any country instead. Recalculation uses actual activity time and cannot confirm billing or renewal.
+- Run immediately or reset the timer in the editor. A reset can record earlier activity in the current cycle and clears pending retries. Other automations can reset a target timer. SMS triggers then require a sender. Schedule runs every few months or preview a custom Cron explanation and next runs.
+- The list and history distinguish estimated and confirmed deferrals. Run details show failed steps, reasons, and retries. Reply waits retain their original deadline. Temporary switches verify SIM ownership before switching back. Uncertain outcomes, manual takeover, or failure to switch back stop affected retries to avoid duplicate charges.
+
+### Devices, Readers, and eSIM
+
+- Device lists, details, and the dialer agree on missing, locked, and unreadable SIMs, blocked exits, and carrier restrictions. [Reader issues](/en/reference/device-status/) include enabled but unregistered readers. Empty eUICCs, explicitly disabled VoWiFi, and registered readers are generally excluded. SIM changes refresh SIM and carrier associations.
+- Saving backend or channel changes can reinitialize one device, briefly interrupting network access and calls. After AT timeouts, the port resynchronizes before the next command. MBIM checks that responses match requests. Fixes cover 5G registration and SIM application identification. Power recovery checks the physical slot and inserted SIM and discards stale responses.
+- PC/SC timeouts include queueing and actual transfers. Out-of-sync readers reconnect to avoid replaying writes. Standard CCID readers have improved wake and reset handling. An optional host rule disables autosuspend.
+- [eSIM](/en/guides/devices/esim/) checks the chip and space before installation and verifies that a profile is disabled before deletion. If unsure, check profiles and notifications first. [Carrier transfers](/en/guides/devices/esim-transfer/) may deactivate the source SIM. Cross-device activation checks both identities, the subscription and the transaction. Reader writes and cross-device workflows remain [experimental](/en/concepts/maturity/).
+
+### Calls and imsue v0.4.7 to v0.4.17
+
+- Fixes cover local dialing context for calls and forwarding, and SMS center address parsing. Hangup can complete after an authentication challenge. Shutdown deregistration can reopen idle connections and records success, no response, failure, and skipped attempts separately.
+- With multiple answer branches, only the connected branch supplies media and keys. Hold, resume, early media, audio, and real-time text negotiate per session. The external SIP gateway waits for matching confirmation before switching media, reducing duplicate keypad tones and silence after resume.
+- USSD fixes cover amounts, cancellation, and the last screen of multi-step menus. Supplementary services pass the correct authentication data when a SIM requests resynchronization. Carrier network domain handling is consistent.
+- v0.4.14 tightened deregistration and USSD response matching, digest authentication, gateway ports, and ISIM reads. Five default protections in v0.4.17 isolate gateway selection by exit, prevent SMS acknowledgment without a valid recipient, preserve redelivery associations after report write failures, recheck negotiation for each keypress, and ignore reserved bits when parsing tunnel addresses.
+- Of 57 commits since v0.4.7, number 56 runs keep-alive timing tests serially. Number 57 makes RCS recall tests finish identity switching or cancellation before allowing the recall request, preventing timing-related false failures on slower machines. Both change tests only.
+- The library provides interfaces for durable acceptance of individual SMS segments and report registration. nSIM has yet to integrate host persistence callbacks, so segment recovery and report replay after restart are not guaranteed.
+- Filter calls by number. Recordings group by call and direction. Voicemail and recordings play one at a time. Transcripts scroll and voicemail summarizes unheard messages. Line tests show upstream and downstream loss separately, round-trip time, and jitter. EVS downloads show progress and source.
+
+### Networking, Proxies, and Traffic
+
+- Dual-stack connections keep usable address families and reduce the risk of cellular default routes taking over the host’s exit. IP rotation requires a new public address in the same family. Before redialing, nSIM confirms the original SIM, requested connection state, and active line so stale probes won’t interrupt transfers.
+- Subscription refreshes preserve valid health results. Exit changes are checked before reconnection. Concurrent attempts on one route are limited. Carrier restrictions no longer count as missing nodes. Country summaries show available nodes, SIMs in use, and latency. Details follow filters.
+- Inbound proxies show authentication and listener conflicts and track existing connections after quota exhaustion. A tunnel can finish receiving data after one side stops sending. Traffic charts support touch readings and wheel zoom. Failed range loads can be retried.
+
+### Interface, Diagnostics, and Security
+
+- Desktop lists and details scroll independently and restore position on return. Settings support search and keyboard focus. Sign-in remembers language. Landscape mobile layouts adjust the keypad, bottom toolbar, and dialogs. Keyboard, screen reader, focus, and touch handling have improved.
+- Live event streams add heartbeats and interruption detection. Offline pages avoid reload loops. Stale requests cannot overwrite the current SIM or drafts. The preview includes translation, automation, update, and multilingual workflows.
+- Cancel diagnostic size estimates. Redaction covers more numeric identifiers and multiline headers. Saved records show notes and audit filters persist. Manually mask raw logs and network snapshots. External requests limit redirects, response sizes, and retries. Cross-origin redirects drop authorization headers.
+
+### API, Configuration, and Database
+
+- The API version in OpenAPI changes from 3.0.0 to 4.1.0. The specification remains 3.1.0. Existing operations remain, with 13 new paths, 16 operations, and 28 models. Review generated clients for nullable values, empty arrays, `skipped`, carrier restrictions, and reasons devices cannot dial. New automations require steps. Updates cannot explicitly submit an empty step list.
+- Adding `system:update` brings the total to [19 granular scopes plus admin](/en/reference/api-scopes/). Update and system write permissions are independent. SMS writes can invoke external translation and individual device reads may return an external IMEI.
+- The [configuration file](/en/reference/config-file/) adds `terminal_profile` and `terminal_imei` for modems, `terminal_profile` and `imei` for readers, and seven deployment options under `auto_update`. Keep your existing configuration.
+- Database schema 75 advances to 78. The data format generation stays at 1. Schema 76 stores deferral rules for automations and their historical versions, off by default. Schema 77 stores translations and preferences without bulk-translating old messages. Schema 78 stores update policies. The protocol library needs no additional migration.
+- In-app updates include signature and digest verification, migration rehearsal, idle checks and a 120-second trial. The previous version is kept for up to 7 days or until the next update. Restoring the database overwrites data added after the snapshot.
+
+## v0.0.1
+
+The first public release offers Linux binaries and Docker images, modem and USB reader management, SIM and eSIM management, SMS, calls, proxies, notifications, automations, and encrypted backups. Start with [Install with Docker](/en/guides/deploy/install-docker/) or [Install the Binary](/en/guides/deploy/install-binary/).

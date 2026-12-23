@@ -1,0 +1,133 @@
+---
+title: 平台支持与功能限制
+description: 对比 Linux、Windows、WSL2、Docker 和 Mac 上的读卡器、模组联网、通话、USB 恢复与更新方式。
+sidebar:
+  order: 2.5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+## 怎么选平台
+
+- **只用 VoWiFi 收短信、打电话**，优先选 USB 读卡器，配现有的 Linux NAS 或 [Windows 电脑](/guides/deploy/install-windows/)。读卡器没有蜂窝射频，不会驻网。通话和短信仍可能按套餐收费。
+- **需要主机侧 VoLTE、QMI 联网或长期无人值守**，优先在常开的 Linux 主机上[直接运行二进制文件](/guides/deploy/install-binary/)。先核对[模组型号](/reference/supported-modems/)和驱动。
+- **已有 Linux Docker 环境**，可用 [Compose](/guides/deploy/install-docker/) 管理版本。只有 Mac 时可以[用 OrbStack 试用](/guides/deploy/try-on-mac/)。
+- **只有 Windows 电脑**，优先用 `nsim.exe`。需要 Linux 驱动时先试 WSL2 默认内核，核对缺少的模块后再考虑自定义内核。
+
+## 平台速查
+
+表中「支持」以硬件兼容为前提。「有条件」需另核对驱动或权限。「实验性」表示尚缺完整的真机验证。最后一列指在 nSIM 内安装更新和回退。
+
+| 运行环境 | USB 读卡器 | 模组联网与代理 | 主机侧 VoLTE | 应用内更新与回退 |
+| --- | --- | --- | --- | --- |
+| Linux 原生 | 支持 | 支持 | 有条件，需 QMAP | 支持 |
+| Linux Docker | 支持 | 有条件，检查 QMI 模式 | 有条件，受 `/sys` 限制 | 不支持 |
+| Windows 原生 | 支持 | 有条件，需 WWAN | 不支持 | 支持 |
+| Windows WSL2（默认内核） | 需透传 | 看内核模块 | 需驱动和 QMAP | 同 Linux 原生 |
+| Windows WSL2（自定义内核） | 需透传 | 需匹配模块 | 需实测 QMAP | 同 Linux 原生 |
+| Windows Docker Desktop | 需透传 | 不推荐 | <Badge text="实验性" variant="caution" /> | 不支持 |
+| macOS（OrbStack 虚拟机 / Docker） | 需透传 | 看驱动与容器权限 | 需 QMAP 和写权限 | 仅虚拟机内直接运行时支持 |
+
+所有主机侧 VoLTE 路径都需要 Linux、兼容的高通 QMI 模组和支持 QMAP 多路数据的驱动。表中的「需透传」指 Linux 必须能实际访问由宿主机转交的 USB 设备。
+
+## Linux 原生
+
+直接在 Linux 主机、虚拟机或 OpenWrt 上运行，功能最全。建议预留 512 MiB 可用内存。
+
+- **模组与读卡器**。支持 AT、QMI、MBIM（含 USB 和 PCIe MHI）。按设备选用 `option` 或 `cdc_acm` 串口驱动、`qmi_wwan` 或 `cdc_mbim` 网卡驱动。读卡器可以直连 USB CCID，也可以用 PC/SC（`pcscd` 和 `libccid`）。只有 Linux 直连 CCID 才能在读卡器卡死时自动尝试 USB 复位。
+- **通话**。[主机侧 VoLTE](/guides/calls/enable-volte/) 需要兼容的高通 QMI 模组，模组和驱动都要支持 QMAP 多路数据。模组原生通话另用 ALSA 的 USB 声卡（`snd_usb_audio`）。
+- **虚拟机**。USB 端口恢复和外接集线器低速提醒取决于 Linux 实际能看到的控制器、集线器和端口。KVM 透传整块 PCIe USB 控制器可以保留这些信息，只透传单个设备时可能看不到物理端口。
+- **更新**。用 `systemd` 或 OpenWrt 的 `procd` 托管可在空闲时自动安装。直接从终端启动时，空闲自动安装停用，能否在网页手动安装仍看目录权限和环境检查。新版在 120 秒内未通过健康检查会自动回退。通过后仍可[手动回退](/guides/deploy/upgrade/)到上一版，最长保留 7 天，提前更新则以那次更新为限。
+
+### 蜂窝彩信下载 <Badge text="实验性" variant="caution" />
+
+独立下载通道还需要 Linux、QMI、QMAP 和运营商的彩信 APN。没有这条通道时，仍可能经 VoWiFi 或短信收到彩信通知。通过 AT 发送文字彩信是另一项能力，只在移远 EC20 等部分型号上验证过。
+
+### 架构与组件
+
+提供 `amd64`、`arm64`、`armv7`、`armv6`、`386`、`riscv64`、`loong64` 和 `ppc64le` 程序。不支持 `mips`、`mipsle`、`mips64`、`s390x` 和大端架构。
+
+- `armv6`、`armv7` 和 `386` 不含飞书通知。前两者的近期诊断日志内存上限为 16 MiB，`386` 和其他架构为 32 MiB。
+- 只有 `amd64`、`arm64` 和 `armv7` 可自动下载 `evs-codec`。其他 Linux 架构如需 EVS，要自行准备兼容组件。
+
+#### 待验证的硬件组合 <Badge text="实验性" variant="caution" />
+
+`loong64` 只有二进制文件，未做真机验证。`riscv64` 尚未实测实体模组，`ppc64le` 的原生声卡通话也待实测。长期使用前先验证所需功能。
+
+## Linux Docker
+
+- **联网与通话**。Docker 默认将 `/sys` 挂为只读。模组需要切换 QMI 接口模式时，普通联网和按卡代理也可能失败。主机侧 VoLTE 还要在 `/sys/class/net/<iface>/qmi/` 下配置 QMAP。需要这些写入时优先用 Linux 原生安装，避免把整个 `/sys` 开放为可写。
+- **USB 恢复**。官方 Compose 已挂载 `/sys/devices:/hostsys/devices`。在 `config.yaml` 中配套设置 `usb_recovery.sysfs_write_root` 为 `/hostsys`，仅供 USB 端口恢复和控制自动休眠，无法解决上述 QMI 写入问题。宿主机 udev 规则只能处理自动休眠。
+- **设备和存储**。保留完整的 `/dev:/dev` 和 `./data:/app/data` 挂载。示例的五条设备规则覆盖常见 USB 串口、控制口、读卡器和声卡，PCIe MHI 可能还需额外授权。数据目录用支持 POSIX 权限和执行程序的本地文件系统，`noexec` 会阻止下载的 `sing-box` 和 `evs-codec` 运行。
+- **连接卡住**。`network_mode: host` 下容器可能连到宿主机的 `qmi-proxy`。重启它可能中断其他模组的连接，确认空闲后再在宿主机上重启这个进程。
+- **更新与回退**。容器没有应用内自动安装和 7 天回退，也没有 `loong64` 镜像。重建容器会中断通话和代理，等空闲后选定目标镜像标签，再运行 `docker compose pull && docker compose up -d`。
+
+## Windows 原生
+
+[托盘程序和 Windows 服务](/guides/deploy/install-windows/)都使用 `nsim.exe`。运行环境下限为 [Windows 10 或 Windows Server 2016](https://go.dev/wiki/MinimumRequirements)，推荐 Windows 10 / 11。Windows 7、8、8.1 和 Server 2012 R2 及更早版本不支持。[微软的 MBN 文档](https://learn.microsoft.com/en-us/windows/win32/api/mbnapi/nn-mbnapi-imbninterfacemanager)未列出受支持的 Server 版本，不能保证服务器上可用蜂窝数据。
+
+### 插卡与接管前
+
+:::caution
+Windows 蜂窝数据依赖移动宽带服务（`WwanSvc`）。nSIM 启动前、停止后或电脑休眠唤醒期间，Windows 可能自行联网，**防护仅在 nSIM 运行期间生效，不能承诺零漫游资费**。插境外卡前，先在 Windows「设置 › 网络和 Internet › 手机网络」中关闭自动连接和数据漫游，并核对[插卡顺序](/guides/devices/prevent-roaming-charges/)。
+
+普通账号仍可把代理绑定到对应网卡，但无权调高蜂窝跃点数（路由保护会降级并提示）。即使用管理员或服务权限将单一受管网卡的跃点数调到 `5000`，也只会[降低路由优先级](https://learn.microsoft.com/en-us/windows/win32/rras/routes-and-the-best-route)，并非强隔离；主网断开、IPv6 RA 或 Windows 选中蜂窝路由时仍可能走流量。如需进一步屏蔽单一受管网卡的默认路由，可在[配置文件](/reference/config-file/#windows_guard)中以管理员权限启用默认关闭的实验选项 `windows_guard.experimental_disable_default_routes`（断链或正常关闭时恢复，强杀或断电无法自动恢复）。
+:::
+
+- **漫游数据默认拦截与放行**（实验性，尚未在 Windows 真机实测）：对唯一匹配的受管 WWAN 网卡，处于漫游态时 nSIM 默认拦截蜂窝数据（自动拨号、启动已连、在线转漫游、显式启网与换 IP 均会被拦截），不影响语音、短信、AT 控制与已保存的普通「移动数据」偏好；未唯一匹配网卡时不会盲断未知系统接口，并显示诊断提示。确需使用漫游数据时，确认资费后在设备页点「允许本次漫游数据」（API 需 `network:write` 权限与双请求头确认），可随时点「撤销本次漫游放行」（`network:write`）立即断开且不改普通偏好。临时放行仅在本次运行对当前卡有效，退出或重启、换卡、切 eSIM、拔卡、关闭「移动数据」或开启「飞行模式」后立即失效；**仅保存 VoWiFi 偏好不保证撤销**已生效的放行，要立即停用请显式撤销或关闭「移动数据」。
+- **内置 IMS/VoLTE 与通话**：Windows 不支持主机侧 VoLTE，接管模组时 nSIM 不会自动关闭模组自带的内置 IMS/VoLTE，而是保留模组既有固件状态，也**不会自动恢复**已被关闭的内置 IMS/VoLTE。保留既有状态不代表模组原生通话一定可用，实际能否接通仍取决于模组当前固件状态、运营商是否提供可用语音服务以及 WASAPI 音频设备匹配情况；Windows 上建议优先使用 VoWiFi。
+
+### 按硬件判断可用功能
+
+- **读卡器**用系统 PC/SC（WinSCard），支持热插拔。没有 Linux 直连 CCID 的卡死自动复位。
+- **接管模组**需要可用的 AT 串口（COM），支持扫描和手动选网。端口被占用时，需自行找到并关闭串口工具或厂商软件。
+- **移动数据、换 IP 和按卡代理**需要唯一匹配的 Windows WWAN 网卡。**模组原生通话**通过 WASAPI 单独匹配该模组的录音和播放设备。多台模组时，无法唯一匹配的网卡或音频设备会被跳过，可能只剩 AT 功能。音频不会改用电脑默认麦克风或扬声器。
+- **控制与排障**。不能切到 Linux 的 QMI 或 MBIM 直连方式，无法读取模组 IMS 注册状态、精细控制 QMI 驻网与数据接入，或逐项检查 SIM 应用是否就绪。AT 只能看到 PIN、READY 等基本状态。没有独立蜂窝彩信下载通道，通知和已验证型号的 AT 文字彩信发送另算。
+- **USB 故障**。可以重建连接或经 AT 软重启，无法像 Linux 那样复位 USB 设备、停用再启用集线器端口、防止自动休眠或提醒外接集线器降速。
+
+### 纯 AT 模组上的 VoWiFi <Badge text="实验性" variant="caution" />
+
+在 Linux 和 Windows 上，固件都要能在飞行模式下通过 SIM 逻辑通道完成鉴权。仅有 AT 口无法判断 VoWiFi 或 eSIM 是否可用，先用 `nsim probe`（Windows 用 `nsim.exe probe`）核对能力。
+
+### 目录、更新与托盘
+
+推荐本地 NTFS，保留持久访问权限（ACL）。避开 FAT32、exFAT、SMB、符号链接和目录联接。应用内更新取决于实际写权限、ACL 和服务账号查询、启停自身服务的权限。与 Linux 一样，试运行健康检查限时 120 秒，失败自动回退。手动回退到上一版最长 7 天，下一次更新会提前结束这个期限。
+
+未指定 `-c` 且工作目录没有 `config\config.yaml` 时，若安装目录只读，桌面版改用 `%LOCALAPPDATA%\nSIM`，服务版改用 `%ProgramData%\nSIM` 保存数据，应用内更新停用。托盘菜单仅有简体中文。`windows/386` 没有飞书通知，近期诊断日志缓存仍为 32 MiB。
+
+## Windows WSL2
+
+[用 usbipd-win 透传 USB](https://learn.microsoft.com/en-us/windows/wsl/connect-usb) 时，`usbipd bind` 只共享设备。实际 `attach` 会中断 Windows 上对它的使用，先结束相关通话和连接。只有透传期间 Windows 才无法访问。重启、模组重新枚举或睡眠唤醒后，透传可能断开，`WwanSvc` 可能重新接管模组。境外卡仍需事先关闭 Windows 自动连接和数据漫游。
+
+### 默认内核
+
+读卡器透传后可尝试直连 CCID 或 `pcscd`。部分旧内核缺少模组和 USB 声卡驱动，[微软的部分 6.18 内核配置](https://github.com/microsoft/WSL2-Linux-Kernel/blob/linux-msft-wsl-6.18.58.1/arch/x86/configs/config-wsl)已把 `qmi_wwan`、`cdc_mbim`、`option` 和 `snd_usb_audio` 编为可加载模块。以实际安装的模块为准。透传后用 `nsim probe` 核对串口、控制口、网卡和声卡。
+
+### 自定义内核
+
+缺少所需驱动或 QMAP 支持时，可在 `.wslconfig` 用 `kernel=` 指定自编译内核。还需安装匹配的模块，重新透传后用 `nsim probe` 核对，并实测联网和通话。
+
+### 两种内核共有的限制
+
+USB/IP 虚拟总线看不到物理集线器端口，端口恢复和低速提醒取决于实际可见的硬件。WSL2 没有 Windows 托盘。自动重连（`--auto-attach`）、任务计划程序自启、在 `/etc/wsl.conf` 启用 `systemd` 托管和空闲自动更新，以及为局域网访问配置镜像网络或端口转发，都需按需自行配置。
+
+## Windows Docker Desktop <Badge text="实验性" variant="caution" />
+
+不推荐用来接蜂窝模组或无人值守。WSL2 后端还要把透传设备交给容器，既受内核驱动限制，重启模组或切换 eSIM 后，容器的 `/dev` 也可能找不到重新出现的设备。Hyper-V 后端的 [USB 透传](https://docs.docker.com/desktop/features/usbip/)限制更多，尚未验证蜂窝模组。
+
+[`network_mode: host`](https://docs.docker.com/engine/network/drivers/host/) 仍经过 Desktop 的 Linux 虚拟机和网络转发，不能直接管理 Windows 网卡。容器同样受默认只读 `/sys` 限制，也不能在应用内升级或回退。优先用 `nsim.exe`。需要 Linux 功能时，可直接在核对过驱动的 WSL2 内运行，或选 Linux 小主机、NAS、透传 USB 控制器的 Linux 虚拟机。
+
+## macOS 与 OrbStack
+
+没有 macOS 原生程序。用 OrbStack 2.2.3 或更新版本透传 USB 后，有两种运行方式。其他 Mac Docker 方案未验证蜂窝模组。
+
+- **Linux 虚拟机内直接运行**，由 `systemd` 托管可自动更新，不受 Docker 默认只读 `/sys` 限制。
+- **OrbStack Docker** 沿用 Linux Docker 的限制，QMI 模式切换和主机侧 VoLTE 可能受阻，升级和回退靠镜像标签。
+
+重启模组或切换 eSIM 后，即使 OrbStack 显示 `attached`，Linux 也可能看不到设备。**多台模组时，自动恢复按设备数量判断，可能连正常工作的其他型号也一起断开再接入，打断通话和联网。** 能接受中断时，容器可挂载 `/opt/orbstack-guest:/opt/orbstack-guest:ro`，让 nSIM 调用 `orb usb detach` 和 `orb usb attach` 恢复透传。
+
+在 OrbStack 下手动写入 `port/disable` 或用 `usbfs` 复位可能让设备从虚拟机消失，需重新透传或拔插。nSIM 在这里停用这两种恢复方式。低速提醒也受虚拟机可见的集线器限制。Mac 睡眠或合盖可能暂停虚拟机、断开透传，中断通话、VoWiFi、VoLTE 和代理。连续使用时让 Mac 保持唤醒，或用常开的 Linux 主机。
+
+### 模组原生通话 <Badge text="实验性" variant="caution" />
+
+OrbStack 上尚未实测模组 USB 声卡（UAC）通话。VoWiFi 通话不依赖这块声卡。

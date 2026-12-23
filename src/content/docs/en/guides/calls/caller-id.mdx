@@ -1,0 +1,41 @@
+---
+title: Identify Callers with Caller ID
+description: Show caller identities on incoming call banners, call logs, and SMS threads, and add local labels for unrecognized numbers.
+sidebar:
+  order: 7
+---
+
+nSIM labels phone numbers on incoming call banners, the call log, and SMS conversations (for example, showing a bank's name next to its hotline); when no specific organization matches, it labels the number type by prefix rules (such as SMS service numbers).
+
+Lookups match in the following priority order:
+
+1. **Local Labels**: custom labels you add in nSIM.
+2. **Business Directory**: a third-party directory of Chinese business and customer-service numbers, downloaded and updated periodically by nSIM.
+3. **Number Range Rules**: prefix-based classification that displays the number category rather than a specific organization name.
+
+All lookups run locally on your host — no phone numbers are ever sent to an external service (the only network request fetches the directory package itself, without including any numbers).
+
+Keep these limitations in mind:
+
+- Spam or scam calls spoofed from regular mobile numbers cannot be identified automatically and must be labeled manually.
+- The **Business Directory** covers Chinese organizations only; numbers without a leading `+` are matched against the directory only on Chinese SIMs.
+- Caller ID is informational and never rejects incoming calls automatically. To filter unwanted SMS by Yellow Pages category, see [Block Spam SMS](/en/guides/sms/block-sms/).
+
+## Label a Number Manually
+
+You can label a number directly from the call log or an SMS conversation:
+
+- **From Call Log**: open a call entry under **Voice › Call Log** and expand **Label Number** inside **Caller ID**.
+- **From SMS**: open the conversation under **SMS**, click **Number Info**, and expand **Label Number**.
+
+Pick a **Category** (for example, delivery or customer service), fill in **Name** as needed, and click **Save Label**.
+
+When local and international formats resolve to the same number, a single label appears on incoming calls, in the call log, and in SMS threads. Personal labels are separate from built-in organization categories. In English, search by the displayed category name. To remove your label, return here and click **Delete Label**.
+
+All manual entries are also managed under **Settings › Yellow Pages › Local Labels**, where you can search, edit, or click **Add Label** to add a number directly.
+
+## Update the Business Directory
+
+nSIM checks for directory updates automatically once a week and keeps using existing data if an update fails. To refresh immediately, open **Settings › Yellow Pages** and click **Update Now** under **Business Directory** — **Last Updated** and the organization/number counts under **Data** refresh once done.
+
+The directory downloads from GitHub, which can be slow on some networks. nSIM tries routes in order: available proxy nodes → **GitHub Mirrors** → direct connection. If downloads are slow or fail, see [Speed Up GitHub Downloads](/en/guides/proxy/github-mirror/). To stop automatic directory downloads while keeping already downloaded data active, set `yellow_pages.directory_enabled` to `false` in your config file.

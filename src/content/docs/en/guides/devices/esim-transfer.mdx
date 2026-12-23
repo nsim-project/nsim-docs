@@ -1,0 +1,36 @@
+---
+title: Transfer Your Number to an eSIM
+description: Check carrier eligibility, convert a physical SIM or transfer a subscription between devices, and confirm the result on the target eUICC.
+sidebar:
+  order: 4.5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+Keeping your number while changing SIMs requires your carrier to transfer the subscription. If you already have an activation code or just want to change numbers on the same chip, [download or switch profiles](/en/guides/devices/esim/) instead.
+
+:::danger
+Submitting a transfer request can deactivate your physical SIM immediately. Closing the window or canceling locally may leave the request active. Before continuing, ask your carrier whether it supports the transfer and how to recover if it fails. Make sure the source SIM can complete verification, check the target device and EID, and arrange another way to contact the carrier.
+:::
+
+## Check Transfer Eligibility <Badge text="Experimental" variant="caution" />
+
+This workflow still needs testing on a live carrier network. Once nSIM recognizes an eUICC, look for **Carrier Transfer (ODSA)** on the device’s **eSIM** tab.
+
+Check the source and target SIMs, carrier and device capabilities. If **Entitlement Server** lists no **Carrier Candidates**, ask your carrier for the HTTPS server address and enter it. Verify the address and select **Check Eligibility**. The carrier can still decline a transfer after a successful check.
+
+The regular SIM notice may offer a transfer option. However, the **eSIM** tab disappears once a modem confirms a regular SIM, and readers show this tab only for an eUICC. If you cannot find the option, ask your carrier about other transfer methods. The missing tab alone says nothing about eligibility.
+
+## Choose a Transfer Method
+
+- **Physical SIM to eSIM.** Under **Convert & Transfer**, choose **Convert pSIM / Transfer eSIM (3)** and verify the original number and target eUICC. The source SIM must be able to authenticate with the carrier.
+- **Same-carrier transfer.** To move an eSIM to another device, confirm the carrier allows transfers and check the source profile and the new device’s EID. Keep the old profile while you wait for the carrier’s response.
+- **Cross-device token.** If the source SIM and target chip are on different devices, check that each device offers the corresponding option. Anyone with the **Transfer Token** may be able to request a transfer while it is valid. Keep it out of screenshots, messages and support reports. Under **Export Token** on the source device, select **Generate Transfer Token**. Use **Redeem Token** only on your own target eUICC. Closing the dialog clears the display without necessarily invalidating the token.
+
+Check the target once more, then select **Start Carrier Transfer** or **Redeem & Start Transfer**. If web confirmation is required, select **Open Carrier WebSheet**. Verify the number, charges and terms on the carrier’s page and return to check the result.
+
+## Check the Request Status
+
+Avoid resubmitting a pending request. If the carrier delays the download, check again at the specified time. Install on the target only once the profile is available. Enabling the profile can interrupt service and trigger roaming charges. Check the plan and wait until idle first. After activation, test network registration, SMS and calls separately. Ask the carrier whether the source SIM is still active.
+
+If the source SIM stops working before the new one is ready, use your alternate contact method to check the request with the carrier. Do not delete profiles or reset the chip to retry. For detection or download issues, see [eSIM troubleshooting](/en/troubleshooting/esim/). Redact phone numbers, SIM identifiers, activation codes and tokens before sharing details.

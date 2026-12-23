@@ -1,0 +1,61 @@
+---
+title: View Call Logs and Recordings
+description: Filter call history, listen to or download separate call audio tracks, jump to recordings from transcript lines, and delete recordings or transcripts.
+sidebar:
+  order: 8
+---
+
+Every call placed or answered through nSIM is logged under **Voice › Call Log**. Call recording and transcription are off by default; enabling them applies only to new calls afterward.
+
+## Enable Call Recording
+
+1. Open **Settings › Voice** (or go to **Voice** and click **More › Voice Settings**).
+2. Turn on **Call Recording**.
+
+This switch applies to all devices and SIMs. Recording plays no notice or beep to the other party, so check local recording laws before turning it on. Turning the switch off does not delete existing recordings. To generate call transcripts automatically as well, see [Transcribe Calls with AI](/en/guides/system/ai-transcription/).
+
+## Search and Filter Calls
+
+In **Voice › Call Log**, calls are listed newest first, with trailing icons indicating whether a call has recordings or a transcript.
+
+![Call Log list with Filter by number input, All/Missed/Outgoing/Incoming filters, and recording and transcript icons on the first row](../../../guides/calls/images/call-records/records-list.png)
+
+- **Search by number**: enter any fragment of a number (such as the last four digits) in **Filter by number** (on mobile, tap **Search by Number** first).
+- **Filter by type**: switch between **All**, **Missed**, **Outgoing**, and **Incoming**.
+- **Unread missed calls and Mark All Read**: new incoming missed calls show an unread dot and contribute to the **Voice** navigation badge and home-screen app badge. Opening a missed call marks it as read automatically, or click **Mark All Read** in the desktop header (**Mark All as Read** in the mobile bottom **More** menu) to clear all unread missed calls at once.
+- **Single-number history**: open any call's details and click **Show Only This Number** to list every call with that contact.
+
+The filters stay at the top as you scroll. Open a row to check the number and call direction before calling back.
+
+## Listen to Recordings and Read Transcripts
+
+Open a call entry to inspect its details. At the top you can click **Call Back** (fills the number into the dialer without dialing immediately). Below, details show **Caller ID** (where you can label the number; see [Identify Callers with Caller ID](/en/guides/calls/caller-id/)), **Call Quality** (score, packet loss, and delay), **Recording**, and **Transcript**.
+
+![Call detail view showing Call Back and Show Only This Number above Other Party and This Device recordings and sentence-by-sentence Transcript](../../../guides/calls/images/call-records/record-detail.png)
+
+### Why Recordings Are Saved as Two Separate Files
+
+Each call is recorded as two separate WAV files — **Other Party** and **This Device** — which you can play and download independently (mixed single-track playback and export are not supported). Keeping tracks separate handles mismatched sample rates cleanly (for example, 16 kHz wideband audio from the remote side alongside 8 kHz audio from a local browser), preserves lossless fidelity without drift from packet loss, and lets AI transcription separate speakers accurately.
+
+While a call is still active, the recording panel indicates it is still recording; playback and download become available once the call ends.
+
+### Click a Transcript Line to Jump in the Recording
+
+When AI transcription is enabled, **Transcript** lists each spoken sentence grouped by **Other Party** and **This Device**, with translations underneath if enabled. When recordings are also saved for that call, **clicking any transcript line jumps the corresponding audio track straight to that timestamp and starts playing**. Missed and failed calls do not display a transcript section.
+
+Recordings for each device are grouped by call and direction. Playing voicemail stops recording playback and vice versa. Scroll the page to read longer transcripts of past calls.
+
+## Delete Recordings and Transcripts
+
+Deleting recordings and transcripts for a call **cannot be undone**, while the call log entry itself remains (individual call log rows cannot be deleted manually and are pruned according to data retention settings):
+
+1. Open the call details and click **Delete Recording and Transcript** (shown only when recordings or a transcript exist).
+2. Click **Delete** in the confirmation dialog.
+
+To remove only one side's WAV file, open **Settings › Voice › Call Recording**, expand **Recording Files**, and delete the specific file.
+
+## Retention and Disk Usage
+
+- Call history and call recordings are kept indefinitely by default, while transcripts have a default retention period. Adjust all three under **Settings › Data & Backup › Data Retention**; see [Data Retention](/en/reference/settings/#data-retention).
+- Call recordings also have a total storage cap (default `2 GiB`). Once exceeded, the oldest recording files are deleted automatically without interrupting any call currently being recorded.
+- Manual configuration backups exclude call recordings; to include them, see [Back Up Call Recordings Together](/en/guides/deploy/backup-restore/#back-up-call-recordings-together).

@@ -1,0 +1,95 @@
+---
+title: Back Up and Restore
+description: Export encrypted backups, enable scheduled automatic backups, compact database space, and restore data from a backup archive.
+sidebar:
+  order: 8
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+All nSIM settings, messages, and call history live in a single database, with sensitive credentials encrypted by a master key. Regular backups let you recover quickly from a failed host or accidental deletion.
+
+Web exports and scheduled backups produce the same encrypted archive format, containing a consistent database snapshot, the config file, MMS attachments, Visual Voicemail files, and the master key (`data/secrets/master.key`). Call recordings, runtime logs, and download caches (proxy kernel, EVS codec, carrier configs, and logos) are not included.
+
+Encrypted web exports suit migration and recovery. Stopping nSIM interrupts calls and proxies. To keep the original version too, wait until idle, then stop nSIM and save the configuration, entire data directory and matching binary or image version. An in-app rollback point lasts up to 7 days or until the next update. Manual upgrades create none.
+
+## Export a Backup
+
+1. Open **Settings › Data & Backup**.
+2. Under **Backup**, enter a password in **Backup Password**, then click **Export** on the **Export Backup** row. Your browser downloads an `nsim-backup-<date>-<time>.tar.gz.age` archive.
+
+Because the archive contains your sign-in password hash, master key, all SMS messages, and authenticator secret, anyone holding it has full access to your instance, so nSIM only exports encrypted archives. Backups use the standard [age](https://age-encryption.org) format and can be decrypted with `age -d` even without nSIM. **Keep your backup password safe; if you lose it, the archive cannot be opened.**
+
+## Enable Scheduled Automatic Backups
+
+Scheduled backups can be configured in the web console and take effect immediately without a restart:
+
+1. Open **Settings › Data & Backup** and click **Scheduled Backup**.
+2. Expand **Schedule and Password**, choose the **Frequency** (default: **Daily**) and **Keep Backups** count (default: 7 copies), and enter an **Encryption Password**.
+3. Click **Save and Enable**.
+
+Once saved, **Status** changes to **Enabled**, showing **Next Backup** and **Backup Directory**.
+
+Storing backups on the same disk as the database protects against accidental deletion, not disk failure. Set `backup.dir` in `config/config.yaml` to point backups to a second disk or network storage (see [Configuration File](/en/reference/config-file/#backup); for Docker, bind-mount that target directory into the container too), or sync the backup directory to external storage periodically.
+
+## Restore from Backup
+
+:::danger
+Restoring overwrites all current data, SIM policies, and the master key with the backup's contents. Any messages received or changes made after the backup was created will be lost. After restarting, nSIM applies the SIM policies saved in the backup to every modem.
+:::
+
+Save the current data separately and check that the target version supports the backup’s database schema and data format. For a downgrade, choose a backup matching the old binary and [move the current directories aside](/en/guides/deploy/upgrade/#manual-downgrade). Keep backups private, as SMS translations can also contain personal information.
+
+1. Open **Settings › Data & Backup**. Under **Restore from Backup**, choose your backup archive and enter its **Decryption Password**.
+2. Click **Upload and Verify**. Once verified, the page displays the backup's creation time and contents without modifying your current data.
+3. Confirm everything looks right, click **Restore and Restart**, and type `Restore` when prompted. The page shows "Restoring and Restarting" and is briefly unavailable.
+
+After a few seconds, the page reports "Restored; the service has restarted", and your messages and settings return to the backed-up state.
+
+### Undo an Accidental Restore
+
+Pre-restore files are not deleted immediately; they remain in place with a `.pre-restore` suffix (including the database, `config/config.yaml.pre-restore`, `data/secrets/master.key.pre-restore`, `data/mms.pre-restore/`, and `data/vvm.pre-restore/`; the next restore overwrites them).
+
+If you restored the wrong archive and want to revert, stop nSIM on the host and rename both the database files (along with `-wal` and `-shm`) and `data/secrets/master.key.pre-restore` back to their original names **as a pair** before starting nSIM again. The database and master key must be reverted together, or none of the encrypted credentials in the database can be decrypted.
+
+## Back Up Call Recordings Together
+
+Web backups do not include call recordings. To migrate an entire host or back up recordings as well, stop nSIM and archive the entire `config` and `data` directories (which already include `data/secrets/master.key`).
+
+:::caution
+Always stop nSIM before archiving, and keep `data/secrets/master.key` intact. Copying the database while nSIM is running can corrupt it; losing `master.key` renders your authenticator enrollment and all encrypted credentials in the database unreadable.
+:::
+
+<Tabs syncKey="deploy">
+<TabItem label="Docker">
+
+```bash
+cd /opt/nsim
+docker compose stop
+tar czf /root/nsim-full-backup.tar.gz config data
+docker compose start
+```
+
+</TabItem>
+<TabItem label="Binary">
+
+```bash
+systemctl stop nsim
+tar czf /root/nsim-full-backup.tar.gz -C /opt/nsim config data
+systemctl start nsim
+```
+
+</TabItem>
+</Tabs>
+
+To restore from a full directory archive, stop nSIM, swap both `config` and `data` back into place, and start the service again.
+
+## Compact the Database
+
+You can check the current **Database Size** under **Database** in **Settings › Data & Backup**.
+
+:::caution
+Compaction cannot be canceled once started, and database writes pause until it finishes (active calls are unaffected, and incoming SMS messages are collected afterward). Make sure both the data disk and the temporary directory have free space roughly equal to the current database size before starting.
+:::
+
+Deleting large numbers of messages or history records does not automatically shrink the database file on disk. When disk space is tight, or when the interface displays **Manual Compaction Required**, click **Compact Database** during a quiet period to reclaim space.

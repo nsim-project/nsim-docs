@@ -1,0 +1,46 @@
+---
+title: nSIM 文档
+description: 在 NAS、Linux 主机或 Windows 电脑上用模组管理蜂窝网络、短信和通话，或用 USB 读卡器通过 VoWiFi 收发短信和接听电话。
+template: splash
+hero:
+  tagline: 把卡接到家里的 NAS、Linux 主机或 Windows 电脑，用浏览器收短信、接电话、管理 eSIM。读卡器走 VoWiFi，移动数据代理需要模组，主机侧 VoLTE 需要 Linux 和支持 QMAP 的兼容高通 QMI 模组。
+  image:
+    file: ../../assets/logo.svg
+  actions:
+    - text: 安装 nSIM
+      link: /guides/deploy/install-docker/
+      icon: right-arrow
+    - text: GitHub 下载
+      link: https://github.com/nsim-project/nsim-release
+      icon: external
+      variant: secondary
+    - text: 在线体验
+      link: https://preview.nsim.cc
+      icon: external
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## 从哪里读起
+
+<CardGrid>
+	<LinkCard title="用 Docker 安装" description="在 Linux 主机或 NAS 上启动 nSIM，再走完首次使用引导。" href="/guides/deploy/install-docker/" />
+	<LinkCard title="在 Windows 上安装" description="纯 Go 单文件版，支持三架构、系统托盘、Windows 服务与自动更新。" href="/guides/deploy/install-windows/" />
+	<LinkCard title="从插上模组到收发第一条短信" description="本地卡从这里开始，接管模组、设好卡策略、收发一条短信。" href="/start/first-sms/" />
+	<LinkCard title="打通第一通 VoWiFi 电话" description="先查运营商支持和出口，再测试呼出与接听。" href="/start/first-vowifi-call/" />
+	<LinkCard title="版本更新日志" description="按版本查新功能、兼容性和修复范围。" href="/reference/release-notes/" />
+	<LinkCard title="升级与回退" description="了解应用内自动更新、自动回退，以及手动升级与恢复步骤。" href="/guides/deploy/upgrade/" />
+</CardGrid>
+
+选主机前，先对照[平台支持与功能限制](/reference/platform-support/)，看读卡器、蜂窝联网和通话需要哪些条件。
+
+按现象排查：[模组不出现](/troubleshooting/modems-and-sim/)、[短信发不出](/troubleshooting/sms/)、[通话异常](/troubleshooting/calls/)、[代理连不上](/troubleshooting/proxy/)。
+
+想先弄清 nSIM 怎么工作：[nSIM 怎么认设备和卡](/concepts/devices-and-cards/)、[三种通话方式](/concepts/call-types/)、[两种「代理」](/concepts/two-kinds-of-proxy/)。
+
+已经装好 nSIM？可以[设置对外终端身份](/guides/devices/terminal-identity/)、[翻译短信和通知](/guides/sms/translate-sms/)，或[用自动化脚本保号](/guides/system/automation/)。
+
+:::note
+[在线体验](https://preview.nsim.cc)使用演示数据，可先熟悉常用界面。
+:::
