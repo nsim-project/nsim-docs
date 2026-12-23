@@ -33,6 +33,7 @@ Changing **IP Type** or cycling **Mobile Data** rebuilds the connection and inte
   If the visited network supports only one IP family, switch **IP Type** under **SIM › Advanced** to **IPv4 Only** or **IPv6 Only** and test each.
 
 - **Wrong APN preventing data dial-up**: under **SIM › Advanced**, open **APN**, enter the carrier's APN, and click **Save**. APN changes take effect the next time Mobile Data starts—return to the **SIM** tab and toggle **Mobile Data** off and back on. Check the active APN, IP protocol, and assigned address under **Data Connection** on **Status › Details**.
+- **Network permanently rejected data dial**: if **Connection Stability** (**Mobile Data** track) or device status shows **Network permanently rejected data dial**, the carrier permanently refused the data session and nSIM paused automatic redialing. Verify your data allowance, roaming permissions, and APN, then toggle **Mobile Data** off and back on under the **SIM** tab.
 - **Plan does not include data in the current region**: confirm the plan has a data allowance and that international data roaming is enabled with the carrier.
 
 Rotating the IP disconnects active data and proxies. Confirm the data connection is up and wait until idle before using **Rotate IP**.

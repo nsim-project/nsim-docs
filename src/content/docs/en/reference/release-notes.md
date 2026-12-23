@@ -5,6 +5,53 @@ sidebar:
   order: 12
 ---
 
+## v0.0.6
+
+See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for the release date and available packages.
+
+v0.0.6 adds multi-track cellular connection stability monitoring (4G/5G registration, mobile data, and VoLTE), separate attribution for software update and rollback downtime, on-demand carrier config checks and ODSA-only Apple/iOS-to-Android fallback, active-session reconnect notices for global terminal profile changes, Windows WASAPI USB audio probe fixes, an updated IMS stack, and auto-update reliability improvements.
+
+### Before You Upgrade
+
+:::caution
+Upgrading restarts nSIM and interrupts active calls, SMS delivery, and proxy connections. While running, export an [encrypted backup](/en/guides/deploy/backup-restore/) under **Settings › Data & Backup** and keep its passphrase safe. For an offline copy, **stop the service first and copy `config` and all of `data` (including `data/secrets/master.key`)**—never copy live SQLite files while nSIM is running.
+
+- **Database migration**: Data format generation stays at **`1`**. Upgrading from v0.0.5 migrates schema **`84 → 85`** (adding the `connectivity_continuity_segments` table, indexes, and duration constraint to persist cellular registration, mobile data, and VoLTE continuity history, leaving existing SMS, call, VoWiFi continuity, SIM policy, and notification tables untouched). Upgrading directly from v0.0.4 (`83 → 85`), v0.0.3 / v0.0.2 (`78 → 85`), or v0.0.1 (`75 → 85`) applies all skipped migrations in order.
+- **No in-place downgrade**: v0.0.5 and earlier refuse schema `85`. Rollback requires restoring both the previous binary or image and a pre-upgrade database snapshot, and **post-upgrade SMS, call records, and settings are not automatically merged back into the active database**—save current data first. In-app updates keep a local rollback point for **at most 7 days** after healthy commit (the next update may replace it earlier); manual binary or image replacement creates no built-in rollback point.
+:::
+
+1. **Upgrade paths**: Eligible Linux (`systemd`/`procd`) and Windows (tray/service) v0.0.5, v0.0.4, and v0.0.3 installations can update under **Settings › About › Software Update**. Docker deployments can switch to `ghcr.io/nsim-project/nsim:0.0.6` and run `docker compose pull && docker compose up -d`. For manual steps, see [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
+2. **Configuration and license**: Relative to v0.0.5, `config.example.yaml` adds, removes, and renames no keys, so existing `config.yaml` files work as-is. The license terms are unchanged and require no re-acceptance.
+3. **Legacy deregister block notices**: Instances previously blocked from auto-installing on v0.0.5 or v0.0.4 by the old `< 95%` deregister gate have that block removed after upgrading to v0.0.6, and stale persisted block notices clear automatically on startup.
+4. **Windows verification boundary**: Cold boot, `-update-selftest`, `nsim.exe probe`, and Quectel EC25 USB audio detection are live-verified on Windows 11 ARM64. Windows cellular WWAN/MBIM runtime, late completion-callback safeguards, and the roaming data guard remain verified via cross-builds and offline simulation tests and **are not yet verified on physical Windows x64 cellular hardware**.
+5. **Post-upgrade checks**: Confirm `GET /ready` returns `status=ok`, `GET /api/system/info` reports `version=v0.0.6`, `secrets.state=ready`, and an empty `storage_warnings` array, then check 4G/VoLTE/VoWiFi connection stability, SIM registrations, SMS, and calling.
+
+### Multi-Track Connection Stability and Update Attribution
+
+- **Three new cellular continuity tracks**: Extends stability monitoring beyond VoWiFi with independent per-SIM tracks for **Cellular Network** (`cellular_reg`), **Mobile Data** (`cellular_data`), and **VoLTE** (`volte`), persisting live state, historical segments, outage causes, and 24-hour / 7-day uptime across restarts, slot handovers, and SIM swaps.
+- **State clarity and permanent dial-rejection hold**: Explicitly separates disabled, unsupported, unknown, and real outages; exposes a read-only hold state when the carrier permanently rejects mobile data dialing (`data_dial_hold`, 3GPP SM/ESM causes); and guards Windows mobile data status against late failure callbacks overwriting active sessions.
+- **Software update and rollback attribution**: Brief outages caused by in-app software updates and rollbacks are labeled separately as **Software update** or **Software rollback** in VoWiFi and cellular continuity timelines (including short maintenance windows) instead of generic restarts, while crashes, pre-existing failures, and uncertain outages longer than 10 minutes remain conservatively classified.
+
+### ODSA Hardening, On-Demand Carrier Config Check, and Global Terminal Identity
+
+- **On-demand carrier config check and SIM-swap isolation**: Normal browsing stays read-only against local cache; only operations requiring newly introduced dedicated keys (such as ODSA) fetch signed carrier config updates on demand when missing (honoring rate limits, backoff, and signature checks without interrupting active calls or registrations) and display actionable hints when still missing or unavailable. Modem and reader views and ODSA dialogs isolate state across SIM swaps, clearing stale URLs, form fields, and session state automatically.
+- **ODSA-only Apple/iOS-to-Android fallback**: When the active global or per-device profile is Apple/iOS (including default iPhone 18 Pro Max), experimental GSMA TS.43 ODSA automatically uses a standard Android flagship profile (`Galaxy S24 Ultra` / `SM-S928B`) strictly inside ODSA without affecting VoWiFi, VoLTE, or eSIM download TAC. Android profiles pass through untouched, per-request overrides are honored, and the ODSA dialog displays the outbound **ODSA Terminal Identity** with an inline note.
+- **Token isolation, response compatibility, and redacted diagnostics**: Permanent ODSA session tokens are isolated by `(iccid, server_url, app_id, terminal_id)`, cleared immediately on global or per-device terminal identity changes, and retried at most once with full EAP-AKA if a cached token expires or receives an unexpected response. Supports GSMA TS.43 `text/vnd.wap.connectivity-xml` and OMA XML-to-JSON decoding with redacted `Warn` diagnostics even outside debug mode (never logging tokens, IMSI, EAP_ID, UserData, or activation codes).
+- **Global terminal profile consistency and reconnect notice**: Updating **Settings › Managed Devices › Default Terminal Profile** symmetrically refreshes SIM profile caches for affected modems and readers without dropping active VoWiFi/VoLTE sessions, and returns `active_session_count` so Settings informs you when active global-inheriting sessions require reconnecting.
+
+### Windows Audio Probe, Auto-Update, and Stack Improvements
+
+- **Windows WASAPI USB audio probe and composite parent correlation**: Fixes Windows audio endpoint instance ID lookup in `nsim.exe probe` and device audio matching (prioritizing `PKEY_Device_InstanceId` with safe fallbacks), restoring USB sound card reporting in `probe` and multi-modem USB composite parent correlation while keeping probe output free of private information.
+- **IMS stack upgraded to `imsue v0.5.2`**: Upgrades `imsue` from `v0.5.1` to **`v0.5.2`**, canonicalizing IPv6 literals in SIP `Via sent-by` comparisons and aligning lazy-reconnected TCP transport before sending shutdown deregistration so carrier `200 OK` responses are not misclassified as timeouts.
+- **Auto-update reliability and consecutive daily release selection**: Removes the `< 95%` deregister-rate auto-install block while preserving per-stack (VoWiFi and host-side VoLTE) shutdown deregister history (`data/update-deregister-history.json`, last 10 shutdowns) for read-only troubleshooting. Across consecutive daily releases, selects the newest signed, non-revoked release that has completed the 48-hour wait period (same-version channel re-signs no longer reset the wait) and safely cleans obsolete staged packages while protecting active, in-flight, and rollback files. Official releases now verify all assets inside a managed draft before atomic publication.
+
+### API Changes and Platform Support
+
+- **OpenAPI specification**: Remains OpenAPI `3.1.0`, `info.version` **`5.2.0`** (351 paths, 435 operations, 90 dangerous operations, 536 schemas—up from 515).
+  - Adds three endpoints: `GET /api/connectivity/continuity`, `GET /api/devices/{device_id}/connectivity/continuity`, and `POST /api/devices/{device_id}/odsa/actions/refresh-config`.
+  - Schema updates: optional `data_dial_hold` on `DeviceMgmtListItem` and `DeviceOverviewLiteItem`; optional `maintenance_reasons` on `VoWiFiContinuityBucket`; required `active_session_count` on `TerminalIdentitySettingsResponse`; optional `fallback_from` on `OdsaDefaultTerminal`; `config_status`, `config_checked_at`, `config_retry_after_seconds`, `config_not_published`, and `config_rate_limited` on `OdsaDiscoveryEntitlement`, plus `OdsaCarrierConfigRefreshResponse`, error codes `odsa_carrier_config_key_unsupported` / `odsa_carrier_config_refresh_failed`, and a `409` response on ODSA discovery; `SystemUpdateDeregisterGate` keeps its exact 6-field schema for backward compatibility (`allowed` is always `true`).
+- **Architecture tiers**: Unchanged from v0.0.5 (Tier-1: Linux `amd64`/`arm64` and Windows `amd64`/`arm64`; experimental Tier-2: Linux `armv7`/`armv6`/`386`/`riscv64`/`ppc64le`/`loong64` and Windows `386`; container images cover seven Linux architectures, excluding `loong64`).
+
 ## v0.0.5
 
 See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for the release date and available packages.

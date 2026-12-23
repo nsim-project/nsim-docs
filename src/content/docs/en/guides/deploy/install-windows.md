@@ -14,7 +14,7 @@ Run nSIM in the Windows tray or as a service. USB card readers can use Windows P
 - Download the binary for your architecture and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) (filenames follow the pattern `nsim_<version>_windows_amd64.exe`).
 
 :::caution
-Before inserting an overseas SIM, disable auto-connect and data roaming in Windows **Settings › Network & internet › Cellular**. `WwanSvc` may connect before nSIM starts, after it stops, or after wake; Windows protection applies only while nSIM is running on uniquely bound managed WWAN adapters and **cannot guarantee zero roaming charges**. A standard user can bind a per-SIM proxy but cannot raise the cellular metric (route protection degrades visibly). Even when an Administrator or service sets it to `5000`, that only lowers priority, so the PC can still use SIM data if Wi-Fi or Ethernet drops. An opt-in Administrator option `windows_guard.experimental_disable_default_routes` defaults to off (see [Config File](/en/reference/config-file/#windows_guard)). Windows roaming protection and experimental routing are not yet verified on physical Windows hardware; see [Prevent Roaming Charges](/en/guides/devices/prevent-roaming-charges/).
+Before inserting an overseas SIM, disable auto-connect and data roaming in Windows **Settings › Network & internet › Cellular**. `WwanSvc` may connect before nSIM starts, after it stops, or after wake; Windows protection applies only while nSIM is running on uniquely bound managed WWAN adapters and **cannot guarantee zero roaming charges**. A standard user can bind a per-SIM proxy but cannot raise the cellular metric (route protection degrades visibly). Even when an Administrator or service sets it to `5000`, that only lowers priority, so the PC can still use SIM data if Wi-Fi or Ethernet drops. An opt-in Administrator option `windows_guard.experimental_disable_default_routes` defaults to off (see [Config File](/en/reference/config-file/#windows_guard)). Cold boot, update self-test, `nsim.exe probe`, and Quectel EC25 USB audio detection are live-verified on Windows 11 ARM64, while Windows cellular WWAN/MBIM runtime, roaming protection, and experimental routing are not yet verified on physical Windows x64 cellular hardware; see [Prevent Roaming Charges](/en/guides/devices/prevent-roaming-charges/).
 :::
 
 ## Recommended Installation Directory
@@ -36,7 +36,7 @@ Both installation examples overwrite any existing executable at the destination.
 Put the downloaded `.exe` and `SHA256SUMS` from the same release in one folder, verify the SHA-256 digest in PowerShell, and copy the file to `%LOCALAPPDATA%\nSIM\nsim.exe` (adjust the version and architecture as needed):
 
 ```powershell
-$bin = 'nsim_v0.0.3_windows_amd64.exe'
+$bin = 'nsim_v<version>_windows_amd64.exe'
 $actual = (Get-FileHash -Algorithm SHA256 $bin).Hash.ToLower()
 $expected = (Select-String -Path .\SHA256SUMS -Pattern "(^|\s)\*?$([regex]::Escape($bin))$").Line.Split()[0].ToLower()
 if (-not $expected -or $actual -ne $expected) { throw "SHA-256 verification failed" }
@@ -79,7 +79,7 @@ When running as a `LocalSystem` service, place `nsim.exe` in an NTFS directory w
 
 ```powershell
 New-Item -ItemType Directory -Force -Path 'C:\Program Files\nSIM' | Out-Null
-Copy-Item '.\nsim_v0.0.3_windows_amd64.exe' 'C:\Program Files\nSIM\nsim.exe' -Force
+Copy-Item '.\nsim_v<version>_windows_amd64.exe' 'C:\Program Files\nSIM\nsim.exe' -Force
 
 sc.exe create nSIM binPath= "`"C:\Program Files\nSIM\nsim.exe`"" start= auto DisplayName= "nSIM"
 sc.exe start nSIM
@@ -93,7 +93,7 @@ Windows does not support host-side VoLTE. When managing a modem on Windows, nSIM
 
 - While roaming on a uniquely bound managed WWAN adapter, nSIM blocks cellular data by default without affecting voice, SMS, AT control, or your saved normal **Mobile Data** preference. To use roaming data after checking carrier rates, explicitly confirm **Allow Roaming Data** on the device page (applies only to the current SIM and session; roaming charges may apply) and click **Revoke Roaming Data** anytime to disconnect. Unbound or ambiguous adapters are never blindly disconnected.
 - Close any program holding the COM port. AT supports scanning and manual operator selection. VoWiFi over AT alone is experimental and requires firmware that can authenticate the SIM in Airplane Mode.
-- Data, IP rotation and per-SIM proxies require a unique WWAN adapter match. For native calls WASAPI separately matches the modem’s recording and playback devices. Ambiguous matches never fall back to the PC’s microphone or speakers.
+- Data, IP rotation and per-SIM proxies require a unique WWAN adapter match. For native calls, WASAPI separately matches the modem’s recording and playback devices (run `nsim.exe probe` to check detected USB sound cards and composite parent grouping without exposing private information). Ambiguous matches never fall back to the PC’s microphone or speakers.
 - See [Platform Support and Limitations](/en/reference/platform-support/) for other differences.
 
 ## Next Steps

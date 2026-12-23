@@ -96,6 +96,7 @@ Two key entries live inside the status section:
 
 - **Network Details** shows the serving network, cell and data adapter. Native Windows cannot directly read the modem’s IMS registration status.
 - Locking to another network may interrupt service or incur roaming fees. Signal loss will not automatically restore selection. **Network Selection** supports scanning and manual selection, including Windows modems with the required AT commands.
+- **Connection Stability** (with **All SIMs** overview) tracks 24-hour and 7-day continuity across four independent tracks: **Cellular Network**, **Mobile Data**, **VoLTE**, and **VoWiFi**. Disabled, unsupported, or unknown intervals are excluded from uptime and outage counts; brief outages caused by in-app software updates or rollbacks are labeled separately as **Software update** or **Software rollback**; if the carrier permanently rejects mobile data dialing, the **Mobile Data** track shows **Network permanently rejected data dial** and pauses automatic redialing.
 
 ## Modem Tab
 

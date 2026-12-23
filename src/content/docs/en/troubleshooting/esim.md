@@ -72,3 +72,9 @@ Every download, enable, disable, or delete operation makes the eUICC generate a 
   :::
 
   If the carrier server permanently rejects it (`4xx`), the server is decommissioned, or the notification has no address, resending will not succeed—once confirmed, click **Remove from Card**.
+
+## Carrier eSIM Transfer (ODSA) Missing Server or Rejected
+
+- **No Carrier Candidates listed**: If the dialog reports that local carrier config lacks dedicated ODSA entries, click **Check Carrier Config Update** to check for signed updates on demand. If no preset URL is available afterward, or if the distribution service is rate-limited or has not published that network yet, enter the carrier’s HTTPS Entitlement server URL manually.
+- **Carrier reports incompatible device or declines eligibility**: Check **ODSA Terminal Identity** in the dialog. When your global or device profile is Apple/iOS, ODSA automatically uses a standard Android profile by default without affecting VoWiFi, VoLTE, or eSIM download TAC; to try another model for that request, expand **Advanced Protocol & Terminal Options** and change **Terminal Profile Preset**. Some carriers still restrict ODSA to specific plans or devices.
+- **Dialog shows SIM card changed on this device**: nSIM detected a SIM change or instability and cleared the previous SIM’s URLs, form fields, and session state automatically. Wait for the SIM to stabilize, click **Rediscover**, and verify the source and target cards before continuing.

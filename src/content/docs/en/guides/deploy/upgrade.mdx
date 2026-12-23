@@ -23,7 +23,7 @@ After setup and license acceptance, these defaults apply under `systemd`, `procd
 
 - **Check Automatically**: Periodically fetches and verifies signed channel pointers and release manifests from GitHub Releases.
 - **Download Automatically**: Stages and SHA-256 verifies the binary in the background without interrupting calls or proxies.
-- **Install Automatically When Idle** checks for releases at least 48 hours old between 03:00 and 05:00 server time. Calls, recent SMS activity, SIM switching, backups or active proxies delay installation. You can set a window spanning midnight.
+- **Install Automatically When Idle**: Checks between 03:00 and 05:00 server time for releases at least 48 hours old. Across consecutive daily releases, nSIM selects the newest signed release that has completed the 48-hour wait so frequent releases or channel re-signs do not stall installation. Calls, recent SMS activity, SIM switching, backups or active proxies delay installation; shutdown deregistration stats are kept for read-only diagnostics and do not block automatic installation. You can set a window spanning midnight.
 
 If you prefer to control every restart yourself, turn off **Install Automatically When Idle** anytime under **Settings › About › Software Update**, or uncheck **自动更新** (Auto-Update) in the Windows system tray right-click menu (the two toggles stay in sync). **Cancel** stops only the current attempt; use **Skip This Version** to pass over a specific release.
 
@@ -47,9 +47,9 @@ Windows keeps the previous executable for automatic rollback if the new version 
 
 Manual upgrades interrupt calls and proxies and **do not create an in-app rollback point**. Use this method for Docker or when in-app installation checks fail.
 
-Data format generation stays at `1`, and upgrading across releases applies any intermediate database schema migrations in order (v0.0.1 uses schema `75`, v0.0.2 / v0.0.3 use `78`, v0.0.4 uses `83`, and v0.0.5 uses `84`); older binaries cannot open a newer migrated schema. When upgrading from v0.0.3 or earlier without an explicit `server.port`, the default port changes to `6746`; when upgrading from v0.0.1, the default external terminal profile changes from Galaxy A55 to iPhone 18 Pro Max (explicit valid profiles remain active). Review every skipped release in [Release Notes](/en/reference/release-notes/) first.
+Data format generation stays at `1`, and upgrading across releases applies any intermediate database schema migrations in order (v0.0.1 uses schema `75`, v0.0.2 / v0.0.3 use `78`, v0.0.4 uses `83`, v0.0.5 uses `84`, and v0.0.6 uses `85`); older binaries cannot open a newer migrated schema. When upgrading from v0.0.3 or earlier without an explicit `server.port`, the default port changes to `6746`; when upgrading from v0.0.1, the default external terminal profile changes from Galaxy A55 to iPhone 18 Pro Max (explicit valid profiles remain active). Review every skipped release in [Release Notes](/en/reference/release-notes/) first.
 
-The Linux commands below assume `/opt/nsim`, and the Windows example assumes `%LOCALAPPDATA%\nSIM`. Replace `<version>` with the target published release version (Docker image tags omit the leading `v`, e.g. `0.0.4`). Docker must mount the entire `data` directory at `/app/data`, including `data/secrets/master.key`.
+The Linux commands below assume `/opt/nsim`, and the Windows example assumes `%LOCALAPPDATA%\nSIM`. Replace `<version>` with the target published release version (Docker image tags omit the leading `v`, e.g. `0.0.6`). Docker must mount the entire `data` directory at `/app/data`, including `data/secrets/master.key`.
 
 :::caution
 The full-directory backup archives below are unencrypted and include your master key. Restrict read access to yourself and encrypt them before moving them off the host. Stop immediately if any step fails.
@@ -133,7 +133,7 @@ If running as a Windows Service, replace `$appDir` with your service directory a
 
 1. Wait 10–30 seconds, then open the web console. If the release updates the license, review and accept **License Terms** after signing in.
 2. Check the new version under **Settings › About** and confirm there are no **Master Key** or **Storage Location** warnings under **Settings › Data & Backup**.
-3. Check **Settings › About › Software Update** to confirm in-app update status, then verify your SIMs, VoWiFi registration, pending SIM switches, and next automation runs.
+3. Check **Settings › About › Software Update** to confirm in-app update status, then verify your SIMs, 4G/VoLTE/VoWiFi **Connection Stability**, pending SIM switches, and next automation runs. Brief downtime from in-app software updates or rollbacks is labeled separately as **Software update** or **Software rollback** on stability timelines rather than generic restarts.
 
 For `/ready` and `/api/ready`, only `status` equal to `ok` indicates readiness. Process handover can return HTTP 200 with `maintenance`, and startup can return HTTP 503 with `not_ready`. For other 503 responses, wait as directed by `Retry-After`. If the service stays unavailable, check container logs, `journalctl -u nsim -f` on Linux, or `logs\app.log` on Windows.
 
@@ -158,7 +158,7 @@ To proceed, enter the target version as prompted and confirm. On Windows, the ex
 
 Manual upgrades create no in-app rollback point. Before downgrading, confirm whether the target version supports the current database schema and configuration.
 
-When downgrading across a database schema change (for example, from v0.0.5 schema `84` to v0.0.4 schema `83`, from v0.0.4 to v0.0.3 / v0.0.2 schema `78`, or from v0.0.3 / v0.0.2 to v0.0.1 schema `75`), restore the matching pre-upgrade binary or image, configuration, and data directory together. Never point an older release at a newer schema or mix a database with WAL files from another time.
+When downgrading across a database schema change (for example, from v0.0.6 schema `85` to v0.0.5 schema `84`, from v0.0.5 to v0.0.4 schema `83`, from v0.0.4 to v0.0.3 / v0.0.2 schema `78`, or from v0.0.3 / v0.0.2 to v0.0.1 schema `75`), restore the matching pre-upgrade binary or image, configuration, and data directory together. Never point an older release at a newer schema or mix a database with WAL files from another time.
 
 :::danger
 Restoring the pre-upgrade backup replaces configuration and data. Newer messages and changes will not merge back in. Old SIM policies may trigger roaming fees. Check your plans, save current data and wait for calls and tasks to finish before stopping nSIM.

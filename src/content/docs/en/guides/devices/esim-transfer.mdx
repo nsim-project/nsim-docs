@@ -17,7 +17,9 @@ Submitting a transfer request can deactivate your physical SIM immediately. Clos
 
 This workflow still needs testing on a live carrier network. Once nSIM recognizes an eUICC, look for **Carrier Transfer (ODSA)** on the device’s **eSIM** tab.
 
-Check the source and target SIMs, carrier and device capabilities. If **Entitlement Server** lists no **Carrier Candidates**, ask your carrier for the HTTPS server address and enter it. Verify the address and select **Check Eligibility**. The carrier can still decline a transfer after a successful check.
+Check the source and target SIMs, carrier and device capabilities. Opening the dialog reads the local carrier configuration cache first without interrupting active calls or registrations. If **Entitlement Server** reports that the local cache lacks dedicated ODSA entries, click **Check Carrier Config Update** to fetch signed updates on demand, or ask your carrier for the HTTPS server address and enter it manually. Verify the address and select **Check Eligibility**. The carrier can still decline a transfer after a successful check.
+
+The summary card shows the outbound **ODSA Terminal Identity**. When your global or device profile is Apple/iOS (such as the default iPhone 18 Pro Max), ODSA automatically uses a standard Android flagship profile (Galaxy S24 Ultra) by default **without affecting VoWiFi, VoLTE, or eSIM download TAC**. To override the profile or terminal fields for a single request, expand **Advanced Protocol & Terminal Options** and adjust **Terminal Profile Preset**. If the SIM changes or becomes unstable while the dialog is open, nSIM clears the previous SIM’s URLs, number, form fields, and session state automatically to prevent cross-card submission—click **Rediscover** before continuing.
 
 The regular SIM notice may offer a transfer option. However, the **eSIM** tab disappears once a modem confirms a regular SIM, and readers show this tab only for an eUICC. If you cannot find the option, ask your carrier about other transfer methods. The missing tab alone says nothing about eligibility.
 

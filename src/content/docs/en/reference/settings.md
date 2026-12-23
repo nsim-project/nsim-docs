@@ -67,7 +67,7 @@ Also reachable from **Voice › More › Voice Settings**.
 | --- | --- |
 | **Region** | Country or region where the host runs, used for roaming detection and VoWiFi local direct routing; see [Local Direct](/en/concepts/vowifi-egress/#local-direct). Changing it does not immediately drop active VoWiFi tunnels — the UI prompts you to reconnect |
 | **Public URL** | External address used in notification deep links and Linphone setup, such as `https://nsim.example.com` |
-| **Default Terminal Profile** | Shared by modems and readers without overrides. Saving a built-in profile clears the four custom fields. See [Set the External Terminal Identity](/en/guides/devices/terminal-identity/) |
+| **Default Terminal Profile** | Shared by modems and readers without overrides. Applies immediately to new connections and shows a reconnect notice when active VoWiFi/VoLTE sessions inherit the global default; saving a built-in profile clears the four custom fields. See [Set the External Terminal Identity](/en/guides/devices/terminal-identity/) |
 | **Managed Devices** | Lists managed modems and card readers with links to each device page and **Stop Managing** |
 | **Other Devices** | Lists newly connected unmanaged hardware where you can name and **Manage** or **Ignore** it, plus **Rescan**; see [Manage a Modem](/en/guides/devices/adopt-modem/) |
 | **Ignored Devices** | Shown only when hardware has been ignored; provides **Stop Ignoring** |

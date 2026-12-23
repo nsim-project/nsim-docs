@@ -15,7 +15,9 @@ If you’re using a custom profile, saving a built-in profile clears `manufactur
 
 Open **Settings › Managed Devices › Default Terminal Profile** and search by brand, model, model code, or TAC. The default is iPhone 18 Pro Max. The 34 built-in profiles cover 8 Apple iPhone, 18 Samsung Galaxy, and 8 Google Pixel models.
 
-When starting an IMS session, nSIM picks the SIP User-Agent for the active profile. Apple uses an iOS format. Google Pixel and Samsung Galaxy each have their own rules. You don’t need to enter anything manually. Passing more specific Apple identifiers through for individual carriers is currently unsupported.
+Changing **Default Terminal Profile** applies immediately to new connections on devices without a per-device override **without dropping active calls or registrations**. When active VoWiFi or host-side VoLTE sessions inherit the global default, both the setting row subtitle and the save notification show how many active sessions require reconnecting to switch.
+
+When starting an IMS session, nSIM picks the SIP User-Agent for the active profile. Apple uses an iOS format. Google Pixel and Samsung Galaxy each have their own rules. You don’t need to enter anything manually. Passing more specific Apple identifiers through for individual carriers is currently unsupported. For experimental [Carrier Transfer (ODSA)](/en/guides/devices/esim-transfer/), an active Apple/iOS profile automatically falls back to a standard Android flagship profile strictly inside ODSA without affecting VoWiFi, VoLTE, or eSIM download TAC (you can still override it per request in the ODSA dialog); changing the global or per-device profile also clears cached ODSA session tokens for affected SIMs.
 
 ## Override One Device
 

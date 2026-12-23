@@ -5,6 +5,53 @@ sidebar:
   order: 12
 ---
 
+## v0.0.6
+
+发布日期及可用安装包以 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 为准。
+
+v0.0.6 新增 4G/5G 驻网、移动数据与 VoLTE 多轨连接稳定性监控、应用内更新与回滚停机独立归因、ODSA 运营商配置按需核验与 Apple/iOS 到 Android 自动回退、全局改机型活跃会话重连提示，修复 Windows WASAPI USB 声卡探测并升级底层 IMS 协议栈与自动更新可靠性。
+
+### 升级前必读
+
+:::caution
+升级会重启服务并中断正在进行的通话、短信收发与代理连接。请先在运行状态下经「设置 › 数据与备份」导出[加密备份](/guides/deploy/backup-restore/)并妥善保存备份口令；如需离线整目录副本，**请先停止服务再完整复制 `config` 与整个 `data` 目录（含 `data/secrets/master.key`）**，不要在进程运行时直接复制 SQLite 数据库文件。
+
+- **数据库迁移**：数据格式代保持 **`1`**。从 v0.0.5 升级执行 **`84 → 85`**（新增 `connectivity_continuity_segments` 表及索引与时长约束，用于持久化记录 4G/5G 驻网、移动数据与 VoLTE 连接连续性历史，不改动既有短信、通话、VoWiFi 连续性、卡策略与通知渠道表）；从 v0.0.4（`83 → 85`）、v0.0.3 / v0.0.2（`78 → 85`）或 v0.0.1（`75 → 85`）直升会按序执行跨过的全部中间迁移。
+- **不可原地降级**：v0.0.5 及更早版本无法打开 85 号结构数据库。回退须同时恢复旧程序或旧镜像与升级前数据库快照，**恢复后升级以来的新增短信、通话记录与设置不会自动合回在线库**，回退前请先另存现库。应用内更新健康提交后内置本地回退点**最多保留 7 天**（下次更新可能提前替换）；手动换包或更换镜像不生成内置回退点。
+:::
+
+1. **升级方式**：符合条件的 Linux（`systemd`/`procd`）与 Windows（托盘/服务）v0.0.5 / v0.0.4 / v0.0.3 安装可在「设置 › 关于 › 软件更新」检查并安装；Docker 部署切换至 `ghcr.io/nsim-project/nsim:0.0.6` 并执行 `docker compose pull && docker compose up -d`；手动替换方式见[升级与回退](/guides/deploy/upgrade/)。
+2. **配置与许可条款**：相对 v0.0.5，示例配置 `config.example.yaml` 无新增、删除或改名项，现有 `config.yaml` 可继续沿用。许可条款无变更，升级后无需重新同意。
+3. **旧版去注册阻断提示**：此前在 v0.0.5 / v0.0.4 上曾因去注册成功率低于 95% 阻断过自动安装的实例，升级至 v0.0.6 后将取消该阻断，并在启动时自动清理残留的旧阻断提示。
+4. **Windows 真机验证边界**：已在真实 Windows 11 ARM64 环境实机验证冷启动、`-update-selftest`、`nsim.exe probe` 及移远 EC25 USB 声卡探测；Windows 蜂窝 WWAN / MBIM 运行态、移动数据迟到回调防护与漫游数据防护仍经交叉编译与离线模拟测试验证，**尚未在物理 Windows x64 机器上实测真实蜂窝拨号与 COM 回调**。
+5. **升级后核对**：确认 `GET /ready` 返回 `status=ok`，`GET /api/system/info` 的 `version` 为 `v0.0.6`、`secrets.state` 为 `ready`、`storage_warnings` 为空数组，并核查设备页 4G / VoLTE / VoWiFi 连接稳定性、各卡注册状态以及短信与通话功能。
+
+### 多轨连接稳定性与更新停机归因
+
+- **新增三条蜂窝连接连续性轨道**：在原有 VoWiFi 连续性基础上，设备页与总览新增「蜂窝网络」（`cellular_reg`）、「移动数据」（`cellular_data`）与「VoLTE」（`volte`）三条独立轨道，按卡持久化展示实时状态、历史区间、中断原因及 24 小时 / 7 天可用率，覆盖服务重启、同卡跨槽交接与换卡场景。
+- **状态区分与永久拒接暂停**：明确区分未启用、不支持、未知状态与真实中断；新增运营商永久拒绝数据拨号（3GPP SM / ESM 原因）的只读暂停态展示（`data_dial_hold`），并加固 Windows 迟到完成回调防护，避免旧拨号失败通知覆盖已连通的数据状态。
+- **软件更新与回滚停机独立归因**：应用内软件更新与回滚导致的短暂离线，在 VoWiFi 与蜂窝连接稳定性时间线中单独标注为「软件更新」或「软件回滚」（含短维护窗），不再与普通服务重启混在一起；既有故障、异常崩溃及超过 10 分钟无确切边界的停机仍保守归类。
+
+### ODSA 协议加固、运营商配置按需核验与全局终端身份
+
+- **运营商配置按需核验与换卡隔离**：普通浏览页面继续只读本地缓存；仅在打开或执行 ODSA 等需要新专用配置键的操作且本地缓存缺失时，按需拉取签名配置更新（遵守分发站限流、退避与验签，不中断活跃通话或已注册线路），缺失或失败时给出明确提示。同时加固模组与读卡器双入口的 ODSA 弹窗及父子页换卡隔离，换卡时自动清空旧卡地址、表单与会话状态。
+- **ODSA 专属 Apple/iOS 到 Android 自动回退**：当全局或单设备生效机型为 Apple/iOS（如默认 iPhone 18 Pro Max）时，实验性 GSMA TS.43 ODSA 仅在自身协议内自动改用标准 Android 旗舰机型（`Galaxy S24 Ultra` / `SM-S928B`），不影响 VoWiFi、VoLTE 与 eSIM 下载 TAC；Android 机型原样透传，单次请求覆盖严格生效，ODSA 弹窗同步展示实际出站的「ODSA 终端身份」与说明。
+- **令牌隔离、协议兼容与脱敏日志**：ODSA 永久会话令牌按 `(iccid, server_url, app_id, terminal_id)` 隔离，修改全局或单设备对外机型时立即失效旧令牌；复用缓存令牌遇过期或异常响应时清除旧令牌并至多执行一次完整 EAP-AKA 重试。支持 GSMA TS.43 `text/vnd.wap.connectivity-xml` 与 OMA XML-to-JSON 解码，非调试模式下亦输出脱敏 `Warn` 诊断日志（不泄露令牌、IMSI、EAP_ID、UserData 与激活码）。
+- **全局默认机型更新与重连提示**：修改「设置 › 设备接管 › 默认对外机型」时，在不中断运行中 VoWiFi / 主机侧 VoLTE 会话的前提下，对称刷新受影响模组与读卡器的 SIM 画像缓存，并通过 `active_session_count` 在界面提示当前有多少个继承全局机型的活跃会话需要重连切换。
+
+### Windows 声卡探测、自动更新与协议栈改进
+
+- **Windows WASAPI USB 声卡探测与复合父节点关联**：修复 Windows 上 `nsim.exe probe` 与设备音频关联查询音频端点实例 ID 的属性键问题（优先使用 `PKEY_Device_InstanceId` 并保留安全回退），恢复 `probe` 中的 USB 声卡识别与多台同厂默认序列号模组的 USB 复合父节点关联，且保持 `probe` 输出不含隐私信息。
+- **IMS 协议栈升级至 `imsue v0.5.2`**：由 `imsue v0.5.1` 升级至 **`imsue v0.5.2`**，规范化比较 SIP `Via sent-by` 中的 IPv6 字面量，并在空闲断链后的懒重建 TCP 路径发送去注册前对齐传输协议声明，消除运营商已返回 `200 OK` 却被误判为无响应的问题。
+- **自动更新可靠性与高频发版选版**：取消去注册成功率低于 95% 阻断自动安装的限制，保留优雅停机时按 VoWiFi 与主机侧 VoLTE 分栈记录最近 10 次去注册历史（`data/update-deregister-history.json`）供只读排障；连续多日发版时自动选择已满 48 小时等待期且通过验签与撤回校验的最近合格版本（同版本通道续签不重置等待期），并安全清理已失效的旧暂存包；正式版本发布改由受管草稿全量校验资产后再原子公开。
+
+### 接口变化与平台支持
+
+- **OpenAPI 规格**：仍为 OpenAPI `3.1.0`，`info.version` 保持 **`5.2.0`**（351 条路径、435 个操作、90 项危险操作、536 个模型，较 v0.0.5 增加 21 个模型）。
+  - 新增 3 条接口：`GET /api/connectivity/continuity`、`GET /api/devices/{device_id}/connectivity/continuity` 与 `POST /api/devices/{device_id}/odsa/actions/refresh-config`。
+  - 主要模型变更：`DeviceMgmtListItem` 与 `DeviceOverviewLiteItem` 新增可选 `data_dial_hold`；`VoWiFiContinuityBucket` 新增可选 `maintenance_reasons`；`TerminalIdentitySettingsResponse` 新增必填 `active_session_count`；`OdsaDefaultTerminal` 新增可选 `fallback_from`；`OdsaDiscoveryEntitlement` 新增 `config_status`、`config_checked_at`、`config_retry_after_seconds`、`config_not_published`、`config_rate_limited`，配套新增 `OdsaCarrierConfigRefreshResponse`、错误码 `odsa_carrier_config_key_unsupported` / `odsa_carrier_config_refresh_failed` 与 ODSA 发现接口 `409` 响应；`SystemUpdateDeregisterGate` 保持原 6 字段向后兼容（`allowed` 恒为 `true`）。
+- **架构支持分级**：与 v0.0.5 一致（主力支持 Linux `amd64`/`arm64` 与 Windows `amd64`/`arm64`；实验性支持 Linux `armv7`/`armv6`/`386`/`riscv64`/`ppc64le`/`loong64` 与 Windows `386`；容器镜像覆盖 7 种 Linux 架构，不含 `loong64`）。
+
 ## v0.0.5
 
 发布日期及可用安装包以 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 为准。
