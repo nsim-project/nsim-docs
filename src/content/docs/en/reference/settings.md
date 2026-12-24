@@ -151,7 +151,7 @@ Exports automatically redacted, encrypted-by-default diagnostic bundles scoped b
 
 ### Software Update
 
-**Settings › About › Software Update** shows what this deployment supports. Official Linux and Windows releases embed both Ed25519 verification keys and check, download, and install signed updates directly from GitHub Releases (`nsim-project/nsim-release`). Docker deployments display the Docker Compose command to pull a new image; manual upgrades remain available in [Upgrade and Roll Back](/en/guides/deploy/upgrade/#manual-upgrade).
+**Settings › About › Software Update** shows what this deployment supports. Official Linux and Windows releases embed both Ed25519 verification keys and check, download, and install signed updates directly from GitHub Releases (`nsim-project/nsim-release`); if the running version or channel head has been revoked by the publisher, the page shows a clear notice and pauses installing revoked releases. Docker deployments display the Docker Compose command to pull a new image; manual upgrades remain available in [Upgrade and Roll Back](/en/guides/deploy/upgrade/#manual-upgrade).
 
 Success notifications default to off, while failures and automatic rollbacks always notify through alert channels. On supported supervised hosts (`systemd`, `procd`, Windows tray, and Windows Service), the defaults below take effect once initial setup and the current license terms are completed:
 
@@ -168,7 +168,7 @@ Windows updates check actual NTFS write permissions and ACLs. Services must also
 **Version Rollback** appears only while a rollback point is available. After the health check, the previous version is retained for up to 7 days or until the next update. Rollback restarts nSIM, interrupts calls and proxies and may restore earlier configuration. Back up first. See [Roll Back to the Previous Version](/en/guides/deploy/upgrade/#roll-back-to-the-previous-version).
 
 - With compatible database schema and format (`requires_db_rollback=false`), rollback from the UI keeps the current database, including messages received after the upgrade.
-- When snapshot restoration is required, later changes won’t merge back in. The dialog shows the snapshot time, affected SMS and call counts, and where nSIM saves the current database separately.
+- When snapshot restoration is required, later changes won’t merge back in. The dialog shows the snapshot time, affected SMS and call counts, and where nSIM saves the current database separately; after rollback completes, **Software Update** continues showing a copyable **Pre-Rollback Database Preserved** path and keeps **Check for Updates** available.
 
 ## Developer Options
 

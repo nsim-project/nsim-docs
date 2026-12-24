@@ -5,6 +5,54 @@ sidebar:
   order: 12
 ---
 
+## v0.0.7
+
+See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for the release date and available packages.
+
+v0.0.7 fixes a multi-hop in-app update lock caused by stale upgrade history and eliminates phantom version flashing during update checks, while hardening rollback recovery, 120-second trial stability, revoked-version alerts, maintenance-state isolation, update transport security, and release pipeline verification.
+
+### Before You Upgrade
+
+:::caution
+- **One-time manual binary upgrade required for native instances previously upgraded in-app onto v0.0.5 or v0.0.6**: Earlier builds left the prior hop's version in `data/update-state.json` (`to_version`) after a healthy in-app update. On those older binaries, that stale field resets newly discovered updates back to **Up to Date**, preventing them from self-updating to v0.0.7. Perform a **one-time manual binary replacement** using [Manual Upgrade](/en/guides/deploy/upgrade/#manual-upgrade); once on v0.0.7, all subsequent multi-hop in-app updates work normally. **Fresh installs, manually replaced v0.0.5 / v0.0.6 binaries, and managed v0.0.4 / v0.0.3 instances** are unaffected and can upgrade in-app directly. Docker deployments simply update to `ghcr.io/nsim-project/nsim:0.0.7` (or `latest`).
+- **Downtime and backups**: Upgrading restarts nSIM and interrupts active calls, SMS delivery, and proxy connections. While running, export an [encrypted backup](/en/guides/deploy/backup-restore/) under **Settings › Data & Backup** and keep its passphrase safe. For an offline copy, **stop the service first and copy `config` and all of `data` (including `data/secrets/master.key`)**—never copy live SQLite files while nSIM is running. **Manual binary or image replacement creates no built-in rollback point.**
+- **Zero database migration**: Relative to v0.0.6, there is **no database schema change (schema stays `85 → 85`, data format generation `1`)**. Upgrading directly from v0.0.5 (`84 → 85`), v0.0.4 (`83 → 85`), v0.0.3 / v0.0.2 (`78 → 85`), or v0.0.1 (`75 → 85`) applies all skipped migrations in order; review every skipped release first.
+:::
+
+1. **Upgrade paths**: Native Linux and Windows instances previously upgraded in-app to v0.0.5 or v0.0.6 (as well as v0.0.2 / v0.0.1) should follow [Manual Upgrade](/en/guides/deploy/upgrade/#manual-upgrade) with the verified v0.0.7 binary and `SHA256SUMS`. Fresh or manually replaced v0.0.6 / v0.0.5 installations and managed v0.0.4 / v0.0.3 installations can update directly in **Settings › About › Software Update**. Docker deployments switch to `ghcr.io/nsim-project/nsim:0.0.7` and run `docker compose pull && docker compose up -d`.
+2. **Configuration and license**: Relative to v0.0.6, `config.example.yaml` and the license terms are unchanged. Existing `config.yaml` files work as-is with no re-acceptance required.
+3. **Post-upgrade checks**: Confirm `GET /ready` returns `status=ok` and `GET /api/system/info` reports `version=v0.0.7`, `secrets.state=ready`, and an empty `storage_warnings` array. Click **Check for Updates** under **Settings › About › Software Update** and confirm it settles cleanly on **Up to Date** without flashing.
+
+### Multi-Hop In-App Update Hotfix and Safeguards
+
+- **Fixes stale `to_version` multi-hop self-lock**: Historical `to_version` values at or below the running version left in `data/update-state.json` no longer reset newly discovered updates back to **Up to Date** or block background prefetching, manual installs, and idle auto-installs, while preserving cold-boot stale-state cleanup.
+- **Eliminates phantom version flashing while checking**: Starting a check from **Up to Date**, **Unable to Verify**, or other non-available states no longer briefly flashes a target version or available banner while the check is in flight.
+- **Preserves staged fixes under revocation and 7-day rollback metadata**: Revoking the currently running release no longer purges a newer staged fix binary. Manual rollback within the 7-day window backfills the running version when needed so skipped-version tracking (preventing automatic reinstall the next day) and audit metadata stay intact.
+
+### Rollback Recovery, Trial Watchdog, and Handoff Hardening
+
+- **Prevents post-rollback lockouts**: Allows checking for and installing newer fixed releases after an automatic rollback or after a failed rollback attempt that left no binary/database mismatch. Extends slow-architecture (ARM / RISC-V / Loong64 / 386) rollback config-preflight timeout to at least 30 seconds, stops side-effect-free preflight aborts from latching a rollback-failed state, and clears pending rollback state on Windows if preflight or guard launch fails.
+- **Eliminates false trial rollbacks on large databases**: Defers startup audit log scrubbing and full SQLite `VACUUM` compaction until after the 120-second trial commits as healthy, aligns in-process trial health with out-of-process guard checks, and extends the Windows guard commit grace period to 330 seconds so large databases do not trigger false rollbacks.
+- **Host and Windows handoff reliability**: Adds a startup-hang watchdog escape path, fail-closed live database metadata inspection during rollback, and backward-clock-safe 7-day rollback expiration; automatically cleans obsolete binaries under the `symlink` layout while protecting the active version and 7-day rollback target; resolves custom Windows service names via process PID against the Service Control Manager; and relaunches the Windows tray automatically if shutdown fails midway.
+
+### Revoked-Version Alerts, Maintenance Isolation, and Web UI
+
+- **Revoked-version alerts and localized errors**: Detects when the running release has been revoked (`current_version_revoked`, persisted across restarts) and shows **Current Version Revoked** under **Settings › About › Software Update** with guidance to roll back or install a fixed release. Pauses installation with **Release Revoked** when the channel head is revoked while keeping pointer freshness updated. Adds 9 dedicated `update_*` API error codes and structured `last_error_code` so the English UI no longer surfaces raw Chinese error messages.
+- **Maintenance isolation and UI recovery**: Tags maintenance and admission-freeze `503` responses with `maintenance_reason` (`updating` | `rolling_back` | `restoring`) so backup restores and manual rollbacks are never mislabeled as software updates. Fixes download-cancel broadcast races so action buttons stay responsive, keeps **Check for Updates** available after rollback states, shows a copyable **Pre-Rollback Database Preserved** path after cross-schema rollbacks, automatically reloads the full page on post-rollback `401` so the matching older web bundle loads cleanly, returns `404` for missing static assets during maintenance, ignores transient proxy-connection count fluctuations during manual force-interrupt checks, surfaces newer releases discovered during the 120-second trial, and supports manual installation of authorized intermediate stepping versions.
+
+### Update Transport Security and Release Pipeline Hardening
+
+- **Transport security and atomic verification-to-execution**: Enforces `HTTPS` and public-network-only access (blocking downgrade redirects and SSRF) on default update sources, and blocks link-local metadata ranges (`169.254.0.0/16`) and cross-origin plaintext on custom sources. Re-verifies install directory permissions before self-test and holds the verified read-only handle open across verification and execution. Routes default channel fallbacks to dual-slot backup assets under `update-channels` so older release pointers cannot bypass revocations.
+- **Release pipeline consistency**: Serializes channel updates under one concurrency lock, moves channel signing and dual-slot verification after asset uploads, adds dual-signing key-rotation checks, prevents overwriting published release tags, and guards multi-arch container `:latest` tags against downgrades.
+
+### API Changes and Platform Support
+
+- **OpenAPI specification**: Remains OpenAPI `3.1.0`, `info.version` **`5.2.0`** (351 paths, 435 operations, 90 dangerous operations, 536 schemas), with backward-compatible additive refinements to software-update schemas:
+  - `SystemUpdateStatus` adds optional read-only fields `current_version_revoked`, `revoked_channel_head`, `last_error_code`, and `rollback_unresolved`; narrows `phase` to 16 exact literals and `attention_kind` to 5 literals (adding `revoked`).
+  - `UpdateMaintenanceError` adds optional `error.details.maintenance_reason` (`updating` | `rolling_back` | `restoring`); `/system/update/{check,policy,skip,install,cancel,rollback}` document `503` responses (plus `409` on `PUT /system/update/policy`).
+  - `ErrorCode` adds 9 dedicated update error codes: `update_signature_invalid`, `update_rollback_failed`, `update_no_update_available`, `update_no_rollback_point`, `update_stepping_required`, `update_check_in_progress`, `update_download_in_progress`, `update_disk_space_insufficient`, and `update_pointer_unavailable`.
+- **Architecture tiers**: Unchanged from v0.0.6 (Tier-1: Linux `amd64`/`arm64` and Windows `amd64`/`arm64`; experimental Tier-2: Linux `armv7`/`armv6`/`386`/`riscv64`/`ppc64le`/`loong64` and Windows `386`; container images cover seven Linux architectures, excluding `loong64`).
+
 ## v0.0.6
 
 See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for the release date and available packages.

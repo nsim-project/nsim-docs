@@ -17,6 +17,10 @@ Installation and rollback restart nSIM, interrupting calls and proxy connections
 
 Check, download and install updates in **Settings › About › Software Update**. Running directly in a Linux terminal disables idle installation. You can still install manually in the web UI if permissions and environment checks pass. Containers lack in-app installation and rollback. See the [platform comparison](/en/reference/platform-support/).
 
+:::note
+If a Linux or Windows instance was **previously upgraded in-app** onto v0.0.5 or v0.0.6, replace the binary once via [Manual Upgrade](#manual-upgrade) to move to v0.0.7 (Docker deployments simply switch images). Fresh installs, manually replaced v0.0.5 / v0.0.6 binaries, and managed v0.0.4 / v0.0.3 instances can upgrade in-app directly; once on v0.0.7, subsequent multi-hop in-app updates work normally.
+:::
+
 ### Automatic Update Defaults
 
 After setup and license acceptance, these defaults apply under `systemd`, `procd`, the Windows tray or a Windows service.
@@ -30,26 +34,28 @@ If you prefer to control every restart yourself, turn off **Install Automaticall
 ### Triggering an Immediate Update
 
 1. Open **Settings › About › Software Update** and click **Check for Updates** (on Windows, you can also right-click the tray icon and choose **检查更新**).
-2. Click **Download and Install** when an update is available, or **Install Now** if it is already staged and verified.
+2. Click **Download and Install** when an update is available, or **Install Now** if it is already staged and verified. If a multi-release jump requires an authorized **Intermediate Version**, the UI guides you to install that stepping release manually first before moving to the latest version.
 3. If active calls, SMS jobs, SIM switches, or backups are running, wait for them to finish if possible. Click **Interrupt & Install** only if you can accept interrupting them.
+
+If the currently running release has been revoked by the publisher, **Software Update** displays **Current Version Revoked** so you can restore the previous version or upgrade to a fixed release promptly. If the channel's latest release is revoked, installation pauses automatically until a fixed release is published.
 
 ### Verification, Rehearsal, and 120-Second Trial
 
 nSIM checks signatures, the program digest and free space, tests the upgrade on a database copy and saves a rollback snapshot. The snapshot is excluded from diagnostic bundles.
 
-After switching to the new version, nSIM runs a 120-second trial and commits the update as healthy only after `/ready` continuously reports `status=ok`. If startup fails or crashes during the trial, the external guard automatically rolls back to the previous version and notifies through your alert channels (success notifications default to off and can be turned on under **Update Options**).
+After switching to the new version, nSIM runs a 120-second trial and commits the update as healthy only after `/ready` continuously reports `status=ok`. Startup database maintenance (audit log scrubbing and full database compaction) is deferred until after healthy commit so large databases do not trigger false rollbacks; manual checks during the trial still report newer releases (installation unlocks once the trial finishes). If startup fails or crashes during the trial, the external guard automatically rolls back to the previous version and notifies through your alert channels (success notifications default to off and can be turned on under **Update Options**). Under the `symlink` layout, obsolete binaries beyond the active version and 7-day rollback target are cleaned up automatically.
 
 ### Windows Update Permissions
 
-Windows keeps the previous executable for automatic rollback if the new version fails the 120-second health check. Updates check actual NTFS permissions. The current account needs write access. Other standard users must not be able to modify the program or its directory. Service accounts also need permission to query, start and stop their service. See [Recommended Installation Directory](/en/guides/deploy/install-windows/#recommended-installation-directory).
+Windows keeps the previous executable for automatic rollback if the new version fails the 120-second health check (with an extended 330-second guard commit grace period for slower hosts and large databases). Updates check actual NTFS permissions: the current account needs write access, and other standard users must not be able to modify the program or its directory. Service mode detects the actual service name automatically (including custom service names), and service accounts also need permission to query, start and stop their service. See [Recommended Installation Directory](/en/guides/deploy/install-windows/#recommended-installation-directory).
 
 ## Manual Upgrade
 
-Manual upgrades interrupt calls and proxies and **do not create an in-app rollback point**. Use this method for Docker or when in-app installation checks fail.
+Manual upgrades interrupt calls and proxies and **do not create an in-app rollback point**. Use this method for Docker, when in-app installation checks fail, or for the one-time jump to v0.0.7 on native instances previously upgraded in-app onto v0.0.5 or v0.0.6.
 
-Data format generation stays at `1`, and upgrading across releases applies any intermediate database schema migrations in order (v0.0.1 uses schema `75`, v0.0.2 / v0.0.3 use `78`, v0.0.4 uses `83`, v0.0.5 uses `84`, and v0.0.6 uses `85`); older binaries cannot open a newer migrated schema. When upgrading from v0.0.3 or earlier without an explicit `server.port`, the default port changes to `6746`; when upgrading from v0.0.1, the default external terminal profile changes from Galaxy A55 to iPhone 18 Pro Max (explicit valid profiles remain active). Review every skipped release in [Release Notes](/en/reference/release-notes/) first.
+Data format generation stays at `1`, and upgrading across releases applies any intermediate database schema migrations in order (v0.0.1 uses schema `75`, v0.0.2 / v0.0.3 use `78`, v0.0.4 uses `83`, v0.0.5 uses `84`, and v0.0.6 / v0.0.7 use `85`); older binaries cannot open a newer migrated schema. When upgrading from v0.0.3 or earlier without an explicit `server.port`, the default port changes to `6746`; when upgrading from v0.0.1, the default external terminal profile changes from Galaxy A55 to iPhone 18 Pro Max (explicit valid profiles remain active). Review every skipped release in [Release Notes](/en/reference/release-notes/) first.
 
-The Linux commands below assume `/opt/nsim`, and the Windows example assumes `%LOCALAPPDATA%\nSIM`. Replace `<version>` with the target published release version (Docker image tags omit the leading `v`, e.g. `0.0.6`). Docker must mount the entire `data` directory at `/app/data`, including `data/secrets/master.key`.
+The Linux commands below assume `/opt/nsim`, and the Windows example assumes `%LOCALAPPDATA%\nSIM`. Replace `<version>` with the target published release version (Docker image tags omit the leading `v`, e.g. `0.0.7`). Docker must mount the entire `data` directory at `/app/data`, including `data/secrets/master.key`.
 
 :::caution
 The full-directory backup archives below are unencrypted and include your master key. Restrict read access to yourself and encrypt them before moving them off the host. Stop immediately if any step fails.
@@ -152,13 +158,13 @@ Check the version and time under **Available Snapshot**, then click the button s
 - **Compatible database**: The UI restores only the binary by default and preserves new data. Explicitly requesting `restore_db` through the API overwrites the database even in this case.
 - **Database restore required**: The dialog lists the snapshot time, subsequent SMS and call counts, and where the current database will be saved separately. Cancel if you still need these records in the UI.
 
-To proceed, enter the target version as prompted and confirm. On Windows, the external guard handles swapping `nsim.update-prev.exe` back into place and verifying readiness.
+To proceed, enter the target version as prompted and confirm. On Windows, the external guard handles swapping `nsim.update-prev.exe` back into place and verifying readiness. After a cross-schema rollback, **Settings › About › Software Update** shows a copyable **Pre-Rollback Database Preserved** path; if the restored database invalidates your browser session, the page reloads automatically so the matching older web interface loads cleanly and prompts you to sign in again. After an automatic rollback (or a failed rollback attempt that left the binary and database untouched), **Check for Updates** remains available to install a newer fixed release.
 
 ### Manual Downgrade
 
 Manual upgrades create no in-app rollback point. Before downgrading, confirm whether the target version supports the current database schema and configuration.
 
-When downgrading across a database schema change (for example, from v0.0.6 schema `85` to v0.0.5 schema `84`, from v0.0.5 to v0.0.4 schema `83`, from v0.0.4 to v0.0.3 / v0.0.2 schema `78`, or from v0.0.3 / v0.0.2 to v0.0.1 schema `75`), restore the matching pre-upgrade binary or image, configuration, and data directory together. Never point an older release at a newer schema or mix a database with WAL files from another time.
+When downgrading across a database schema change (for example, from v0.0.7 / v0.0.6 schema `85` to v0.0.5 schema `84`, from v0.0.5 to v0.0.4 schema `83`, from v0.0.4 to v0.0.3 / v0.0.2 schema `78`, or from v0.0.3 / v0.0.2 to v0.0.1 schema `75`), restore the matching pre-upgrade binary or image, configuration, and data directory together. Never point an older release at a newer schema or mix a database with WAL files from another time.
 
 :::danger
 Restoring the pre-upgrade backup replaces configuration and data. Newer messages and changes will not merge back in. Old SIM policies may trigger roaming fees. Check your plans, save current data and wait for calls and tasks to finish before stopping nSIM.
