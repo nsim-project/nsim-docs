@@ -10,7 +10,7 @@ Use the **SIM** tab to control whether nSIM connects through this SIM. [SIM poli
 ## Before You Begin
 
 - The modem holding the SIM is already managed (see [Manage a Modem](/en/guides/devices/adopt-modem/)) and shows **Online**. SIM policy settings are read-only while a device is offline.
-- Windows needs a unique WWAN adapter match. Linux Docker’s read-only `/sys` default can block QMI mode changes. See the [platform comparison](/en/reference/platform-support/).
+- On Windows, mobile data works either through a uniquely matched WWAN adapter or through WinUSB userspace USB; on macOS, it uses experimental userspace USB. Under Linux Docker's default `usb.transport_mode: auto`, a read-only `/sys` can still block kernel QMI mode changes on modems bound to host kernel drivers. See the [platform comparison](/en/reference/platform-support/).
 
 ## Turn On Mobile Data
 

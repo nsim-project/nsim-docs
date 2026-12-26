@@ -45,7 +45,7 @@ USB 读卡器里的卡同样显示为一台设备，但读卡器本身没有 IME
 | 跟着卡走（按 ICCID） | 跟着设备走（按模组 / 读卡器） |
 | --- | --- |
 | 卡策略（飞行模式、移动数据、VoWiFi / VoLTE 开关） | 设备名称 |
-| VoWiFi 出口规则 | Linux 上的模组通信方式（AT / QMI / MBIM） |
+| VoWiFi 出口规则 | 模组通信方式（AT / QMI / MBIM，含用户态 USB 接入） |
 | 按卡统计的流量额度 | 「高级通话功能」开关 |
 | 未启用 eSIM Profile 预先设好的策略 | 写入模组的底层设置（如开机保持飞行模式、开启 USB 声卡） |
 
@@ -72,7 +72,7 @@ nSIM 通过对比**卡的归属国家**和主机的**「所在地区」**（在�
 
 ## 控制面
 
-Linux 上，nSIM 根据驱动选择 AT、QMI 或 MBIM。Windows 原生版通过 AT 串口接管模组，移动数据需要匹配的 WWAN 网卡。详见[平台支持与功能限制](/reference/platform-support/)。
+Linux 上，nSIM 默认根据内核驱动选择 AT、QMI 或 MBIM；对于无内核驱动的受支持模组（如缺少驱动的 NAS 容器）、绑定 WinUSB 后的 Windows 与原生 macOS，也可经用户态 USB 使用 QMI、MBIM 或 AT（实验性）。Windows 传统模式通过 AT 串口接管模组，移动数据需要唯一匹配的 WWAN 网卡。详见[平台支持与功能限制](/reference/platform-support/)。
 
 ## 相关页面
 

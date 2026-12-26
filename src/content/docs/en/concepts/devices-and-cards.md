@@ -43,7 +43,7 @@ Every SIM is identified by its **ICCID**. Each eSIM profile has its own ICCID, s
 | Follows the SIM (by ICCID) | Follows the Device (by modem / card reader) |
 | --- | --- |
 | SIM policy (**Airplane Mode**, **Mobile Data**, **VoWiFi** / **VoLTE** toggles) | Device name |
-| VoWiFi egress rules | Linux modem connection method (AT / QMI / MBIM) |
+| VoWiFi egress rules | Modem connection method (AT / QMI / MBIM) |
 | Per-SIM data limits | **Advanced Calling** switches |
 | Pre-configured policy for inactive eSIM profiles | Low-level settings written to the modem (such as boot in Airplane Mode and USB audio) |
 
@@ -70,7 +70,7 @@ This affects two behaviors:
 
 ## Control Plane
 
-Linux selects AT, QMI or MBIM according to the driver. On native Windows, nSIM manages the modem via an AT serial port and needs a matching WWAN adapter for mobile data. See [Platform Support and Limitations](/en/reference/platform-support/).
+Linux communicates over AT, QMI, or MBIM using matching kernel drivers (or userspace USB when no kernel driver is bound). On native Windows, nSIM supports either an AT serial port paired with a Windows WWAN adapter or userspace USB (AT / QMI / MBIM) via the inbox WinUSB driver; on native macOS, it uses userspace USB. See [Platform Support and Limitations](/en/reference/platform-support/).
 
 ## Related Pages
 

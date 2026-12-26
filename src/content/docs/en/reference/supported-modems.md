@@ -8,7 +8,7 @@ sidebar:
 Choose a reader or modem based on whether you need to register on a cellular network. Check [Platform Support and Limitations](/en/reference/platform-support/) for drivers and features.
 
 - **For VoWiFi calls and SMS only**, prefer a USB reader. It has no cellular radio. Your plan may still charge for calls and SMS.
-- **For mobile data, proxies or host-side VoLTE**, consider a Quectel EC20. Host-side VoLTE requires Linux and a compatible Qualcomm QMI modem and driver with QMAP support for multiple data channels.
+- **For mobile data, proxies or host-side VoLTE**, consider a Quectel EC20. Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP support for multiple data channels (verified on Linux with `qmi_wwan`; experimental via userspace USB on driverless Linux, Windows WinUSB, and macOS).
 - **M.2 MBIM modems from laptops** lack host-side VoLTE. Some require an FCC unlock first.
 
 Once connected, check **Devices › Modem › Model Capabilities** in the UI or run `nsim probe` on the host for exact device capabilities.
@@ -25,7 +25,7 @@ Inside **Model Capabilities**, each feature is labeled **Verified**, **Datasheet
 
 ## Hardware Comparison
 
-Modem columns assume the listed Linux connection method. Native Windows needs an AT COM port for modem management and a uniquely matched WWAN adapter for data, IP rotation and per-SIM proxies.
+Modem columns assume the listed connection method. Native Windows works either through WinUSB userspace USB or through an AT COM port paired with a uniquely matched WWAN adapter; native macOS uses experimental userspace USB.
 
 | Hardware Class & Typical Models | Tier | eSIM Management | VoWiFi | Mobile Data / Inbound Proxy | VoLTE & Modem Voice |
 | --- | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Modem columns assume the listed Linux connection method. Native Windows needs an
 Hard hardware limits to weigh before buying:
 
 - Generic MBIM modems on Linux may register on cellular networks during VoWiFi use. Prefer a reader for overseas SIMs or check the [insertion order](/en/guides/devices/prevent-roaming-charges/) first.
-- **Host-side VoLTE requires Linux with Qualcomm QMI + QMAP**: Windows, MBIM (USB or PCIe MHI), and AT-only modems do not support host-side VoLTE.
+- **Host-side VoLTE requires Qualcomm QMI + QMAP**: Verified on Linux (`qmi_wwan`) and experimental over userspace USB QMI/QMAP on driverless Linux, Windows WinUSB, and macOS. Traditional Windows WWAN (`wmbclass`), MBIM (USB or PCIe MHI), and AT-only modems do not support host-side VoLTE.
 - **Video calls, RCS, real-time text, and EVS**: Implemented in nSIM's host-side protocol stack independent of modem voice hardware; all are currently experimental — see [Feature Maturity](/en/concepts/maturity/).
 
 ## Detecting Hardware with `nsim probe`
@@ -67,6 +67,8 @@ docker exec nsim /app/nsim probe
 | `--json` | Off | Prints the formatted redacted JSON report to stdout. |
 | `--out <file>` | Empty | Writes the redacted JSON report to the specified file. |
 | `--timeout <duration>` | `3s` | Timeout per active probe query (applies only with `--active`). |
+| `--sys-root <path>` | `/sys` | Override the Linux `sysfs` root path (advanced or offline diagnostics). |
+| `--proc-root <path>` | `/proc` | Override the Linux `procfs` root path (advanced or offline diagnostics). |
 
 The report is redacted. Review it before sharing and include only relevant model, driver and fault details.
 
@@ -92,11 +94,12 @@ nSIM identifies modems using a combination of firmware version prefix, model str
 | Sierra Wireless EM7430 / EM7455 / EM7565 / EM9191 | USB MBIM / QMI | Not supported on MBIM; unverified on QMI | Supported | Some pulled cards require FCC unlock first |
 | SIMCom SIM7600G-H / SIM8200 | QMI / AT | Generic experimental on QMI | Supported | No standard USB audio |
 | Dell / Foxconn DW5821e / DW5930e; Fibocom L850-GL / FM150 / FM350-GL; Telit LN920 | USB / PCIe MHI MBIM | Not supported | Supported | VoWiFi does not disable cellular radio; some pulled cards require FCC unlock |
+| DJI cellular dongles (`2ca3:4006`) and Unisoc USB modems | Userspace USB / AT | Unverified | Firmware-dependent | Recognized by USB ID for userspace USB discovery; verify capabilities with `nsim probe` |
 | SIMCom A7670, AirM2M Air780E, etc. | AT-only + host NIC | Not supported | Firmware-dependent | Standard 3GPP AT and host network interface binding only |
 
 ## USB Smart Card Readers
 
-Common USB CCID and PC/SC smart card readers work plug-and-play on both platforms. On Linux, standard CCID readers are accessed directly via `/dev/bus/usb/` with no extra driver required, supporting multi-slot readers and automatic hang resets, while other readers fall back to PC/SC automatically (the Docker image bundles `pcsc-lite` and `libccid`; on bare metal, install `pcscd` and `libccid` on the host). On Windows, nSIM accesses readers directly through native Windows PC/SC (`WinSCard`) with PnP hot-plug monitoring and no extra daemon. See [Manage SIMs with a USB Card Reader](/en/guides/devices/card-reader/).
+Common USB CCID and PC/SC smart card readers work plug-and-play across Linux, Windows, and macOS. On Linux, standard CCID readers are accessed directly via `/dev/bus/usb/` with no extra driver required, supporting multi-slot readers and automatic hang resets, while other readers fall back to PC/SC automatically (the Docker image bundles `pcsc-lite` and `libccid`; on bare metal, install `pcscd` and `libccid` on the host). On Windows and macOS, nSIM accesses readers directly through native system PC/SC (`WinSCard` on Windows, built-in PC/SC on macOS) with hot-plug monitoring and no extra daemon. See [Manage SIMs with a USB Card Reader](/en/guides/devices/card-reader/).
 
 The optional host autosuspend rule matches standard CCID interfaces. Check vendor-specific classes separately. The [external profile catalog](/en/guides/devices/terminal-identity/) defines protocol identities only. A listed phone model does not imply you can connect that phone to nSIM.
 
@@ -104,12 +107,12 @@ The optional host autosuspend rule matches standard CCID interfaces. Check vendo
 
 | Requirement | Details |
 | --- | --- |
-| Operating system | Linux kernel 5.10+ recommended. Port recovery requires visible, writable USB port controls. Windows 10 / 11 or Server 2016 and later, with cellular data unconfirmed on Server. For macOS use [OrbStack 2.2.3 or later](/en/guides/deploy/try-on-mac/). |
+| Operating system | Linux kernel 5.10+ recommended (port recovery requires visible, writable USB port controls). Windows 10 / 11 or Server 2016 and later, with WWAN cellular data unconfirmed on Server. Experimental native [macOS 13.0+](/en/guides/deploy/try-on-mac/) on Apple Silicon or Intel (or Linux via OrbStack 2.2.3+). |
 | Memory | 512 MiB or more available RAM recommended; not recommended on hosts with 256 MiB or less. |
-| Storage | `data/` must reside on a local POSIX file system (ext4, xfs, btrfs, etc.) on Linux or a local NTFS volume with persistent ACLs on Windows (FAT32, exFAT, NFS, and SMB are not supported). Reserve at least 1 GiB of free space. |
+| Storage | `data/` must reside on a local POSIX file system (ext4, xfs, btrfs, etc. on Linux; local APFS recommended on macOS) or a local NTFS volume with persistent ACLs on Windows (FAT32, exFAT, NFS, and SMB are not supported). Reserve at least 1 GiB of free space. |
 | Connection & power | USB or PCIe MHI; use an externally powered USB hub when running multiple USB modems. |
-| System drivers & APIs | Linux: `option` / `cdc_acm` (AT serial), `qmi_wwan` or `cdc_mbim` / MHI (control port & network interface), `snd_usb_audio` (native voice audio). Windows: native `WinSCard` (card readers), WWAN / MBN and COM serial ports (modems), WASAPI (modem native voice audio). |
-| Ports & bare-metal deps | Web UI defaults to TCP 6746 (Windows first-run bootstrap binds `127.0.0.1:6746`). Bare-metal Linux QMI recommends `qmi-proxy` from `libqmi` (bundled in Docker) — see [Install qmi-proxy](/en/guides/deploy/install-binary/#install-qmi-proxy). Windows has zero external runtime dependencies. |
+| System drivers & APIs | Linux: `option` / `cdc_acm`, `qmi_wwan` or `cdc_mbim` / MHI, `snd_usb_audio`, or `/dev/bus/usb` userspace USB. Windows: native `WinSCard` (card readers), inbox `WinUSB` (userspace USB modems) or WWAN / MBN + COM serial ports, WASAPI (modem native voice audio). macOS: native PC/SC (card readers), userspace USB (modems), CoreAudio (modem native voice audio). |
+| Ports & bare-metal deps | Web UI defaults to TCP 6746 (Windows and macOS desktop first-run bootstrap binds `127.0.0.1:6746`). Bare-metal Linux kernel QMI recommends `qmi-proxy` from `libqmi` (bundled in Docker) — see [Install qmi-proxy](/en/guides/deploy/install-binary/#install-qmi-proxy). Windows and macOS have zero external runtime dependencies. |
 
 ### Linux CPU Architecture Tiers
 
@@ -129,5 +132,11 @@ Big-endian architectures as well as `mips`, `mipsle`, `mips64`, and `s390x` are 
 
 | Architectures | Details & Known Limitations |
 | --- | --- |
-| `windows/amd64`, `windows/arm64` | Pure-Go static executable with native system tray, Windows Service, WinSCard readers, WWAN / AT modems, WASAPI audio bridge, external `sing-box` and `evs-codec` binaries, and in-app auto-updates; Linux host-side VoLTE and `sysfs` / `usbfs` USB resets remain Linux-only |
-| `windows/386` | No Feishu notifications. The recent diagnostic log buffer still holds 32 MiB |
+| `windows/amd64`, `windows/arm64` | Pure-Go static executable with native system tray, Windows Service, WinSCard readers, inbox WinUSB userspace USB and WWAN / AT modems, WASAPI audio bridge, external `sing-box` and `evs-codec` binaries, and in-app auto-updates; choose the native build matching your host OS architecture (32-bit WOW64 cannot bind WinUSB drivers), and Linux `sysfs` / `usbfs` USB resets remain Linux-only |
+| `windows/386` | Native 32-bit x86 Windows only (cannot bind WinUSB drivers on 64-bit Windows under WOW64). No Feishu notifications; recent diagnostic log buffer holds 32 MiB |
+
+### macOS CPU Architecture Support
+
+| Architectures | Details & Known Limitations |
+| --- | --- |
+| `darwin/arm64` (Apple Silicon), `darwin/amd64` (Intel) | Experimental (Tier-2) standalone executables for macOS 13.0+ with menu bar controls, LaunchAgent login autostart, native PC/SC card readers, non-root userspace USB modems, USB modem audio bridge, automatic `sing-box` and `evs-codec` (`v0.2.3`) downloads, and optional `.app` / `.dmg` packaging scripts; standalone binaries support signed in-app updates, while `*.app` bundles disable in-place self-updates |

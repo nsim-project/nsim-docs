@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-The first three sections cover **Inbound Proxies** (proxy instances used by other devices or apps); the rest cover **Outbound Proxies** (egress nodes used by VoWiFi). For how the two differ, see [Two Kinds of Proxy](/en/concepts/two-kinds-of-proxy/).
+The first five sections cover **Inbound Proxies** (proxy instances used by other devices or apps); the rest cover **Outbound Proxies** (egress nodes used by VoWiFi). For how the two differ, see [Two Kinds of Proxy](/en/concepts/two-kinds-of-proxy/).
 
 ## Client Cannot Connect to a Proxy Instance
 
@@ -15,15 +15,36 @@ Open **Proxy › Inbound Proxies**, select the instance, check **Runtime › Sta
 - **Status shows Mobile Data disabled or Data connection not established**: for the first, open the SIM's **SIM** tab and turn on **Mobile Data** (see [Enable or Disable Mobile Data on a SIM](/en/guides/devices/card-data/)). For the second, the SIM is still connecting or has weak signal; if it does not recover, see [Signal Present but No Mobile Data](/en/troubleshooting/data-connection/).
 - **Status is Running, yet Failed Only shows no connection records at all**: requests are not reaching nSIM. Check whether **Listen Address** is set to `127.0.0.1` (to allow other LAN hosts, change it to `0.0.0.0` and enable **Require Authentication**), and make sure the host firewall allows that port.
 - **Failed Only shows authentication failures**: verify the client's username and password match the instance settings.
+- **Failed Only shows private target, SMTP port, or UDP association limit rejections**: inbound proxies block localhost and private network destinations (except the SIM's carrier-assigned private DNS on port `53`) and standard SMTP ports (`25` / `465` / `587`) by default, and cap each SOCKS5 instance at `128` concurrent UDP associations. Restarting interrupts calls and proxies. If your APN requires internal access or different limits, wait until idle, update [`inbound_proxy`](/en/reference/config-file/#inbound_proxy) in `config.yaml`, and restart nSIM.
 
 ## Proxy Instance Shows Rejecting New Connections
 
 If transfers continue, check whether you’ve reached the quota. Blocking new connections leaves existing transfers on the line and may delay recovery redials.
 
-This means the data quota has been used up. The instance stays **Running** and existing connections remain open, while all new connections are refused (an exhausted instance quota always rejects new connections; an exhausted SIM limit rejects them when **Stop New Proxy Connections When Used Up** is enabled).
+A nonempty `quota_blocked` explains which quota is blocking new connections. The instance stays **Running** and existing connections remain open, while all new connections are refused (an exhausted instance quota always rejects new connections; an exhausted SIM limit rejects them when **Stop New Proxy Connections When Used Up** is enabled).
 
 - **Restore access immediately**: open **Traffic and Quotas** in the instance details—or **Data Limit** on the **SIM** tab—and raise or delete the limit (see [View Data Usage and Set Data Limits](/en/guides/devices/traffic-quota/)).
 - **Avoid overage charges**: leave the limit as is; access resumes automatically when the next billing cycle starts.
+
+## Proxy Instance Shows Fake-IP DNS Hijack Detected
+
+When a proxy instance row displays **Blocked N Fake-IP target (198.18.0.0/15)** / **Blocked N Fake-IP targets (198.18.0.0/15)** (`fake_ip_rejected`, counted since the instance started) and its details show **Fake-IP DNS Hijack Detected**, an upstream proxy client or transparent router (such as Clash or Mihomo in Fake-IP mode) resolved a domain into a synthetic `198.18.0.0/15` (RFC 2544) address before sending the connection to nSIM. Fake-IP addresses exist only inside that local client's mapping table and cannot traverse a real cellular network.
+
+- **Send hostnames to nSIM instead of Fake-IPs**: configure your client to use remote DNS over the proxy (for example, `socks5h://` or SOCKS5 "resolve hostnames through proxy", or HTTP `CONNECT` with domain names).
+- **Bypass Fake-IP on the client or router**: disable Fake-IP mode (switch to real-IP / redir-host DNS) for traffic routed to nSIM, or add a bypass rule so connections targeting the nSIM proxy do not use Fake-IP DNS responses.
+
+## Pages Stall After Connecting or Effective MTU Warns Below 1280 B
+
+If small requests (such as IP checks) succeed through an inbound proxy while large HTTPS pages or TLS handshakes stall, open the proxy instance details and check **Effective MTU** (`effective_mtu`, shown when known; also visible under **Status › Details › Data Connection › MTU** on the device page).
+
+- **Path MTU mismatch**: userspace cellular links clamp TCP MSS automatically based on the negotiated MTU. If an extra VPN or tunnel sits between your client and nSIM, lower the client tunnel's MTU/MSS so packets do not fragment and drop.
+- **Effective MTU warns below `1280 B`**: IPv6 requires a minimum link MTU of `1280` bytes, so a carrier session negotiated below `1280 B` can break IPv6 traffic.
+
+  :::caution
+  Changing **IP Type** immediately rebuilds the SIM's mobile data connection (about 10–20 seconds) and interrupts active proxy connections on that SIM. Wait until the line is idle before changing it.
+  :::
+
+  When idle, open **SIM › Advanced › Mobile Data Network** on the device page, test **IPv4 Only** under **IP Type**, or verify the carrier **APN** settings.
 
 ## Proxy Check Shows an IP Not Belonging to This SIM
 

@@ -8,7 +8,7 @@ sidebar:
 选读卡器还是蜂窝模组，先看你是否需要驻网。不同系统可用的驱动和功能见[平台支持与功能限制](/reference/platform-support/)。
 
 - **只用 VoWiFi 收短信和打电话**，优先选 USB 读卡器。读卡器没有蜂窝射频，通话和短信仍可能按套餐收费。
-- **需要移动数据、代理或主机侧 VoLTE**，可选移远 EC20。主机侧 VoLTE 需要 Linux 和支持 QMAP 多路数据的兼容高通 QMI 模组及驱动。
+- **需要移动数据、代理或主机侧 VoLTE**，可选移远 EC20。主机侧 VoLTE 在 Linux 原生搭配支持 QMAP 多路数据的兼容高通 QMI 模组上已验证；无内核驱动的 Linux 容器、绑定 WinUSB 后的 Windows 与原生 macOS 也可经用户态 USB QMI 路径使用（实验性）。
 - **笔记本拆机 M.2 MBIM 模组**不支持主机侧 VoLTE，部分型号需先解除 FCC 锁。
 
 接上硬件后以界面「设备 › 模组 › 型号能力」或主机运行的 `nsim probe` 结果为准。
@@ -25,7 +25,7 @@ sidebar:
 
 ## 硬件形态与能力对比
 
-模组各列按 Linux 下对应的连接方式列出。Windows 原生版用 AT 串口接管模组，联网、换 IP 和按卡代理还需唯一匹配的 WWAN 网卡。
+模组各列按 Linux 下对应的连接方式列出。Windows 传统模式用 AT 串口接管模组、由唯一匹配的 WWAN 网卡提供移动数据；缺少驱动的受支持模组在 Windows（经 WinUSB 驱动引导）与 macOS（经 IOKit）上也可走用户态 USB 接入（实验性）。
 
 | 硬件形态与典型型号 | 分级 | eSIM 管理 | VoWiFi | 移动数据 / 入站代理 | VoLTE 与模组语音 |
 | --- | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ sidebar:
 选型前需要注意的几条硬边界：
 
 - Linux 通用 MBIM 模组使用 VoWiFi 时仍可能驻网。境外卡优先选读卡器，使用模组前先核对[插卡顺序](/guides/devices/prevent-roaming-charges/)。
-- **主机侧 VoLTE 仅支持 Linux 下的高通 QMI + QMAP**：Windows、MBIM（无论 USB 还是 PCIe MHI）和纯 AT 模组不支持主机侧 VoLTE。
+- **主机侧 VoLTE 需兼容的高通 QMI + QMAP**：Linux 原生内核驱动已验证；无内核驱动的 Linux 容器、绑定 WinUSB 后的 Windows 与原生 macOS 经用户态 USB QMI 支持（实验性）。Windows 传统 COM + WWAN、MBIM（无论 USB 还是 PCIe MHI）和纯 AT 模组不支持主机侧 VoLTE。
 - **视频通话、RCS、实时文字与 EVS**：由 nSIM 主机侧协议栈实现，与模组自带能力无关，目前均属实验性功能，见[功能成熟度](/concepts/maturity/)。
 
 ## 用 `nsim probe` 探测硬件
@@ -95,10 +95,11 @@ nSIM 综合固件版本前缀、型号名与 USB VID/PID 识别型号；未收�
 | 芯讯通 SIM7600G-H / SIM8200 | QMI / AT | QMI 通用实验 | 支持 | 无标准 USB 声卡 |
 | Dell / Foxconn DW5821e / DW5930e；广和通 L850-GL / FM150 / FM350-GL；Telit LN920 | USB / PCIe MHI MBIM | 不支持 | 支持 | VoWiFi 不关射频；部分拆机卡需先解锁 FCC |
 | 芯讯通 A7670、合宙 Air780E 等 | 纯 AT + 系统网卡 | 不支持 | 视固件 | 仅支持标准 3GPP AT 与系统网卡绑定 |
+| 大疆蜂窝模组（`2ca3:4006`）、紫光展锐（Unisoc）平台模组 | 用户态 USB / 通用协议 | 不支持 | 视固件 | 通用实验识别，不会触发移远高通专用配置写入 |
 
 ## USB 智能卡读卡器
 
-常见 USB CCID / PC/SC 智能卡读卡器在不同平台均即插即用：Linux 上标准 CCID 读卡器由 nSIM 经 `/dev/bus/usb/` 直接访问，无需额外驱动，支持多卡槽与挂死自动复位；其他受支持型号可经 PC/SC 接入（Docker 镜像已内置 `pcsc-lite` 与 `libccid`，裸机部署安装宿主机 `pcscd` 和 `libccid` 即可）。Windows 上直接通过系统原生 PC/SC（`WinSCard`）访问读卡器并监听热插拔，无需安装额外后台服务。使用步骤见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
+常见 USB CCID / PC/SC 智能卡读卡器在不同平台均即插即用：Linux 上标准 CCID 读卡器由 nSIM 经 `/dev/bus/usb/` 直接访问，无需额外驱动，支持多卡槽与挂死自动复位；其他受支持型号可经 PC/SC 接入（Docker 镜像已内置 `pcsc-lite` 与 `libccid`，裸机部署安装宿主机 `pcscd` 和 `libccid` 即可）。Windows 经系统原生 PC/SC（`WinSCard`）、macOS 经系统原生 PC/SC 框架直接访问读卡器，均无需安装额外后台服务。使用步骤见[用 USB 读卡器管理卡](/guides/devices/card-reader/)。
 
 可选的宿主机防挂起规则匹配标准 CCID 接口，厂商自定义类需另行确认。无论使用哪种硬件，[对外机型目录](/guides/devices/terminal-identity/)只决定协议身份，不代表那些手机都能接入 nSIM。
 
@@ -106,16 +107,16 @@ nSIM 综合固件版本前缀、型号名与 USB VID/PID 识别型号；未收�
 
 | 项 | 要求 |
 | --- | --- |
-| 操作系统 | Linux 建议内核 5.10 以上，端口恢复需要可见且可写的 USB 端口控制文件。Windows 10 / 11 或 Server 2016 及以上，Server 上的蜂窝数据不保证可用。macOS 可用 [OrbStack 2.2.3 及以上](/guides/deploy/try-on-mac/)。 |
+| 操作系统 | Linux 建议内核 5.10 以上，端口恢复需要可见且可写的 USB 端口控制文件。Windows 10 / 11 或 Server 2016 及以上（Server 上的蜂窝数据不保证可用）。macOS 13 及以上提供[原生实验性程序](/guides/deploy/try-on-mac/)，也可备选 OrbStack 2.2.3 及以上。 |
 | 内存 | 建议 512 MiB 及以上可用内存，不建议在 256 MiB 及以下设备运行。 |
-| 存储 | Linux 上 `data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），Windows 上必须位于本地 NTFS 分区（不支持 FAT32、exFAT、NFS、SMB），建议预留至少 1 GiB 空间。 |
+| 存储 | Linux 上 `data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），Windows 上必须位于本地 NTFS 分区，macOS 上必须位于本地 APFS / POSIX 分区（均不支持 FAT32、exFAT、NFS、SMB），建议预留至少 1 GiB 空间。 |
 | 连接与供电 | 经 USB 或 PCIe MHI 接入；多台 USB 模组请使用带独立供电的 USB hub。 |
-| 系统驱动与接口 | Linux：`option` / `cdc_acm`（AT 串口）、`qmi_wwan` 或 `cdc_mbim` / MHI（控制口与网卡）、`snd_usb_audio`（原生语音声卡）。Windows：系统原生 `WinSCard`（读卡器）、WWAN / MBN 与 COM 串口（模组）、WASAPI（模组原生语音）。 |
-| 端口与裸机依赖 | 管理界面默认 TCP 6746（Windows 首次自举默认绑定 `127.0.0.1:6746`）。Linux 裸机使用 QMI 推荐安装 libqmi 的 `qmi-proxy`（Docker 已自带）；Windows 无额外运行库依赖。 |
+| 系统驱动与接口 | Linux：`option` / `cdc_acm`（AT 串口）、`qmi_wwan` 或 `cdc_mbim` / MHI（控制口与网卡）、`snd_usb_audio`（原生语音声卡），未绑定驱动的受支持模组可经用户态 USB 接入。Windows：系统原生 `WinSCard`（读卡器）、WWAN / MBN 与 COM 串口或系统内置 WinUSB（模组）、WASAPI（模组原生语音）。macOS：系统原生 PC/SC（读卡器）、免 root 用户态 IOKit（模组）、CoreAudio（模组原生语音）。 |
+| 端口与裸机依赖 | 管理界面默认 TCP 6746（Windows 与 macOS 首次自举默认绑定 `127.0.0.1:6746`）。Linux 裸机使用 QMI 推荐安装 libqmi 的 `qmi-proxy`（Docker 已自带）；Windows 与 macOS 无额外运行库依赖。 |
 
 ### Linux CPU 架构支持分级
 
-Linux 上仅 `amd64`、`arm64`、`armv7` 支持自动下载 `evs-codec`。
+外置 `evs-codec` 自动下载覆盖 Linux 的 `amd64`、`arm64`、`armv7`，Windows 的 `amd64`、`arm64`、`386`，以及 macOS 的 `arm64`、`amd64`（共 8 个平台）；其余 Linux 架构需自行准备兼容程序。
 
 | 分级 | 架构 | 已知限制 |
 | --- | --- | --- |
@@ -129,7 +130,15 @@ Linux 上仅 `amd64`、`arm64`、`armv7` 支持自动下载 `evs-codec`。
 
 ### Windows CPU 架构支持
 
+请下载与宿主机 CPU 架构匹配的原生版本；在 64 位 Windows 上以 32 位兼容模式（WOW64）或跨架构仿真运行时无法执行 WinUSB 驱动绑定。
+
 | 架构 | 说明与已知限制 |
 | --- | --- |
-| `windows/amd64`、`windows/arm64` | 纯 Go 静态单文件，支持系统托盘、Windows 服务、WinSCard 读卡器、WWAN / AT 模组、WASAPI 音频桥、`sing-box` 与 `evs-codec` 外置组件及应用内自动更新；不含 Linux 主机侧 VoLTE 与 `sysfs` / `usbfs` 硬件复位 |
-| `windows/386` | 不含飞书通知，近期诊断日志缓存上限仍为 32 MiB |
+| `windows/amd64`、`windows/arm64` | 纯 Go 静态单文件，支持系统托盘、Windows 服务、WinSCard 读卡器、WWAN / AT 模组与实验性 WinUSB 驱动引导、WASAPI 音频桥、`sing-box` 与 `evs-codec` 自动下载及应用内自动更新；不含 Linux `sysfs` / `usbfs` 硬件复位 |
+| `windows/386` | 仅建议用于原生 32 位 Windows（64 位系统下以 WOW64 运行不支持 WinUSB 驱动绑定）；不含飞书通知，近期诊断日志缓存上限仍为 32 MiB |
+
+### macOS CPU 架构支持（实验性）
+
+| 架构 | 说明与已知限制 |
+| --- | --- |
+| `darwin/arm64`（Apple Silicon）、`darwin/amd64`（Intel） | 纯 Go 静态单文件（macOS 13 及以上，源码仓另附 `.app` / `.dmg` 打包脚本），支持顶部菜单栏、系统原生 PC/SC 读卡器、免 root 用户态 IOKit 模组接入与实验性主机侧 VoLTE、CoreAudio USB 声卡语音，以及 `sing-box` 与 `evs-codec` 自动下载；不含 Linux `sysfs` / `usbfs` 硬件复位，物理模组长跑仍在推进中 |

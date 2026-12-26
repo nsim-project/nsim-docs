@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-On a Linux host or NAS, Docker Compose uses [image replacement](/en/guides/deploy/upgrade/) for upgrades and rollback. In-app installation and rollback are unavailable. Prefer [native Windows](/en/guides/deploy/install-windows/) on a PC or [OrbStack](/en/guides/deploy/try-on-mac/) on a Mac.
+On a Linux host or NAS, Docker Compose uses [image replacement](/en/guides/deploy/upgrade/) for upgrades and rollback. In-app installation and rollback are unavailable. Prefer [native Windows](/en/guides/deploy/install-windows/) on a PC or [macOS](/en/guides/deploy/try-on-mac/) on a Mac.
 
-Docker mounts `/sys` read-only by default. This can block QMAP setup for host-side VoLTE and even ordinary data and per-SIM proxies when a QMI interface mode change is needed. Prefer the [Linux binary](/en/guides/deploy/install-binary/) in those cases. See [Platform Support and Limitations](/en/reference/platform-support/).
+Docker mounts `/sys` read-only by default. Under the default `usb.transport_mode: auto`, modems already bound to host Linux kernel drivers (`qmi_wwan` / `cdc_mbim`) stay on the kernel path, where a read-only `/sys` can block QMAP setup for host-side VoLTE and QMI interface mode changes for mobile data. Modems without a bound host kernel driver (or explicitly configured with `usb.transport_mode: userspace`, which detaches the kernel driver) use nSIM's userspace USB mode over `/dev/bus/usb/*` instead. When kernel QMI/QMAP writes are required, prefer the [Linux binary](/en/guides/deploy/install-binary/). See [Platform Support and Limitations](/en/reference/platform-support/).
 
 ## Before You Begin
 
@@ -79,6 +79,10 @@ services:
     environment:
       - TZ=Asia/Shanghai
       - NSIM_PCSC_MODE=auto
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
 ```
 
 Do not add `HTTP_PROXY` or `HTTPS_PROXY` under `environment`, or all per-SIM outbound requests from nSIM will be routed through that single proxy. See [Configuration Reference](#configuration-reference) at the bottom of this page for what each option does.
@@ -139,13 +143,14 @@ The table below explains why each setting in `docker-compose.yml` is needed. Lea
 | --- | --- |
 | `network_mode: host` | Per-SIM proxies bind traffic to specific modem network interfaces, so the container must see the host's interfaces directly. In this mode `ports:` has no effect; change `server.port` in `config.yaml` instead. |
 | `cap_add: [NET_ADMIN]` | Needed to configure IP addresses, routes, and MTU on modem interfaces and listen for kernel USB hot-plug events, without enabling `privileged: true`. |
-| `device_cgroup_rules` | The five rules cover common USB serial and control ports, readers and audio. PCIe MHI devices may need extra permissions. |
+| `device_cgroup_rules` | The five rules cover common USB serial and control ports, USB card readers, userspace USB modems, USB reset (`/dev/bus/usb/*`), and audio. PCIe MHI devices may need extra permissions. |
 | `/dev:/dev` | Device node numbers often change after a modem restarts or is hot-plugged. Mounting all of `/dev` lets the container discover new nodes automatically; do not replace it with a fixed `devices:` list. |
 | `./config`, `./data`, `./logs` | Store configuration, the database and master key, and runtime logs respectively. Do not add `:ro` to `./config`; creating the administrator account and changing passwords both write back to the config file. |
 | `/run/pcscd` | Reuses the host's PC/SC service if one is running; if not, the image includes its own card-reader driver. |
 | `/sys/devices:/hostsys/devices` | `/sys` is read-only inside containers by default; this separate writable bind mount enables automatic recovery when a USB port hangs. |
 | `logging` | Caps container stdout log size so long-running instances do not fill the disk. |
-| `TZ`, `NSIM_PCSC_MODE` | `TZ` sets the log time zone (change it to your local time zone); `NSIM_PCSC_MODE=auto` reuses the host PC/SC daemon when present and starts the built-in driver on demand otherwise. |
+| `ulimits` | Raises the container open-file-descriptor limit to `65536` so multi-SIM setups and high-concurrency proxies do not hit a `1024` default limit. |
+| `TZ`, `NSIM_PCSC_MODE` | `TZ` sets the log time zone (change it to your local time zone); `NSIM_PCSC_MODE=auto` reuses the host PC/SC daemon when present and starts the built-in driver on demand otherwise. When a container cgroup memory limit (64 MiB or higher) is set and `GOMEMLIMIT` is unset, nSIM automatically sets its Go memory limit to 75% of the cgroup cap (or 70% of available host physical memory when no finite cgroup cap is set). |
 
 With host networking the container can use the host’s `qmi-proxy`. Restarting it can disrupt other modems. If it stalls, wait until idle and restart it on the host.
 

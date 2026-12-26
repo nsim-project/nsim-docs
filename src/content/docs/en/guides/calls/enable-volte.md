@@ -9,7 +9,7 @@ When a SIM can receive its carrier's 4G signal locally, you can enable VoLTE to 
 
 ## Before You Begin
 
-- Host-side VoLTE requires Linux and a compatible Qualcomm QMI modem and driver with QMAP support for multiple data channels. Native Windows, card readers, MBIM and AT-only modems cannot provide it. Docker’s read-only `/sys` default may block QMAP setup. Prefer [native Linux](/en/reference/platform-support/).
+- Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP support for multiple data channels—verified on Linux with `qmi_wwan`, and available experimentally via userspace USB QMI/QMAP on driverless Linux hosts/containers, Windows (with WinUSB bound), and macOS. Traditional Windows WWAN (`wmbclass`), card readers, MBIM, and AT-only modems cannot provide it. Under Linux Docker's default `usb.transport_mode: auto`, a read-only `/sys` can still block QMAP setup on modems bound to host kernel drivers; prefer [native Linux](/en/reference/platform-support/) in that case.
 - Local 4G coverage from the SIM's carrier (or a roaming partner) is available, and VoLTE is provisioned on the SIM. Whether VoLTE works while roaming depends on the home carrier's policy.
 
 :::caution

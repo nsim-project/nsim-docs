@@ -43,7 +43,11 @@ Most carriers provide a QR code or an activation code string formatted as `LPA:1
 
 ![Download New Profile dialog showing the Activation Code group with Read QR Code from Image, SM-DP+ Address, Matching ID, and Confirmation Code](../../../guides/devices/images/esim/download-dialog.png)
 
-If the result is unverified, the chip has changed, or notifications are pending, refresh the list and check the transaction and SM-DP+ notifications. Retry only after confirming that installation failed and the activation code is still valid. See [Profile Download Fails](/en/troubleshooting/esim/#profile-download-fails).
+nSIM sizes writes automatically. QMI, MBIM and standard PC/SC normally use 240-byte chunks. USB CCID also respects the reader’s command size limit. AT and restricted readers use 120 bytes.
+
+If the card rejects a larger chunk (`SW=6700`) before the profile package arrives, nSIM tries to cancel the session and retry once at 120 bytes. After fetching the package, it splits the same copy into smaller chunks in memory without requesting it again.
+
+**Wait before rescanning a single-use code if the result is unclear.** Refresh the list and check the transaction and **SM-DP+ Notifications** first. Retry only after confirming that installation failed and the code remains valid. See [Profile Download Fails](/en/troubleshooting/esim/#profile-download-fails).
 
 A newly downloaded profile starts as **Not Enabled** and does not become active automatically.
 
@@ -60,7 +64,7 @@ Switching drops calls and proxy connections. Disabling the active profile separa
 1. To preconfigure the new number's network behavior, open the target profile row first and adjust **Network & Calls** in its details (the section shows **Not enabled · applies once enabled**, meaning changes are saved without activating immediately).
 2. Click **Enable** on the target profile row in the list.
 
-Wait for the **Enabled** badge to move to the target profile, then check service. Routine switching does not require disabling the old profile first.
+Wait for the **Enabled** badge to move to the target profile, then check service. On modems that report SIM readiness events, nSIM listens for readiness updates during switching (using a 12-second event window by default, finishing immediately if the target profile is already ready and attempting to power the SIM slot back up when supported if the slot stays powered down). Routine switching does not require disabling the old profile first.
 
 ## Delete a Profile
 

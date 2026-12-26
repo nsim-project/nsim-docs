@@ -9,14 +9,14 @@ sidebar:
 
 ## 开始之前
 
-- 已通过 [Docker](/guides/deploy/install-docker/)、[Linux 二进制文件](/guides/deploy/install-binary/)或 [Windows 原生程序](/guides/deploy/install-windows/)启动 nSIM。
+- 已通过 [Docker](/guides/deploy/install-docker/)、[Linux 二进制文件](/guides/deploy/install-binary/)、[Windows 原生程序](/guides/deploy/install-windows/)或 [macOS 程序](/guides/deploy/try-on-mac/)启动 nSIM。
 - 配置文件及所在目录对 nSIM 可写（创建管理员时，nSIM 需要把密码哈希写回 `config/config.yaml`）。
 
 ## 打开管理界面
 
 登录页可切换并记住界面语言。已经完成设置的安装直接登录，只有需要重新确认许可条款时才会进入条款页。
 
-Windows 首次启动默认只监听本机，在这台电脑上打开 `http://127.0.0.1:6746`。Mac 试用也用这个地址。Linux 主机或 NAS 用主机地址，例如 `http://192.168.1.10:6746`。
+Windows 与 macOS 首次启动默认只监听本机，在这台电脑上打开 `http://127.0.0.1:6746`。Linux 主机或 NAS 用主机地址，例如 `http://<主机地址>:6746`。
 
 未配置密码时会直接进入引导，在「欢迎使用 nSIM」页选择「界面语言」（仅保存在当前浏览器）并点「继续」。
 

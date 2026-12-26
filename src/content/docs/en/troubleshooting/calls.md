@@ -15,20 +15,24 @@ The dialer displays the reason directly, and hovering over the device row shows 
 | --- | --- |
 | Device offline | The modem is not responding. Check recovery progress on the **Devices** page; see [Modem Not Appearing or SIM Not Detected](/en/troubleshooting/modems-and-sim/). |
 | No SIM card in the slot | Confirm the SIM is seated firmly (for eSIM, confirm a profile is enabled). If a SIM is inserted yet shows missing, see [Modem Not Appearing or SIM Not Detected](/en/troubleshooting/modems-and-sim/#sim-inserted-but-shows-no-sim-or-unable-to-read-sim). |
-| SIM locked or unreadable | Verify the PIN or PUK before trying again. For read errors, check the contacts and current slot |
+| SIM locked or unreadable | **Never guess a PIN or PUK** (even if **Attempts Remaining** is not shown)—exhausting PUK attempts permanently blocks the SIM card. Verify the carrier's code first, then select **Status › Unlock SIM (PIN / PUK)** to verify the PIN or reset it with the PUK. Once unlocked, use **SIM PIN Lock** to enable, disable or change the PIN. See [SIM PIN or PUK lock is active](/en/troubleshooting/modems-and-sim/#sim-inserted-but-shows-no-sim-or-unable-to-read-sim). For read errors, check the contacts and current slot |
 | VoWiFi off on a reader | Readers have no cellular channel. Enable VoWiFi in the SIM policy |
 | Airplane Mode | Try **VoWiFi** first. Turning off **Airplane Mode** stops VoWiFi and restores the saved **Mobile Data** setting. Check roaming and data rates before switching to cellular. |
 | VoWiFi Not Established | **VoWiFi** is enabled, but the tunnel is not up yet. See [VoWiFi Will Not Connect](#vowifi-will-not-connect). |
 | Searching, Registration Denied, Not Registered, or no available network | The radio is on but not registered. Check signal, antennas, balance, and roaming permissions; see [Signal Present but No Mobile Data](/en/troubleshooting/data-connection/). |
 | No audio channel detected | Check whether the host detects modem audio. Firmware changes persist after management ends and restarting interrupts calls and data. Only if **Modem Settings Check** requests audio activation, wait until idle and select **Write & Restart**. |
 
-A registered modem may try native voice if host calling is unavailable. It still needs working audio and local 2G/3G voice service.
+A registered modem may try native voice (CS) when host calling is unavailable. Check the displayed failure reason first. nSIM extracts and redacts it from `AT+CEER` or QMI `CallEndReason`. If the line is busy, try later. For persistent failures, check local voice service and modem audio.
+
+On VoWiFi or VoLTE, the carrier can send early media (IMS `183`) before answer. Local ringing stops when audio arrives. If the announcement says the line is suspended or the phone is off, check with the recipient first.
 
 ## Blocked from Calling an Emergency Number
 
 To prevent accidental dials and avoid relying on an unstable modem or network path in an emergency, nSIM blocks emergency numbers worldwide. This restriction cannot be disabled—always place emergency calls from a regular phone.
 
 ## VoWiFi Will Not Connect
+
+In **VoWiFi Troubleshooting**, check the **5-Step Diagnostic Chain**. For the first two steps check the exit and DNS, for the third check UDP ports 500 and 4500, and for the last two check SIM authentication and carrier registration. Reconnecting interrupts calls on this SIM. Wait until idle before choosing **Reconnect VoWiFi**.
 
 Open the device's **Status** tab and check both the top banner and the five stages of **VoWiFi Call Readiness** (**SIM**, **Access**, **Tunnel**, **IMS**, **Register**). **The first stage that is not green shows where setup is stuck:**
 
@@ -46,17 +50,17 @@ VoWiFi over AT alone depends on firmware that can authenticate the SIM in **Airp
 Check the five stages of **VoLTE Call Readiness** (**SIM**, **Cellular**, **Bearer**, **Register**, **Voice**) on the device's **Status** tab, then select the device under **Diagnostics › VoLTE Troubleshooting** for details:
 
 - **VoLTE Unavailable · VoWiFi in Use**. Disabling **Airplane Mode** stops VoWiFi and restores the saved **Mobile Data** setting. Check data and roaming charges before [enabling VoLTE](/en/guides/calls/enable-volte/).
-- **VoLTE: Requirements Not Met**. Host-side VoLTE requires Linux and a compatible Qualcomm QMI modem and driver with QMAP data channels. Native Windows, MBIM and AT-only modems lack support. Docker’s read-only `/sys` default may block QMAP. The USB recovery mount cannot fix this. Prefer [native Linux](/en/reference/platform-support/).
+- **VoLTE: Requirements Not Met**. Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP data channels—verified on Linux (`qmi_wwan`), and available experimentally via userspace USB QMI/QMAP on driverless Linux hosts, Windows (with WinUSB bound), and macOS. Traditional Windows WWAN (`wmbclass`), MBIM, and AT-only modems lack support. Under Linux Docker's default `usb.transport_mode: auto`, a read-only `/sys` can still block QMAP on modems bound to host kernel drivers (the USB recovery mount cannot fix this); prefer [native Linux](/en/reference/platform-support/).
 - **Registered but cannot call.** Check **Voice** and **SMS** separately. Wait for **Voice** to show **Available**. Reconnecting interrupts calls, so wait until idle before choosing **Reconnect**.
 - **VoLTE Needs Attention**: the carrier refused the voice bearer or registration (the page displays the cause code and automatic retry time). If rejections persist, confirm VoLTE is provisioned on your plan with the carrier.
 - **VoLTE: No Cellular Service**: the modem is not registered on a cellular network yet; fix signal and registration under [Signal Present but No Mobile Data](/en/troubleshooting/data-connection/).
 - **Stuck while roaming**: VoLTE roaming depends on agreements between your home carrier and the visited network, and most SIMs do not get VoLTE while roaming. Switch to [VoWiFi](/en/guides/calls/enable-vowifi/) instead.
 
-On Linux, simultaneous IMS registrations can compete for incoming calls: with AT access on recognized Qualcomm-based Quectel modems, nSIM tries to disable built-in IMS/VoLTE (successful writes take effect after a modem restart and persist after management ends), so avoid enabling built-in IMS manually when using host-side VoLTE on Linux. Windows does not support host-side VoLTE, so nSIM leaves built-in IMS/VoLTE untouched and does not automatically restore a previously disabled modem; leaving that state untouched does not guarantee modem native calls will work—check firmware state, carrier voice support, and WASAPI audio devices.
+Simultaneous IMS registrations can compete for incoming calls: when managing a recognized Qualcomm-based Quectel modem with an available AT channel, nSIM on Linux—and on Windows and macOS connected via userspace USB QMI—tries to disable built-in IMS/VoLTE in firmware (successful writes take effect after a modem restart and persist after management ends), so avoid enabling built-in IMS manually when using host-side VoLTE. Traditional Windows AT serial and WWAN adapter mode does not support host-side VoLTE, so nSIM leaves built-in IMS/VoLTE untouched and does not automatically restore a previously disabled modem; leaving that state untouched does not guarantee modem native calls will work—check firmware state, carrier voice support, and WASAPI audio devices.
 
 ## EVS Is Enabled but Calls Do Not Use It
 
-EVS is experimental. Automatic Linux downloads cover only `amd64`, `arm64` and `armv7`. Other architectures need a compatible component supplied manually.
+EVS is experimental. Automatic downloads cover Linux (`amd64`, `arm64`, `armv7`), Windows (`amd64`, `arm64`, `386`), and macOS (`arm64`, `amd64`). Other Linux architectures need a compatible component supplied manually.
 
 - **Component is not ready**: open **Settings › Voice › EVS Codec** and verify **Status** is **Available**. If it shows **Download Failed**, click **Retry**. If it shows **Unavailable**, check whether the partition holding `data/` is mounted `noexec` (check and fix under [Proxy Kernel Download Fails](/en/troubleshooting/proxy/#proxy-kernel-download-fails)), or whether a custom `vowifi.evs_codec_path` lacks execute permissions or targets the wrong CPU architecture.
 - **Toggle is off or the call started beforehand**: the switch applies to **new calls** only—hang up and redial for an active call to use EVS. Even if `vowifi.evs_codec_path` is set in `config.yaml`, you still must enable the switch and accept the terms in the web UI.
@@ -71,6 +75,7 @@ Check the most common causes from top to bottom:
 3. **Phone browser backgrounded or screen locked**: mobile operating systems suspend web audio when the browser leaves the foreground or the screen locks. Keep nSIM in the foreground for web calls, or switch to Linphone for background and lock-screen calling.
 4. **Only native modem calls are silent.**
    - Windows requires WASAPI to uniquely match the modem’s recording and playback devices. Check both. nSIM will not substitute the PC’s microphone or speakers.
+   - On macOS, confirm **Microphone** permission is granted for nSIM (`System Settings › Privacy & Security › Microphone`) and check `./nsim probe` for the modem's USB audio device.
    - On Linux check USB audio detection and permissions. In Docker, verify `/dev:/dev` and add `c 116:* rwm` to the existing rules if missing. See the [installation example](/en/guides/deploy/install-docker/).
    - Firmware changes persist after management ends. Restarting the modem or recreating the container interrupts calls and proxies. Wait until idle before applying any audio change that requests a restart. Recreate the container only after mount or permission changes.
 

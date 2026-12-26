@@ -5,6 +5,53 @@ sidebar:
   order: 12
 ---
 
+## v0.0.8
+
+发布日期和可用安装包以 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 为准。
+
+缺少模组驱动的 NAS 和 Windows 电脑可以尝试直接通过 USB 接入模组，Mac 也有了原生实验版。遇到锁卡、短信收不到或电话拨不通，可以在网页里解锁 SIM 卡、查看短信剩余空间和拨号失败原因。
+
+### 升级前必读
+
+:::caution
+- **先备份再停机。** 升级会中断通话、短信收发和代理连接。先在「设置 › 数据与备份」[导出加密备份](/guides/deploy/backup-restore/)，保存好备份口令。要留整份离线副本，请停机后再复制 `config` 和完整的 `data`（含 `data/secrets/master.key`），不要直接复制运行中的 SQLite 数据库。
+- **数据库迁移 `85 → 90`。** 从 v0.0.7 或 v0.0.6 升级时首次启动会自动迁移，不能原地降级。回退到 v0.0.7 或更早版本时，要同时恢复旧程序或镜像和升级前的数据快照。**升级后新增的短信和通话记录不会自动合并，回退前请另存。** 应用内更新通过健康检查后最多保留 7 天回退点，手动换程序或镜像不会生成回退点。
+- **部分原生安装需手动更新一次。** 如果你通过应用内更新升到 v0.0.5 或 v0.0.6，至今还没升到 v0.0.7，更新器可能受 `to_version` 限制一直提示已是最新版。请[手动替换程序](/guides/deploy/upgrade/#手动升级)一次。全新安装或手动换到这两个版本的实例不受影响。
+- **蜂窝代理默认拦截私网和 SMTP。** 专网或企业 APN 需要访问内网，或客户端需要经代理发信，请在升级前将 `config.yaml` 顶层 [`inbound_proxy:`](/reference/config-file/#inbound_proxy) 下对应的 `block_private_targets` 或 `block_smtp` 设为 `false`。普通上网无需改动。
+:::
+
+受管的 v0.0.7 原生实例可在「设置 › 关于 › 软件更新」安装。Docker 可换到 `ghcr.io/nsim-project/nsim:0.0.8`。从更早版本直升时请一并阅读中间版本的说明。升级后核对版本号、主密钥和存储状态，再试收短信、拨号和代理连接，详见[升级与回退](/guides/deploy/upgrade/)。
+
+### 模组、读卡器与桌面系统
+
+- **用户态 USB 和主机侧 VoLTE（实验性）**。纯 Go USB 支持 AT、QMI、QMAP 和 MBIM，`cellstack` 让代理和 DNS 可直接走对应卡的数据连接。Linux 默认沿用已绑定的内核驱动，缺少 `qmi_wwan` 的 NAS 可尝试用户态接入。支持 QMAP 的兼容 QMI 模组也可在 Windows 和 macOS 上尝试[主机侧 VoLTE](/guides/calls/enable-volte/)。
+- **Windows 三种架构均支持 WinUSB 引导（实验性）**。设备管理器报 `Code 28` 时，可在「设置 › 设备接管」为受支持的子接口绑定系统的 `winusb.inf`。保留 USB 声卡和正常工作的移动宽带驱动。64 位系统请用对应的 64 位程序，详见[安装指南](/guides/deploy/install-windows/)。
+- **[原生 macOS 版](/guides/deploy/try-on-mac/)（实验性）**。macOS 13 及以上可从菜单栏管理 nSIM，通过 IOKit 接入模组、PC/SC 直连读卡器、CoreAudio 使用模组 USB 声卡。为保护签名和麦克风授权，`.app` 内只检查更新（`macos_app_bundle`），需用新版 `.dmg` 手动替换整个应用。独立程序通过权限检查后可原地更新。
+- **硬件与选网**。扩展了对 5G RedCap、Cat.1、FM350、展锐和大疆模组的识别与兼容性，改善多槽读卡器检测。手动选网偏好跟卡保存，切换 eSIM 后不会继续锁定上一张卡的网络。Linux 小主机可检查欠压、过热降频和 USB 供电情况。
+
+### 收发短信、通话与切卡
+
+- **[SIM PIN / PUK 管理](/troubleshooting/modems-and-sim/)**。PUK 尝试次数耗尽会永久锁卡，提交前先核对剩余次数。支持的 AT、QMI 和 MBIM 模组可在网页用 PIN 解锁、用 PUK 重设 PIN、开关 PIN 锁或修改 PIN。锁卡时保留最近已知的 ICCID，日志和审计会隐藏 PIN 和 PUK。
+- **短信**。收件箱实时刷新，跨通道重复消息可去重，长短信分段可跨重启拼接。每张卡可单独限制发短信只走 VoWiFi。SIM 卡或模组的短信槽位用到 80% 时提醒，降至 70% 以下解除，见[短信排查](/troubleshooting/sms/)。
+- **通话**。VoWiFi 和 VoLTE 外呼收到运营商早期媒体（IMS `183`）音频后，彩铃或语音提示会接替本地回铃音。模组原生通话（CS）拨号失败时可显示脱敏原因。通话中可切换音频设备、查看音量。
+- **运营商与诊断**。改进了运营商识别、紧急地址登记和漫游时的网络匹配。VoWiFi「5 步链路诊断」依次检查域名解析、Fake-IP、UDP 端口、SIM 鉴权和隧道内的语音注册。`imsue v0.5.3` 改善双栈接入和通话保持，`wwan-go` 更新至 `v0.1.1-0.20261218024429-5a81cd12e565`，改善模组断开与重连。
+- **[eSIM 下载](/guides/devices/esim/)**。卡片拒绝大分段时可在内存中把已下载的 Profile 切成小段再写，减少重复使用一次性激活码的风险。切卡后默认等待就绪通知，通常最多 12 秒。运营商限流时，ODSA 会按有效的 `Retry-After` 提示稍后重试。
+
+### 代理、存储与通知
+
+- **[代理诊断](/troubleshooting/proxy/)**。查看拦截的 Fake-IP 次数（`fake_ip_rejected`）、实际链路 MTU（`effective_mtu`）和配额拦截状态（`quota_blocked`），区分 DNS、数据传输和额度问题。
+- **多卡与小内存主机**。SQLite 分开读写连接池，访问日志批量写入，过期记录分批清理。Linux 容器有可用的内存限额时，默认按限额的 75% 设置 Go 内存软上限。
+- **休眠与重启**。Windows 和 macOS 从休眠唤醒后会检查到期任务。重启时尚在等待短信回复的自动化，符合恢复条件就按原截止时间继续等待。
+- **通知与转发**。12 种渠道支持加密保存重试队列和最终失败记录。短信转发默认发往所有目标（`fan_out`），也可按主备顺序发到成功为止（`until_success`）。Webhook 保留原签名，配置签名密钥后每次尝试都会用 `X-NSIM-Timestamp` 重新计算 `X-NSIM-Signature-V2`。
+- **无障碍**。读屏软件可读出侧栏和手机底栏的未读、来电和更新提醒，也能识别短信中心号码输入框。
+
+### 接口变化与平台支持
+
+- OpenAPI `3.1.0`，接口版本 `5.4.0`，共 360 条路径、444 个操作（含 90 个危险操作）、548 个模型和 126 个错误码。新增 5 个 SIM PIN / PUK 接口、2 个 WinUSB 接口、`GET /api/sms/events` 和 `GET /api/mcp/skills/nsim-control.zip`。另有免登录的 `GET /llms.txt`。详见 [API 权限范围](/reference/api-scopes/)。
+- MCP 的 `core` 提供 8 个工具，可按权限自动选档或用 `?profile=` 指定 6 种档位之一。[API Key](/guides/system/api-key/) 可用 `device_ids` 限定 REST 和 MCP 能访问的设备及所属 SIM 卡。
+- [13 个二进制目标](/reference/platform-support/)中，Tier-1 为 Linux 和 Windows 的 `amd64`、`arm64`。Tier-2（实验性）为 Linux 的 `armv7`、`armv6`、`386`、`riscv64`、`ppc64le`、`loong64`，Windows 的 `386` 和 macOS 的 `darwin/arm64`、`darwin/amd64`。容器镜像覆盖除 `loong64` 外的 7 种 Linux 架构。
+- `linux/arm64` 跳过 UPX 压缩，适配 4 KB、16 KB 和 64 KB 内存页。外置 `evs-codec v0.2.3` 在全部 8 个支持平台可自动下载，含 Mac 双架构，141 项编解码测试输出与 Linux 逐字节一致。
+
 ## v0.0.7
 
 发布日期及可用安装包以 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 为准。

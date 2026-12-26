@@ -13,7 +13,7 @@ import { Badge } from '@astrojs/starlight/components';
 
 ## 开始之前
 
-- Linux 的 `amd64`、`arm64`、`armv7` 和 Windows 的 `amd64`、`arm64`、`386` 支持自动下载组件。其他 Linux 架构需自行准备兼容的程序。
+- Linux 的 `amd64`、`arm64`、`armv7`，Windows 的 `amd64`、`arm64`、`386`，以及 macOS 的 `arm64`、`amd64`（共 8 个平台）均支持自动下载 `evs-codec v0.2.3`。Mac 双架构的 141 项编解码测试输出与 Linux 逐字节一致。其他未收录的 Linux 架构需自行准备兼容的程序。
 - 存放 `data/` 的磁盘允许执行程序（Linux 下未挂载为 `noexec`），否则下载后的组件无法运行。
 
 首次初始化时也可以在引导的「许可条款」一步勾选「下载并启用 EVS 编解码」，再点「同意」，见[完成首次使用引导](/guides/deploy/first-login/#同意许可条款)。
@@ -46,8 +46,10 @@ import { Badge } from '@astrojs/starlight/components';
 
    ```yaml
    vowifi:
-     evs_codec_path: /app/data/bin/evs-codec   # Linux 裸机如 /opt/nsim/bin/evs-codec；Windows 如 C:\Users\...\AppData\Local\nSIM\evs-codec.exe
+     evs_codec_path: /app/data/bin/evs-codec   # Linux / macOS 裸机填实际绝对路径如 /opt/nsim/bin/evs-codec；Windows 填带引号的实际路径如 'C:\nsim\evs-codec.exe'
    ```
+
+   请填写实际的完整文件路径，不要写成 `~` 或 `%LOCALAPPDATA%`（程序不会展开波浪号或环境变量；Windows 路径含反斜杠时建议用单引号括起）。
 
 3. 重启会中断通话和代理。空闲时重启 nSIM 后，仍需按上文在「设置 › 语音 › EVS 编解码」打开开关并确认启用。
 

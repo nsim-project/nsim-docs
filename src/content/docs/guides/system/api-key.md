@@ -7,6 +7,8 @@ sidebar:
 
 需要让脚本、AI 工具或 Prometheus 监控读取短信、查看设备状态或触发操作时，可以在界面里创建一把按需授权的 API Key，不必把登录密码写进脚本，随时可以单独吊销。
 
+如果只允许脚本访问指定设备，请直接按下方的[限定设备](#限定设备)创建。网页表单创建的 Key 在所选权限内可以访问所有设备。
+
 ## 创建 API Key
 
 按实际用途勾选权限。设备读取可能返回对外 IMEI，短信写入可把正文发给外部 AI 服务并产生费用。软件更新有独立权限，普通系统写入权限不能安装更新。
@@ -21,6 +23,18 @@ sidebar:
 4. **密钥明文只显示一次**，遗失后只能吊销重建。先选好保存位置，再点「创建」，点「复制」存好以 `nsk_` 开头的密钥后再点「完成」。
 
 完成后，「API Key」列表里会多出一行，显示 Key 前缀、权限摘要、最近使用时间和过期时间。
+
+## 限定设备
+
+用管理员权限调用 `POST /api/system/api-keys`，在请求体的 `device_ids` 中填入从 `GET /api/devices` 查到的设备 `id`（最多 256 个）。先准备好保存位置，创建响应中的 `secret` 只返回一次。
+
+例如，只让脚本读取一台设备的短信，把下面的占位符换成该设备的 ID。
+
+```json
+{"name":"sms-reader","scopes":["sms:read"],"device_ids":["<device-id>"]}
+```
+
+**省略 `device_ids` 或传 `[]` 都表示不限设备。** 非空白名单对 REST 和 MCP 同时生效，只覆盖所列设备和所属 SIM 卡。用新 Key 查询短信列表核对范围。整机短信事件流 `GET /api/sms/events` 不可用，访问未授权设备也会返回 `403`。
 
 ## 调用接口
 
@@ -39,11 +53,11 @@ curl -sS -H "X-API-Key: ${key:?}" "$base/api/devices"
 curl -sS -H "X-API-Key: ${key:?}" "${base:?}/api/sms/search?limit=10"
 ```
 
-先看 HTTP 状态码。鉴权或操作确认失败时可能先收到带 `error` 的错误响应。权限不足时返回 `403`，响应中会写明缺少哪个权限。
+先看 HTTP 状态码。鉴权或操作确认失败时可能先收到带 `error` 的错误响应。遇到 `403` 时，核对所需权限和设备白名单。
 
 想查全部接口、请求参数和所需权限，可以在「设置 › API 与监控」里点「API 文档」（对应 `/api/docs`）。给 AI 工具或代码生成器接入时，可以直接拉取机器可读的 OpenAPI 规格 `/api/openapi.json` 或 `/api/openapi.yaml`（需要 `system:read` 权限）。
 
-当前 OpenAPI 文档标注的 API 版本为 5.0.0。安装和回退需要危险操作确认及幂等键，返回 202 后继续查看状态或订阅事件。容器部署或目录权限不满足自更新条件时，即使持有 `system:update` 权限也会拒绝安装。
+当前 OpenAPI 文档标注的 API 版本为 5.4.0。安装和回退需要危险操作确认及幂等键，返回 202 后继续查看状态或订阅事件。容器部署或目录权限不满足自更新条件时，即使持有 `system:update` 权限也会拒绝安装。
 
 ### 调用会产生费用或不可撤销的接口
 
@@ -73,9 +87,11 @@ curl -sS -i -X POST "${base:?}/api/sms/send" \
 
 超时先查发件记录。重试同一次操作时只重跑发送段，复用第一次保存的键、地址与正文。重新运行 `uuidgen` 可能重复发信。
 
-### 接入 nsim-mcp
+## 连接 MCP
 
-`nsim-mcp` 是由客户端启动的独立 stdio 程序。在有可核验的程序文件后，为客户端设置 `NSIM_BASE_URL`（默认 `http://127.0.0.1:6746`，远端 NAS 填实际地址，末尾不加 `/api`）和 `NSIM_API_KEY`。先只授予 `device:read` 并试用 `listDevices`。工具可见仍需对应权限。遇到 409 先人工核对，超时先查结果，再次调用会生成新的幂等键。公开分发包和校验方式以发布方提供的信息为准。
+HTTP 客户端连接 `POST /api/mcp`。默认按权限选档，无法归入单一业务时使用含 8 个工具的 `core`。例如只处理短信时可指定 `/api/mcp?profile=sms-comms`。可选档位有 `core`、`keepalive`、`proxy-network`、`sms-comms`、`esim-card` 和 `read-only`。切换档位不会增加权限或扩展设备范围。
+
+使用独立的 `nsim-mcp` 时，在客户端设置 `NSIM_BASE_URL`（站点地址，不带 `/api`）、`NSIM_API_KEY` 和可选的 `NSIM_MCP_PROFILE`。
 
 ## 接入 Prometheus 监控
 

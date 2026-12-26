@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-在 Linux 主机或 NAS 上用 Docker Compose 运行 nSIM 时，升级和回退都靠[更换镜像](/guides/deploy/upgrade/)，不支持应用内安装更新和回退。Windows 上优先用[原生程序](/guides/deploy/install-windows/)，Mac 见[用 OrbStack 试用](/guides/deploy/try-on-mac/)。
+在 Linux 主机或 NAS 上用 Docker Compose 运行 nSIM 时，升级和回退都靠[更换镜像](/guides/deploy/upgrade/)，不支持应用内安装更新和回退。Windows 上优先用[原生程序](/guides/deploy/install-windows/)，Mac 见[在 macOS 上安装与运行](/guides/deploy/try-on-mac/)。
 
-Docker 默认只读的 `/sys` 可能阻止 QMAP 配置，影响主机侧 VoLTE。需要切换 QMI 接口模式时，普通联网和按卡代理也可能失败。这些场景优先[直接安装 Linux 版](/guides/deploy/install-binary/)，详见[平台支持与功能限制](/reference/platform-support/)。
+Docker 默认只读的 `/sys` 会影响已绑定内核驱动模组的 QMAP 配置与 QMI 接口模式切换（`auto` 模式下不会因 `/sys` 只读自动切到用户态 USB），需要成熟内核驱动路径时优先[直接安装 Linux 版](/guides/deploy/install-binary/)。如果宿主机（如部分 NAS）缺少 `qmi_wwan` 内核驱动、模组处于未绑定驱动状态，默认 `usb.transport_mode: auto` 现可通过用户态 USB 接入受支持模组（实验性），详见[平台支持与功能限制](/reference/platform-support/)与[配置文件](/reference/config-file/#usb)。
 
 ## 开始之前
 
@@ -79,6 +79,10 @@ services:
     environment:
       - TZ=Asia/Shanghai
       - NSIM_PCSC_MODE=auto
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
 ```
 
 示例显式填写了镜像、时区和 PC/SC 模式的默认值。环境代理不能替代按卡出口，部分请求会忽略环境代理。详见[配置说明](#配置说明)。
@@ -145,9 +149,12 @@ docker compose up -d
 | `/run/pcscd` | 用于复用宿主机 PC/SC 服务。原生 USB CCID 与 PC/SC 可并存，后者可使用系统服务或镜像内置服务。 |
 | `/sys/devices:/hostsys/devices` | 容器内默认 `/sys` 为只读，另挂一份可写路径供 USB 端口卡死自愈使用。 |
 | `logging` | 限制容器标准输出日志体积，避免长期运行写满磁盘。 |
+| `ulimits` | 将容器可打开的文件描述符上限提高到 `65536`，避免多卡或高并发代理连接触及默认的 `1024` 限制。 |
 | `TZ`、`NSIM_PCSC_MODE` | `TZ` 默认 `Asia/Shanghai`。`NSIM_PCSC_MODE=auto` 在宿主机有 PC/SC 时复用它，否则按需启动内置驱动。 |
 
 使用主机网络时，容器可能连到宿主机的 `qmi-proxy`。重启它可能中断其他模组的连接。若该进程卡住，请等空闲后在宿主机上重启它。
+
+如果给容器配置了内存上限（cgroup 限额 ≥ 64 MiB），nSIM 启动会自动按上限的 75% 设定 Go 内存软上限（未设有限容器限额时按宿主机可用物理内存的 70% 设定；如已显式设置 `GOMEMLIMIT` 环境变量，则以你的设置为准），降低内存抖动触发容器被杀的风险。
 
 如果 USB 读卡器空闲后失联，且容器不能更改设备的电源管理属性，可在宿主机检查[读卡器自动挂起](/troubleshooting/modems-and-sim/#usb-读卡器无响应或消失)。
 

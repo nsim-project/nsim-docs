@@ -20,7 +20,7 @@ When you place a call in nSIM, you speak through your browser or a SIP client, b
 
 Both VoWiFi and VoLTE are handled by nSIM on the host; only the transport differs (internet vs. the modem's 4G network). Both use HD voice codecs by default, and you can optionally enable the external EVS codec component for higher clarity — see [Enable the EVS Voice Codec](/en/guides/calls/enable-evs/).
 
-On Linux, to avoid competing registrations for incoming calls, nSIM tries to disable built-in IMS/VoLTE when it recognizes a Qualcomm-based Quectel modem with AT access; a successful firmware change takes effect after a modem restart and persists after management ends. On Windows, because host-side VoLTE is unsupported, nSIM leaves the modem's existing built-in IMS/VoLTE state untouched and does not automatically restore a previously disabled modem; leaving that state untouched does not by itself guarantee modem native calls will connect, as calling still depends on firmware state, carrier voice support, and matching USB audio devices.
+To avoid competing registrations for incoming calls when managing a recognized Qualcomm-based Quectel modem with an available AT channel, nSIM on Linux—and on Windows and macOS connected via userspace USB QMI—tries to disable built-in IMS/VoLTE in firmware; a successful write takes effect after a modem restart and persists after management ends. In traditional Windows AT serial and WWAN adapter mode, host-side VoLTE is unsupported, so nSIM leaves the modem's existing built-in IMS/VoLTE state untouched and does not automatically restore a previously disabled modem; leaving that state untouched does not by itself guarantee modem native calls will connect, as calling still depends on firmware state, carrier voice support, and matching USB audio devices.
 
 ## How nSIM Chooses a Call Path
 
@@ -38,7 +38,7 @@ On modems with radio control, VoWiFi takes effect only in **Airplane Mode**. Lea
 
 Generic MBIM modems on Linux may remain registered during VoWiFi. A modem may also roam before nSIM takes control at boot. Readers avoid cellular registration, but your plan may still charge for calls and SMS.
 
-Host-side VoLTE requires Linux and a compatible Qualcomm QMI modem with QMAP support for multiple data channels. Native Windows, MBIM and AT-only modems lack this support. See the [platform comparison](/en/reference/platform-support/).
+Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP support for multiple data channels—verified on Linux with `qmi_wwan`, and available experimentally via userspace USB QMI/QMAP on driverless Linux hosts, Windows (with WinUSB bound), and macOS. Traditional Windows WWAN (`wmbclass`), MBIM, and AT-only modems lack this support. See the [platform comparison](/en/reference/platform-support/).
 
 ## Reading the Readiness Progress Bar
 

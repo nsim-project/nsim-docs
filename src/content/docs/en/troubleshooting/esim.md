@@ -35,9 +35,10 @@ When an eSIM chip or removable eSIM card (eUICC) runs into detection, download, 
 3. **Card is held by another smart card tool or busy with another write**:
    - While a download is running, the same card rejects other eSIM write operations; wait for the active operation to finish.
    - With a USB reader, close other smart card tools on the host. See [Exclusive Access and Releasing to Other Apps](/en/guides/devices/card-reader/#exclusive-access-and-releasing-to-other-apps).
-4. **Insufficient free space or Confirm Installation timed out**:
+4. **Insufficient free space, Confirm Installation timed out, or slow card write**:
    - If the preview screen warns that free space may not be enough, delete unused profiles first to free memory.
    - The preview screen runs a countdown timer; if it expires, the download cancels automatically and you can start it again.
+   - During installation, nSIM automatically sizes APDU write chunks for the active transport or reader (handling eligible `SW=6700` length rejections via a single 120-byte retry before fetching the package or splitting it into 120-byte chunks in memory afterward without re-requesting the package from SM-DP+). Large profiles on USB card readers can take up to a minute to finish writing flash—do not close the window or unplug the reader, and always refresh profiles and **SM-DP+ Notifications** before reusing an activation code if an error occurs.
 
 ## No Network and VoWiFi Does Not Start After Switching
 
@@ -49,7 +50,7 @@ Open the **SIM** tab and turn off **Airplane Mode** or turn on **VoWiFi** under 
 
 ## Clicking Enable Reports That Switching Did Not Finish
 
-Check the **Enabled** badge after refreshing. A reset may hide a successful switch. If the original profile is still active, check carrier restrictions and wait for the reader to go idle. Retrying interrupts calls and data and may trigger roaming on the new SIM. Confirm the original SIM and profile before retrying.
+Check the **Enabled** badge after refreshing. On modems that report SIM readiness events, nSIM waits up to a default 12-second event window (and attempts to power the SIM slot back up when supported if the slot stays powered down), though some cards or readers still need longer for a reset to settle and may hide a successful switch at first. If the original profile is still active, check carrier restrictions and wait for the device to go idle. Retrying interrupts calls and data and may trigger roaming on the new SIM. Confirm the original SIM and profile before retrying.
 
 ## Cannot Delete a Profile
 
@@ -76,5 +77,5 @@ Every download, enable, disable, or delete operation makes the eUICC generate a 
 ## Carrier eSIM Transfer (ODSA) Missing Server or Rejected
 
 - **No Carrier Candidates listed**: If the dialog reports that local carrier config lacks dedicated ODSA entries, click **Check Carrier Config Update** to check for signed updates on demand. If no preset URL is available afterward, or if the distribution service is rate-limited or has not published that network yet, enter the carrier’s HTTPS Entitlement server URL manually.
-- **Carrier reports incompatible device or declines eligibility**: Check **ODSA Terminal Identity** in the dialog. When your global or device profile is Apple/iOS, ODSA automatically uses a standard Android profile by default without affecting VoWiFi, VoLTE, or eSIM download TAC; to try another model for that request, expand **Advanced Protocol & Terminal Options** and change **Terminal Profile Preset**. Some carriers still restrict ODSA to specific plans or devices.
+- **Carrier reports server busy, incompatible device, or declines eligibility**: When a carrier server returns `429` or `503` with a valid `Retry-After` header, nSIM automatically waits and retries up to twice (at most 30 seconds per wait). For device compatibility errors, check **ODSA Terminal Identity** in the dialog: when your global or device profile is Apple/iOS, ODSA automatically uses a standard Android profile by default without affecting VoWiFi, VoLTE, or eSIM download TAC; to try another model for that request, expand **Advanced Protocol & Terminal Options** and change **Terminal Profile Preset**. Target selection supports external device EIDs, distinct-EID chips on the same host, and online empty/no-IMSI eUICC card readers, though some carriers still restrict ODSA to specific plans or devices.
 - **Dialog shows SIM card changed on this device**: nSIM detected a SIM change or instability and cleared the previous SIM’s URLs, form fields, and session state automatically. Wait for the SIM to stabilize, click **Rediscover**, and verify the source and target cards before continuing.

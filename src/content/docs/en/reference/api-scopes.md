@@ -15,7 +15,7 @@ There are 19 granular scopes and `admin`, for 20 in total. New keys have every *
 
 | **Permissions** group | Scope | **Read** capabilities | **Write** and other permissions |
 | --- | --- | --- | --- |
-| **Devices** | `device:read` / `device:write` | Device list, hardware, runtime status, and individual external identities | Rename devices, edit phone numbers, rescan USB, ignore or unignore hardware, stop managing modems, restart recovery, redetect SIMs, control the locate LED, set supplementary services and individual external identities |
+| **Devices** | `device:read` / `device:write` | Device list, hardware, runtime status, individual external identities, SIM PIN/PUK lock status, and Windows WinUSB driver binding candidates | Rename devices, edit phone numbers, rescan USB, ignore or unignore hardware, stop managing modems, restart recovery, redetect SIMs, verify SIM PIN, unblock SIM with PUK, enable/disable or change SIM PIN lock, bind inbox Windows WinUSB drivers, control the locate LED, set supplementary services and individual external identities |
 | **SIMs & eSIM** | `card:read` / `card:write` | SIM cards, eSIM profiles, and SIM policies | Switch, download, disable, or delete eSIM profiles, reset eUICC, switch SIM slot, edit SIM policy, MMS, RCS, voicemail, and SMSC settings, manage card readers |
 | **Network (incl. IP Change)** | `network:read` / `network:write` | Registration status, signal, and network details | Rotate IP, toggle Airplane Mode, change IP type and mobile data network settings, scan and select carrier networks, send USSD, establish or tear down the VoLTE IMS bearer, allow or revoke temporary Windows roaming data |
 | **Proxy** | `proxy:read` / `proxy:write` | Inbound proxy instances, traffic, and outbound nodes | Start/stop proxy instances, edit data limits, manage upstream nodes and subscriptions, configure VoWiFi egress |
@@ -38,7 +38,26 @@ There are 19 granular scopes and `admin`, for 20 in total. New keys have every *
 
 Both `system:update` and `system:write` include `system:read`. They are independent and can be combined. With only `system:write` you cannot install updates. With only `system:update` you cannot change the region.
 
-On deployments that support in-app updates (official Linux and Windows releases), HTTP 202 from an install or rollback request means only that the request was accepted; check status or subscribe to update events for the final result. Container deployments or directories that fail permission checks reject installation requests automatically.
+On deployments that support in-app updates (official Linux, Windows, and standalone macOS releases), HTTP 202 from an install or rollback request means only that the request was accepted; check status or subscribe to update events for the final result. Container deployments, macOS `*.app` bundles, or directories that fail permission checks reject installation requests automatically.
+
+## Device Allowlist and Endpoint Reference
+
+Set `device_ids` to up to 256 device IDs when creating an API key. **Omitting it or sending an empty array allows all devices**, including for existing keys without an allowlist. A nonempty list limits REST and MCP to those devices and their SIMs. Collections are filtered. Out-of-scope targets and host-wide operations below return `403` even with the listed scope.
+
+**Never retry a PIN or PUK automatically.** Exhausted PIN attempts require a PUK. Exhausted PUK attempts permanently block the SIM. PINs and PUKs are redacted in logs and audit records.
+
+| Request | Required scope | Purpose |
+| --- | --- | --- |
+| `GET /api/devices/{device_id}/sim/pin` | `device:read` | Lock status and remaining attempts when available |
+| `POST /api/devices/{device_id}/sim/pin/verify` | `device:write` | Verify PIN to unlock |
+| `POST /api/devices/{device_id}/sim/pin/unblock` | `device:write` | Unblock with PUK and a new PIN |
+| `POST /api/devices/{device_id}/sim/pin/lock` | `device:write` | Enable or disable the PIN lock |
+| `POST /api/devices/{device_id}/sim/pin/change` | `device:write` | Change PIN |
+| `GET /api/devices/winusb-candidates` | `device:read` | Host-wide, list WinUSB candidates |
+| `POST /api/devices/bind-winusb` | `device:write` | Host-wide, bind and rescan, optional `Idempotency-Key` |
+| `GET /api/sms/events` | `sms:read` | Host-wide SSE change notifications without numbers, message bodies or codes |
+| `GET /api/mcp/skills/nsim-control.zip` | Web session or any business read scope | Download the MCP skill and permission reference |
+| `GET /llms.txt` | Public | Static API index at the site root |
 
 ## Operations Requiring Admin Access
 

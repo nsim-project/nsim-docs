@@ -68,10 +68,10 @@ Stopping management **immediately disconnects** VoWiFi on this card.
 
 ## Driver Modes and Automatic Hang Recovery
 
-On Linux, standard CCID USB card readers work directly with nSIM out of the box, and the Docker image bundles current versions of `pcscd` and `libccid` for models that need PC/SC drivers (for bare-metal Linux installs using a PC/SC-dependent reader, install the system `pcscd` and `libccid` packages). On Windows, nSIM accesses readers directly through native system PC/SC (`WinSCard`) with PnP hot-plug monitoring and no extra daemon; see [Supported Modems and Hosts](/en/reference/supported-modems/#usb-smart-card-readers).
+On Linux, standard CCID USB card readers work directly with nSIM out of the box, and the Docker image bundles current versions of `pcscd` and `libccid` for models that need PC/SC drivers (for bare-metal Linux installs using a PC/SC-dependent reader, install the system `pcscd` and `libccid` packages). On Windows and macOS, nSIM accesses readers directly through native system PC/SC (`WinSCard` on Windows, built-in PC/SC on macOS) with hot-plug monitoring, multi-reader support, and no extra daemon to install; see [Supported Modems and Hosts](/en/reference/supported-modems/#usb-smart-card-readers). During large eSIM profile downloads, nSIM automatically extends reader command timeouts so slow flash writes do not prematurely reset a shared reader or drop active VoWiFi on another slot.
 
 Stopping `pcscd` can interrupt other smart card applications. Check which apps share it before switching services during maintenance.
 
 On Linux, check USB autosuspend if the reader disconnects when idle. The optional `60-nsim-modem-autosuspend.rules` covers standard CCID interfaces only.
 
-Only direct USB CCID on Linux supports automatic USB reset once a stalled reader is idle. Linux PC/SC and Windows WinSCard lack this feature. Unplugging interrupts sessions on all slots of that reader. Wait until idle before reconnecting it. See [reader troubleshooting](/en/troubleshooting/modems-and-sim/#usb-card-reader-stops-responding-or-disappears).
+Only direct USB CCID on Linux supports automatic USB reset once a stalled reader is idle. Linux PC/SC, Windows WinSCard, and macOS PC/SC lack this feature. Unplugging interrupts sessions on all slots of that reader. Wait until idle before reconnecting it. See [reader troubleshooting](/en/troubleshooting/modems-and-sim/#usb-card-reader-stops-responding-or-disappears).

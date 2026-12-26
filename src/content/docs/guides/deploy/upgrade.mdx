@@ -1,29 +1,33 @@
 ---
 title: 升级与回退
-description: 使用应用内自动更新与自动回退升级 Linux 和 Windows 上的 nSIM，或按需手动更换镜像、替换程序与恢复备份。
+description: 使用应用内自动更新与自动回退升级 Linux、Windows 和 macOS 独立程序上的 nSIM，或按需手动更换镜像、替换程序与恢复备份。
 sidebar:
   order: 7
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Linux 和 Windows 官方程序可在通过环境检查后使用应用内更新。Docker 用镜像标签升级或回退。
+Linux、Windows 以及权限校验通过的 macOS 独立官方程序可使用应用内更新。Docker 用镜像标签升级或回退；macOS `.app` 应用包仅验签检查更新，需按下方手动替换新版。
 
 :::caution
-安装与回退都会重启 nSIM，正在进行的通话和代理连接会中断。新版本还可能更改数据库结构，重要升级前建议在「设置 › 关于」记下当前版本号，并在「设置 › 数据与备份」[导出加密备份](/guides/deploy/backup-restore/#导出一份备份)。
+安装和回退都会重启 nSIM，中断通话、短信收发和代理连接。先记下版本号，到「设置 › 数据与备份」[导出加密备份](/guides/deploy/backup-restore/)，保存好备份口令。
+
+v0.0.7 升到 v0.0.8 时数据库会自动迁移（`85 → 90`）。**不能直接换回旧程序，回退需要升级前的数据快照，新增短信和通话记录不会自动合并。**
+
+通过蜂窝代理访问专网或发送邮件的用户，请先核对 [`inbound_proxy`](/reference/config-file/#inbound_proxy) 默认拦截的私网地址和 SMTP 端口。
 :::
 
 ## 在应用内更新
 
-在「设置 › 关于 › 软件更新」检查、下载和安装更新。Linux 直接从终端运行时无法空闲自动安装，仍可在目录权限和环境检查通过后从网页手动安装。容器不支持应用内安装和回退，见[平台对照](/reference/platform-support/)。
+在「设置 › 关于 › 软件更新」检查、下载和安装更新。Linux 与 macOS 独立程序直接从终端运行时无法空闲自动安装，仍可在目录权限和环境检查通过后从网页手动安装；macOS 运行在 `.app` 应用包内时自动关闭原地安装（保护应用签名与系统麦克风授权），仅提示下载新版手动替换。容器不支持应用内安装和回退，见[平台对照](/reference/platform-support/)。
 
 :::note
-如果 Linux 或 Windows 实例此前是**通过应用内更新**升到 v0.0.5 或 v0.0.6 的，旧版程序在升级到 v0.0.7 时需要按下方[手动升级](#手动升级)替换一次二进制文件（Docker 直接换镜像）。全新安装、此前手动替换的 v0.0.5 / v0.0.6 以及 v0.0.4 / v0.0.3 受管实例不受影响，可直接应用内升级；升到 v0.0.7 后后续多跳应用内更新均正常。
+如果 Linux 或 Windows 实例此前是**通过应用内更新**升到 v0.0.5 或 v0.0.6 且尚未升级到 v0.0.7，升级到 v0.0.8 时需要先按下方[手动升级](#手动升级)替换一次二进制文件（Docker 直接换镜像）。全新安装、此前手动替换的 v0.0.5 / v0.0.6，以及受管 v0.0.7 / v0.0.4 / v0.0.3 实例不受影响，可直接应用内升级。
 :::
 
 ### 自动更新的默认设置
 
-完成首次引导并同意许可条款后，以下三项默认在 `systemd`、`procd`、Windows 托盘或 Windows 服务托管时生效。
+完成首次引导并同意许可条款后，以下三项默认在 `systemd`、`procd`、Windows 托盘、Windows 服务或 macOS LaunchAgent 托管时生效。
 
 - **「自动检查更新」**：定期检查稳定版通道的签名指针与版本清单。
 - **「自动下载更新」**：后台静默下载并通过 SHA-256 校验，不影响当前通话与代理。
@@ -51,15 +55,17 @@ Windows 更新会保留上一版程序。若新版本在 120 秒内未通过健�
 
 ## 手动升级
 
-手动升级会中断通话和代理，**不会生成应用内回退点**。Docker 部署、未通过应用内安装检查，或此前通过应用内更新升至 v0.0.5 / v0.0.6 后首次升往 v0.0.7 时，使用以下方法。
+手动升级会中断通话和代理，**不会生成应用内回退点**。Docker 部署、macOS `.app` 应用包、未通过应用内安装检查，或此前通过应用内更新升至 v0.0.5 / v0.0.6 且尚未升至 v0.0.7 时，使用以下方法。
 
-数据格式代始终为 `1`，跨版本升级会自动按序执行中间的数据库结构迁移（v0.0.1 为结构号 `75`，v0.0.2 / v0.0.3 为 `78`，v0.0.4 为 `83`，v0.0.5 为 `84`，v0.0.6 / v0.0.7 为 `85`），旧版本程序无法直接打开已迁移的数据库。此外，从 v0.0.3 及更早版本升级且未显式指定端口时，默认端口变为 `6746`；从 v0.0.1 升级时默认对外机型变为 iPhone 18 Pro Max（显式指定的有效机型保持不变）。升级前请先对照[版本更新日志](/reference/release-notes/)核对所跨版本的注意事项。
+数据格式代始终为 `1`，跨版本升级会自动按序执行中间的数据库结构迁移（v0.0.1 为结构号 `75`，v0.0.2 / v0.0.3 为 `78`，v0.0.4 为 `83`，v0.0.5 为 `84`，v0.0.6 / v0.0.7 为 `85`，v0.0.8 为 `90`），旧版本程序无法直接打开已迁移的数据库。此外，从 v0.0.3 及更早版本升级且未显式指定端口时，默认端口变为 `6746`；从 v0.0.1 升级时默认对外机型变为 iPhone 18 Pro Max（显式指定的有效机型保持不变）。升级前请先对照[版本更新日志](/reference/release-notes/)核对所跨版本的注意事项。
 
-以下 Linux 示例以 `/opt/nsim` 为例，Windows 示例以 `%LOCALAPPDATA%\nSIM` 为例，请将命令中的 `<版本>` 替换为目标已发布版本号（Docker 镜像标签不带前缀 `v`，例如 `0.0.7`）。Docker 部署请确认已挂载配置和整个 `data` 目录（对应 `/app/data`），包含数据库和配套的 `data/secrets/master.key`。
+以下 Linux 示例以 `/opt/nsim` 为例，Windows 示例以 `%LOCALAPPDATA%\nSIM` 为例，请将命令中的 `<版本>` 替换为目标已发布版本号（Docker 镜像标签不带前缀 `v`，例如 `0.0.8`）。Docker 部署请确认已挂载配置和整个 `data` 目录（对应 `/app/data`），包含数据库和配套的 `data/secrets/master.key`。
 
 :::caution
 下面的整目录归档没有加密，包含主密钥。请仅限自己读取，移出主机前另行加密。任何步骤失败都先停下排查，不要继续替换或启动。
 :::
+
+`linux/arm64` 发布文件跳过 UPX 压缩，以兼容 16 KB 和 64 KB 内存页。文件较大是正常的。
 
 <Tabs syncKey="deploy">
 <TabItem label="Docker">
@@ -133,6 +139,19 @@ Start-Process (Join-Path $appDir 'nsim.exe')
 如以 Windows 服务运行，将 `$appDir` 替换为实际服务目录，并在替换完成后执行 `sc.exe start nSIM`。
 
 </TabItem>
+<TabItem label="macOS">
+
+在菜单栏点「打开数据目录」，确认实际的 `data` 和同级 `config` 所在位置。`.app` 默认使用 `~/Library/Application Support/nSIM`，终端启动的独立程序通常使用当前工作目录。程序文件可能在另一个目录。
+
+1. 独立程序请下载对应芯片的新版文件和同版 `SHA256SUMS`，在下载目录运行 `shasum -a 256 -c --ignore-missing SHA256SUMS`，确认目标文件显示 `OK`。使用应用包时，准备新版已公证的 `.dmg` 或自行打包的完整 `nSIM.app`。
+2. 等通话和代理空闲后，从菜单栏点「退出 nSIM」。由 LaunchAgent 托管时先停用该服务。确认进程已退出，再把旧程序、`config` 和整个 `data` 复制到单独的备份目录。
+
+按安装方式二选一。
+
+- **应用包**只检查更新（`macos_app_bundle`）。打开新版 `.dmg`，将整个 `nSIM.app` 拖到原安装位置，确认替换后重新打开。单独覆盖包内文件会破坏签名并可能影响麦克风授权。
+- **独立程序**只需用已校验的文件替换原程序（例如 `install -m 0755 ./nsim_v0.0.8_darwin_arm64 "$HOME/nsim/nsim"`，按芯片和安装路径调整），从原目录启动或重新加载 LaunchAgent。
+
+</TabItem>
 </Tabs>
 
 ## 验证升级结果
@@ -164,7 +183,7 @@ Start-Process (Join-Path $appDir 'nsim.exe')
 
 手动更换镜像或程序不会生成应用内回退点。降级前请核对目标版本与当前数据库及配置的兼容性。无法确认兼容时，不要直接用目标版本打开当前数据库。
 
-跨数据库结构版本降级时（例如从 v0.0.7 / v0.0.6 结构号 `85` 退回 v0.0.5 结构号 `84`，从 v0.0.5 退回 v0.0.4 结构号 `83`，从 v0.0.4 退回 v0.0.3 / v0.0.2 结构号 `78`，或从 v0.0.3 / v0.0.2 退回 v0.0.1 结构号 `75`），必须同时恢复升级前的程序或镜像、配置与数据目录，不要让旧程序直接打开高结构号的数据库，也不要混用不同时间的数据库与 WAL 文件。
+从 v0.0.8 回到 v0.0.7（`90 → 85`）或更早版本，必须同时恢复升级前的程序或镜像、配置与数据目录。不要混用不同时间的数据库与 WAL 文件。
 
 :::danger
 恢复升级前的备份会换回旧数据库和随包保存的配置，之后收到的短信和做过的修改不会合并回来。旧卡策略生效后可能重新驻网并产生漫游费。降级前先核对卡和资费，备份现有数据，等通话和任务结束再停机。
@@ -174,7 +193,7 @@ Start-Process (Join-Path $appDir 'nsim.exe')
 
 如果按上面的命令备份了整个目录，确认备份与目标版本对应后再继续。任一步报错都请先停下。
 
-1. Docker 部署先确认配置和完整数据已挂载并另存，再在 `/opt/nsim` 下运行 `docker compose down`，把 `docker-compose.yml` 的 `image:` 或对应的 `NSIM_IMAGE` 改回升级前的具体版本号。Linux 二进制部署运行 `systemctl stop nsim`，确认已保留升级前备份目录中的配套程序 `nsim`。Windows 部署先退出托盘或停止 `nSIM` 服务。
+1. Docker 部署先确认配置和完整数据已挂载并另存，再在 `/opt/nsim` 下运行 `docker compose down`，把 `docker-compose.yml` 的 `image:` 或对应的 `NSIM_IMAGE` 改回升级前的具体版本号。Linux 二进制部署运行 `systemctl stop nsim`，确认已保留升级前备份目录中的配套程序 `nsim`。Windows 部署先退出托盘或停止 `nSIM` 服务。macOS 从菜单栏退出 nSIM，或停用托管它的 LaunchAgent。
 2. 将现有配置和数据移到单独的目录，再放回升级前的备份（Linux 示例）：
 
    ```bash
@@ -185,6 +204,6 @@ Start-Process (Join-Path $appDir 'nsim.exe')
    tar xzf "$backup/files.tar.gz"
    ```
 
-3. Docker 部署运行 `docker compose up -d`。Linux 二进制部署确认 `"$backup/nsim"` 是配套程序，运行 `cp -p nsim "${saved:?}/nsim" && install -m 0755 "${backup:?}/nsim" nsim && systemctl start nsim`。Windows 部署把备份目录中的 `nsim.exe`、`config` 和 `data` 完整还原到安装目录后再启动。
+3. Docker 部署运行 `docker compose up -d`。Linux 二进制部署确认 `"$backup/nsim"` 是配套程序，运行 `cp -p nsim "${saved:?}/nsim" && install -m 0755 "${backup:?}/nsim" nsim && systemctl start nsim`。Windows 部署把备份目录中的 `nsim.exe`、`config` 和 `data` 完整还原到安装目录后再启动。macOS 将备份的独立程序或整个 `nSIM.app`、`config` 和 `data` 分别恢复到原位置后再启动。
 
 启动后在「设置 › 关于」确认版本号已回到升级前的版本。再核对就绪状态、登录、网络、卡策略、历史记录与短信收发。

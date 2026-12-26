@@ -25,6 +25,8 @@ With a keyboard, check the selected SIM and number, then press Enter to dial. In
 
 If the button shows **Unable to Call**, the reason appears right underneath; check [Call Button Shows Unable to Call](/en/troubleshooting/calls/#call-button-shows-unable-to-call) to resolve it.
 
+While an outgoing **Call via VoWiFi** or **Call via VoLTE** is ringing, nSIM plays a local ringback tone and automatically switches to the carrier's audio stream as soon as early media audio arrives (IMS `183`) (such as custom ringback tones or carrier announcements; hearing early carrier audio does not mean the UI has entered an answered state). If an outgoing modem native **Call** fails to connect and the modem reports a failure reason, nSIM displays the redacted reason.
+
 Keypad tones are enabled by default. To silence them, turn off **Keypad Tones** under **Settings › Voice** (or **More › Voice Settings** at the top right of the **Voice** page). This setting applies to the current browser only.
 
 ## In-Call Controls

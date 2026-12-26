@@ -5,11 +5,11 @@ sidebar:
   order: 3
 ---
 
-Run nSIM in the Windows tray or as a service. USB card readers can use Windows PC/SC. A modem needs an available AT serial port (COM).
+Run nSIM in the Windows tray or as a service. USB card readers use Windows PC/SC, and cellular modems can connect either through Windows' built-in WinUSB driver (userspace USB) or through an AT serial port (COM) paired with a Windows WWAN adapter.
 
 ## Before You Begin
 
-- Use Windows 10, 11 or Windows Server 2016 or later with the `amd64`, `arm64` or `386` build. Allow 512 MiB of available memory. WWAN cellular data on Windows Server is unconfirmed.
+- Use Windows 10, 11 or Windows Server 2016 or later, choosing the native binary that matches your host Windows architecture (`windows_amd64.exe` on 64-bit x64, `windows_arm64.exe` on ARM64, or `windows_386.exe` on 32-bit x86; running a 32-bit build under WOW64 or cross-architecture emulation on 64-bit Windows cannot bind WinUSB drivers). Allow 512 MiB of available memory. WWAN cellular data on Windows Server is unconfirmed.
 - Both the installation directory and data directory must live on a local **NTFS** volume with persistent ACLs (FAT32, exFAT, and SMB shares are not supported; symlinks and directory junctions are rejected).
 - Download the binary for your architecture and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) (filenames follow the pattern `nsim_<version>_windows_amd64.exe`).
 
@@ -62,7 +62,7 @@ Restarting interrupts calls and proxies. For LAN access, finish setup and set th
 
 ### Windows Command-Line Flags
 
-When launching `nsim.exe` from PowerShell or Command Prompt, two Windows-specific flags are available alongside the standard flags (`-c`, `-backend-only`, `-healthcheck`, `-reset-secrets`, and `probe`):
+When launching `nsim.exe` from PowerShell or Command Prompt, two desktop tray and console flags are available alongside the standard flags (`-c`, `-backend-only`, `-healthcheck`, `-reset-secrets`, and `probe`):
 
 | Flag | Purpose |
 | --- | --- |
@@ -89,12 +89,17 @@ In-app updates also require permission to query, start and stop the service. If 
 
 ## Before Connecting a Modem
 
-Windows does not support host-side VoLTE. When managing a modem on Windows, nSIM leaves the modem's existing built-in IMS/VoLTE firmware state untouched and **does not automatically restore** a modem whose built-in IMS/VoLTE was previously disabled. Leaving that state untouched does not guarantee that modem native calls will connect—actual calling still depends on the modem's firmware state, carrier voice support, and matching WASAPI audio devices. Prefer a card reader with VoWiFi on Windows.
+Modems on Windows connect in one of two ways—check which driver owns your modem before inserting an overseas SIM:
 
-- While roaming on a uniquely bound managed WWAN adapter, nSIM blocks cellular data by default without affecting voice, SMS, AT control, or your saved normal **Mobile Data** preference. To use roaming data after checking carrier rates, explicitly confirm **Allow Roaming Data** on the device page (applies only to the current SIM and session; roaming charges may apply) and click **Revoke Roaming Data** anytime to disconnect. Unbound or ambiguous adapters are never blindly disconnected.
-- Close any program holding the COM port. AT supports scanning and manual operator selection. VoWiFi over AT alone is experimental and requires firmware that can authenticate the SIM in Airplane Mode.
-- Data, IP rotation and per-SIM proxies require a unique WWAN adapter match. For native calls, WASAPI separately matches the modem’s recording and playback devices (run `nsim.exe probe` to check detected USB sound cards and composite parent grouping without exposing private information). Ambiguous matches never fall back to the PC’s microphone or speakers.
-- See [Platform Support and Limitations](/en/reference/platform-support/) for other differences.
+:::caution
+- **Inbox WinUSB userspace USB mode (experimental on physical Windows cellular hosts)**: If you bind WinUSB to a modem's QMI interface, managing a recognized Qualcomm-based Quectel modem that also exposes AT access attempts to write **Boot in Airplane Mode** and disable built-in IMS/VoLTE in modem firmware for experimental host-side VoLTE. Successful firmware writes take effect after a modem restart and **are not restored** when you stop managing the modem. **Windows WWAN Guard roaming blocks do not apply to WinUSB userspace USB**—cellular data follows nSIM's saved **SIM Policy** directly.
+- **Traditional Windows WWAN + AT COM mode**: Host-side VoLTE is unsupported on Windows WWAN, so nSIM leaves the modem's existing built-in IMS/VoLTE firmware state untouched and **does not automatically restore** a modem whose built-in IMS/VoLTE was previously disabled. Leaving that state untouched does not guarantee modem native calls will connect—calling still depends on firmware state, carrier voice support, and matching WASAPI audio devices. Prefer VoWiFi for voice calls on Windows.
+:::
+
+- **Setting up modems missing vendor drivers (`Code 28`)**: When a supported cellular modem shows Code 28 in Windows Device Manager (**Code 28 · Missing driver** in nSIM), open **Settings › Managed Devices › Windows WinUSB Driver Setup** and select **Bind Inbox WinUSB Driver** (running from an unelevated tray session prompts Windows UAC confirmation; from an Administrator shell you can also run `nsim.exe -bind-winusb -instance-id "<USB\VID_...&MI_xx\...>"` and then select **Rescan** in the UI). Use the native binary matching your host Windows architecture—32-bit WOW64 processes are rejected (**Running in 32-Bit Compatibility Mode (WOW64)**). nSIM binds Microsoft's built-in `winusb.inf` only to allowlisted cellular child interfaces (`&MI_xx`), skips composite parent `usbccgp` and USB audio interfaces such as `MI_05` (**Skipped (USB Audio)**) so WASAPI call audio stays intact, and preserves healthy `wmbclass.sys` Mobile Broadband interfaces by default (**Preserved (wmbclass)**). If **Driver Bound; Rescan Incomplete** appears, select **Rescan**; if **Restart Required** appears, wait for active calls and proxies to finish before restarting Windows for the driver change to take effect.
+- **Roaming guard on Windows WWAN**: While roaming on a uniquely bound managed Windows WWAN adapter, nSIM blocks cellular data by default without affecting voice, SMS, AT control, or your saved normal **Mobile Data** preference. To use roaming data after checking carrier rates, explicitly confirm **Allow Roaming Data** on the device page (applies only to the current SIM and session; roaming charges may apply) and click **Revoke Roaming Data** anytime to disconnect. Unbound or ambiguous WWAN adapters are never blindly disconnected.
+- **COM ports, WWAN matching, and WASAPI audio**: For AT serial mode, close any program holding the COM port (VoWiFi over AT alone is experimental and requires firmware that can authenticate the SIM in Airplane Mode). In WWAN mode, data, IP rotation, and per-SIM proxies require a unique WWAN adapter match. For modem native calls in either mode, WASAPI separately matches the modem's recording and playback devices (run `nsim.exe probe` to inspect detected USB sound cards and composite parent grouping without exposing private data); ambiguous matches never fall back to the PC's microphone or speakers.
+- See [Platform Support and Limitations](/en/reference/platform-support/) for full platform details.
 
 ## Next Steps
 
