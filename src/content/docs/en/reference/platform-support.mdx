@@ -9,10 +9,10 @@ import { Badge } from '@astrojs/starlight/components';
 
 ## Which platform should I choose?
 
-- **For VoWiFi calls and SMS**, use a USB smart card reader with your Linux NAS or [Windows PC](/en/guides/deploy/install-windows/). A reader has no cellular radio and cannot register on a cell tower. Your plan may still charge for calls and SMS.
+- **For VoWiFi calls and SMS**, use a USB smart card reader with your Linux NAS, [Windows PC](/en/guides/deploy/install-windows/), or [Mac](/en/guides/deploy/try-on-mac/). A reader has no cellular radio and cannot register on a cell tower. Your plan may still charge for calls and SMS.
 - **For host-side VoLTE, QMI data or unattended use**, [run the binary directly](/en/guides/deploy/install-binary/) on an always-on Linux host. Check your [modem model](/en/reference/supported-modems/) and drivers first.
-- **Already running Docker on Linux?** Use [Compose](/en/guides/deploy/install-docker/) to manage versions. On a Mac, [try OrbStack](/en/guides/deploy/try-on-mac/).
-- **On a Windows PC**, start with `nsim.exe`. For Linux drivers, try the default WSL2 kernel first. Check for missing modules before considering a custom build.
+- **Already running Docker on Linux?** Use [Compose](/en/guides/deploy/install-docker/) to manage versions. On a Mac, try the experimental [native macOS build or OrbStack](/en/guides/deploy/try-on-mac/).
+- **On a Windows PC**, start with `nsim.exe` (supporting both Windows WWAN + COM and inbox WinUSB userspace USB). For Linux drivers, try the default WSL2 kernel first. Check for missing modules before considering a custom build.
 
 ## Platform comparison
 
@@ -20,21 +20,32 @@ Supported assumes compatible hardware. Conditional support also depends on drive
 
 | Environment | USB reader | Modem data and proxy | Host-side VoLTE | In-app updates and rollback |
 | --- | --- | --- | --- | --- |
-| Native Linux | Supported | Supported | Conditional on QMAP | Supported |
-| Linux Docker | Supported | Conditional on QMI mode | Conditional on `/sys` access | Unsupported |
-| Native Windows | Supported | Conditional on WWAN | Unsupported | Supported |
+| Native Linux | Supported | Supported (kernel or userspace USB) | Conditional on QMAP | Supported |
+| Linux Docker | Supported | Kernel QMI or unbound userspace USB | Conditional on `/sys` or userspace QMI | Unsupported |
+| Native Windows | Supported | WWAN adapter or <Badge text="Experimental" variant="caution" /> WinUSB | <Badge text="Experimental" variant="caution" /> WinUSB QMI only (unsupported on WWAN) | Supported |
+| Native macOS <Badge text="Experimental" variant="caution" /> | Supported | <Badge text="Experimental" variant="caution" /> Userspace USB | <Badge text="Experimental" variant="caution" /> Userspace QMI | Standalone CLI / LaunchAgent only (`.app` manual) |
 | Windows WSL2 (default kernel) | USB passthrough required | Depends on modules | Drivers and QMAP required | As on native Linux |
 | Windows WSL2 (custom kernel) | USB passthrough required | Matching modules required | Verify QMAP on hardware | As on native Linux |
 | Windows Docker Desktop | USB passthrough required | Not recommended | <Badge text="Experimental" variant="caution" /> | Unsupported |
 | macOS (OrbStack VM / Docker) | USB passthrough required | Drivers and container permissions | QMAP and write access required | VM binary only |
 
-Every host-side VoLTE setup requires Linux, a compatible Qualcomm QMI modem and a driver supporting multiple QMAP data channels. USB passthrough means the Linux guest must actually be able to access the device shared by the host.
+Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP support for multiple data channels—verified on Linux with `qmi_wwan`, and available experimentally via userspace USB QMI/QMAP on driverless Linux hosts, Windows (with WinUSB bound), and macOS (unsupported on OS-managed Windows WWAN, MBIM, and AT-only modems). USB passthrough means the Linux guest must actually be able to access the device shared by the host.
+
+## 13 Release Targets
+
+| Platform | Tier-1 | Tier-2 (experimental) |
+| --- | --- | --- |
+| Linux | `amd64`, `arm64` | `armv7`, `armv6`, `386`, `riscv64`, `ppc64le`, `loong64` |
+| Windows | `amd64`, `arm64` | `386` |
+| macOS | — | `darwin/arm64`, `darwin/amd64` |
+
+Images cover seven Linux architectures, excluding `loong64`. The `linux/arm64` binary skips UPX compression to support 4 KB, 16 KB and 64 KB pages.
 
 ## Native Linux
 
 Running directly on a Linux host, VM or OpenWrt gives the widest feature coverage. Aim for 512 MiB of available memory.
 
-- **Modems and readers.** Linux supports AT, QMI and MBIM (USB and PCIe MHI). Depending on the device, use `option` or `cdc_acm` for serial ports and `qmi_wwan` or `cdc_mbim` for networking. Readers can use direct USB CCID or PC/SC (`pcscd` and `libccid`). Only direct CCID on Linux can attempt an automatic USB reset when a reader hangs.
+- **Modems and readers.** Linux supports AT, QMI and MBIM (USB and PCIe MHI). Under the default `usb.transport_mode: auto`, nSIM keeps using already-bound kernel drivers (`option` or `cdc_acm` for serial ports and `qmi_wwan` or `cdc_mbim` for networking) and falls back to userspace USB for modems without a bound kernel driver (such as driverless NAS kernels or DJI / Unisoc dongles). Readers can use direct USB CCID or PC/SC (`pcscd` and `libccid`). Only direct CCID on Linux can attempt an automatic USB reset when a reader hangs.
 - **Calls.** [Host-side VoLTE](/en/guides/calls/enable-volte/) requires a compatible Qualcomm QMI modem with QMAP support for multiple data channels in both the modem and driver. Native modem calls use ALSA USB audio (`snd_usb_audio`) separately.
 - **Virtual machines.** USB port recovery and external hub speed alerts depend on the controllers, hubs and ports Linux can see. Passing a whole PCIe USB controller through to KVM can preserve this information. Passing individual devices through may hide the physical ports.
 - **Updates.** With `systemd` or OpenWrt `procd`, nSIM can install updates while idle. A standalone process skips idle installation. Manual installation in the web UI still depends on directory permissions and environment checks. If the new version fails to confirm its health within 120 seconds, nSIM rolls back automatically. After that check, [manual rollback](/en/guides/deploy/upgrade/) remains available for up to 7 days or until the next update, whichever comes first.
@@ -56,7 +67,7 @@ The binary-only `loong64` build has not been tested on hardware. Physical modems
 
 ## Linux Docker
 
-- **Data and calls.** Docker mounts `/sys` read-only by default. If the modem needs a QMI interface mode change, even ordinary data and per-SIM proxies can fail. Host-side VoLTE also needs to configure QMAP under `/sys/class/net/<iface>/qmi/`. Prefer native Linux when these writes are required. Avoid making all of `/sys` writable.
+- **Data and calls.** Under the default `usb.transport_mode: auto`, modems already bound to host Linux kernel drivers stay on the kernel path, where Docker's read-only `/sys` default can block QMI interface mode switches and QMAP configuration under `/sys/class/net/<iface>/qmi/`. Modems with no bound host kernel driver (or explicitly configured with `usb.transport_mode: userspace`, which detaches the host kernel driver and interrupts active connections) run over `/dev/bus/usb/*` (`c 189:* rwm`) without needing `/sys/class/net` writes. When a container cgroup memory limit is set and `GOMEMLIMIT` is unset, nSIM automatically sets its Go memory limit to 75% of the cgroup cap. Prefer native Linux when kernel QMI/QMAP writes are required, and avoid making all of `/sys` writable.
 - **USB recovery.** The official Compose file already mounts `/sys/devices:/hostsys/devices`. Set `usb_recovery.sysfs_write_root` to `/hostsys` in `config.yaml` for port recovery and autosuspend control. This leaves QMI writes unchanged. Host udev rules can handle autosuspend only.
 - **Devices and storage.** Keep the full `/dev:/dev` and `./data:/app/data` mounts. The five device rules cover common USB serial and control ports, readers and audio devices. PCIe MHI may require extra permissions. Use a local data filesystem with POSIX permissions and execution enabled. A `noexec` mount blocks downloaded `sing-box` and `evs-codec` binaries.
 - **Stalled connections.** With `network_mode: host` the container can reach the host’s `qmi-proxy`. Restarting it may interrupt other modems. If it stalls, wait for those connections to go idle and restart the process on the host.
@@ -69,21 +80,28 @@ The [tray app and Windows service](/en/guides/deploy/install-windows/) both use 
 ### Before inserting a SIM or managing a modem
 
 :::caution
-Windows cellular data relies on the Mobile Broadband service (`WwanSvc`). Windows may connect on its own before nSIM starts, after it stops, or when waking from sleep—**protection runs only while nSIM is active and cannot guarantee zero roaming charges**. Before inserting an overseas SIM, disable automatic connection and data roaming in **Settings › Network & internet › Cellular** and check the [SIM insertion order](/en/guides/devices/prevent-roaming-charges/).
+In traditional Windows WWAN mode, cellular data relies on the Mobile Broadband service (`WwanSvc`) (modems bound to WinUSB use nSIM's userspace USB data path instead and follow **SIM Policy** directly without Windows WWAN Guard). On WWAN adapters, Windows may connect on its own before nSIM starts, after it stops, or when waking from sleep—**protection runs only while nSIM is active on uniquely bound managed WWAN adapters and cannot guarantee zero roaming charges**. Before inserting an overseas SIM, disable automatic connection and data roaming in **Settings › Network & internet › Cellular** and check the [SIM insertion order](/en/guides/devices/prevent-roaming-charges/).
 
 A standard user can still bind a proxy to the adapter, but cannot raise the cellular metric (route protection degrades visibly). Even with Administrator or service permissions, setting the managed adapter metric to `5000` only [lowers route priority](https://learn.microsoft.com/en-us/windows/win32/rras/routes-and-the-best-route) rather than providing hard isolation; failover, IPv6 RA, or Windows route selection can still use cellular data. To block default routes on that single managed adapter with Administrator privileges, you can enable the default-off experimental option `windows_guard.experimental_disable_default_routes` in the [config file](/en/reference/config-file/#windows_guard) (restores on disconnect or normal shutdown, not forced kill or power loss).
 :::
 
 - **Default roaming data block and consent** (experimental; not yet verified on physical Windows x64 cellular hardware—cold boot, update self-test, `nsim.exe probe`, and Quectel EC25 USB audio detection are live-verified on Windows 11 ARM64): While roaming on a uniquely bound managed WWAN adapter, nSIM blocks cellular data by default (auto-dial, active-at-startup roaming, mid-session roaming transitions, explicit data start, and IP rotation) without affecting voice, SMS, AT control, or your saved normal **Mobile Data** preference. Unbound or ambiguous adapters are never blindly disconnected and show a diagnostic notice. If you need roaming data after checking carrier rates, click **Allow Roaming Data** on the device page (via API, requires `network:write` and both danger headers), and click **Revoke Roaming Data** (`network:write`) anytime to disconnect immediately without changing saved preferences. Temporary consent applies only to the current SIM and session, clearing immediately on exit/restart, SIM or eSIM change/removal, turning off **Mobile Data**, or enabling **Airplane Mode**. **Saving VoWiFi preference alone does not guarantee revoking** active consent—revoke explicitly or turn off **Mobile Data** to stop roaming data immediately.
-- **Built-in IMS/VoLTE and calling**: Windows does not support host-side VoLTE. When managing a modem on Windows, nSIM leaves the modem's existing built-in IMS/VoLTE firmware state untouched and **does not automatically restore** a previously disabled modem. Leaving that state untouched does not by itself guarantee modem native calls will connect—actual calling still depends on the modem's current firmware state, carrier voice support, and matching WASAPI audio devices. Prefer VoWiFi on Windows.
+- **Built-in IMS/VoLTE and calling**: In traditional Windows AT serial and WWAN adapter mode, host-side VoLTE is unsupported, so nSIM leaves the modem's existing built-in IMS/VoLTE firmware state untouched and **does not automatically restore** a previously disabled modem (leaving that state untouched does not guarantee modem native calls will connect—calling still depends on firmware state, carrier voice support, and matching WASAPI audio devices). By contrast, when a modem is connected over **WinUSB userspace USB QMI**, experimental host-side VoLTE is eligible: managing a recognized Qualcomm-based Quectel modem that also exposes AT access attempts to write persistent firmware settings disabling built-in IMS/VoLTE (taking effect after a modem restart and **not** restored when you stop managing the modem). Prefer VoWiFi for voice calls on Windows.
+
+### WinUSB Code 28 Setup and Userspace USB <Badge text="Experimental" variant="caution" />
+
+When a supported cellular modem lacks vendor Windows drivers and shows Code 28 in Device Manager (**Code 28 · Missing driver** in nSIM), you can bind Microsoft's inbox `winusb.inf` under **Settings › Managed Devices › Windows WinUSB Driver Setup** (**Bind Inbox WinUSB Driver**, prompting UAC confirmation when running from an unelevated tray session, or via `nsim.exe -bind-winusb -instance-id "<USB\VID_...&MI_xx\...>"` from an Administrator prompt followed by **Rescan**).
+
+- **Native OS architecture required**: Use the native binary matching your host Windows architecture (`windows-amd64` on 64-bit x64, `windows-arm64` on ARM64); 32-bit WOW64 or cross-architecture emulation processes cannot install system drivers (**Running in 32-Bit Compatibility Mode (WOW64)** / `422 wow64_unsupported`).
+- **Interface safeguards and roaming boundary**: nSIM binds `winusb.inf` only to allowlisted cellular child interfaces (`&MI_xx`), blocks composite parent `usbccgp`, skips USB audio interfaces (**Skipped (USB Audio)**) so WASAPI call audio continues working, and preserves healthy `wmbclass` Mobile Broadband interfaces by default (**Preserved (wmbclass)**). **Windows WWAN Guard roaming blocks apply only to uniquely bound managed Windows WWAN adapters**—modems running over WinUSB userspace USB follow nSIM's saved **SIM Policy** directly. Live physical-modem soak testing of WinUSB binding and cellular sessions on physical Windows x64 and ARM64 hosts is still expanding.
 
 ### What each device provides
 
 - **Readers** use Windows PC/SC (WinSCard) with plug and play. There is no automatic USB reset for a stalled reader as with direct CCID on Linux.
-- **Modem management** requires an available AT serial port (COM). AT supports scanning and manual operator selection. If the port is busy, identify and close the serial utility or vendor app yourself.
-- **Mobile data, IP rotation and per-SIM proxies** require a unique Windows WWAN adapter match. **Native modem calls** use WASAPI to match the modem’s recording and playback devices separately and correlate USB composite parents across multiple modems (use `nsim.exe probe` to inspect detected USB audio devices without exposing private information). With multiple modems, nSIM skips each ambiguous match, potentially leaving only AT. It never substitutes the PC’s default microphone or speakers.
-- **Control and diagnostics.** Direct Linux QMI and MBIM control are unavailable. You cannot read modem IMS registration, fine-tune QMI network registration and data attachment or check individual SIM applications. AT reports basic states such as PIN and READY. There is no dedicated cellular MMS download channel. Notifications and AT text MMS sending on verified models are separate.
-- **USB faults.** Connection rebuilds and AT soft restarts remain available. Windows lacks Linux USB resets, hub port cycling, autosuspend prevention and external hub speed alerts.
+- **Modem management** works either through an available AT serial port (COM) or through WinUSB userspace USB (AT / QMI / MBIM). If a COM port is busy, identify and close the serial utility or vendor app yourself.
+- **Mobile data, IP rotation and per-SIM proxies** require either a unique Windows WWAN adapter match or a WinUSB userspace USB data interface. **Native modem calls** use WASAPI to match the modem’s recording and playback devices separately and correlate USB composite parents across multiple modems (use `nsim.exe probe` to inspect detected USB audio devices without exposing private data). With multiple modems, nSIM skips each ambiguous match, potentially leaving only control access. It never substitutes the PC’s default microphone or speakers.
+- **Control and diagnostics.** In traditional COM + WWAN mode, direct QMI and MBIM control are unavailable (AT reports basic states such as PIN and READY). WinUSB userspace USB exposes userspace QMI/MBIM control experimentally. There is no dedicated cellular MMS download channel on Windows; notifications and AT text MMS sending on verified models are separate.
+- **USB faults and sleep/wake.** Connection rebuilds, AT soft restarts, and automatic scheduler wakeup after Windows resumes from sleep remain available. Windows lacks Linux USB resets, hub port cycling, autosuspend prevention and external hub speed alerts.
 
 ### VoWiFi on AT-only modems <Badge text="Experimental" variant="caution" />
 
@@ -117,9 +135,17 @@ Avoid this setup for cellular modems or unattended use. The WSL2 backend adds co
 
 [`network_mode: host`](https://docs.docker.com/engine/network/drivers/host/) still runs through Desktop’s Linux VM and networking layer and cannot manage Windows adapters directly. The same read-only `/sys` default and lack of in-app updates and rollback apply. Prefer `nsim.exe`. For Linux features, run directly in WSL2 after checking drivers or use a Linux mini-PC, NAS or VM with USB controller passthrough.
 
-## macOS and OrbStack
+## Native macOS <Badge text="Experimental" variant="caution" />
 
-There is no native macOS binary. OrbStack 2.2.3 or later offers two ways to run nSIM with USB passthrough. Cellular modems remain untested on other Mac Docker setups.
+Official [standalone macOS binaries](/en/guides/deploy/try-on-mac/) are published for Apple Silicon (`darwin/arm64`) and Intel (`darwin/amd64`) on macOS 13.0 or later, alongside source scripts (`deploy/macos/package-app-dmg.sh`) for assembling an optional signed `nSIM.app` menu bar bundle. End-to-end physical-modem soak testing (especially on Intel `darwin/amd64` hosts and live USB modem audio calls) is still ongoing.
+
+- **Readers and modems.** USB smart card readers work out of the box via macOS PC/SC with hot-plug and multi-reader support (without Linux direct-CCID automatic USB reset). Supported vendor-specific USB modem interfaces open in userspace without root privileges or kernel extensions, supporting userspace data, per-SIM proxies, and experimental userspace QMI host-side VoLTE (managing a recognized Qualcomm-based Quectel modem with AT access over userspace USB QMI attempts to write **Boot in Airplane Mode** and disable built-in IMS/VoLTE in firmware, persisting after management ends).
+- **Audio and power.** Modem native calls over USB audio require granting macOS **Microphone** permission (`System Settings › Privacy & Security › Microphone`); VoWiFi and host-side VoLTE browser calls use only your browser's microphone permission. Full system wake events automatically resume nSIM's scheduler (ignoring background Dark Wake / Power Nap), though active calls and proxies drop while the Mac sleeps.
+- **Components, data directory, and updates.** Both `sing-box` and `evs-codec` (`v0.2.3`) download automatically on `darwin/arm64` and `darwin/amd64`. Store data on a local POSIX filesystem (local APFS recommended): unless `-c` is set, a standalone binary in a non-root folder that already has `config/config.yaml` or is writable keeps using that folder, while LaunchAgent, `/`, read-only folder, and `*.app` runs default to `~/Library/Application Support/nSIM`. Menu bar labels currently appear in Simplified Chinese. Standalone binaries support signed in-app updates and 7-day rollback (idle auto-install requires LaunchAgent supervision), whereas binaries inside `*.app` disable in-place self-updates (**In-app installation unavailable in this environment**) to preserve bundle signatures and Microphone grants.
+
+## macOS with OrbStack
+
+OrbStack 2.2.3 or later offers two alternative ways to run the Linux build on a Mac with USB passthrough. Cellular modems remain untested on other Mac Docker setups.
 
 - **Run the binary in a Linux VM** with `systemd` for automatic updates and without Docker’s read-only `/sys` default.
 - **OrbStack Docker** inherits Linux Docker limits. QMI mode changes and host-side VoLTE may fail. Use image tags for upgrades and rollback.

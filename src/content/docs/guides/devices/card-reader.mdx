@@ -70,10 +70,10 @@ import { Badge } from '@astrojs/starlight/components';
 
 ## 驱动模式与挂死自动恢复
 
-在 Linux 上，原生 USB CCID 可直连支持的读卡器，能与 PC/SC 并存；Docker 镜像内置 `pcscd` 与 `libccid`（服务选择见 [Docker 环境变量](/reference/config-file/#docker-环境变量)），裸机部署按需安装系统服务。在 Windows 上，nSIM 直接经系统原生 PC/SC（`WinSCard`）访问读卡器并监听热插拔，无需安装额外后台服务，见[支持的读卡器](/reference/supported-modems/#usb-智能卡读卡器)。
+在 Linux 上，原生 USB CCID 可直连支持的读卡器，能与 PC/SC 并存；Docker 镜像内置 `pcscd` 与 `libccid`（服务选择见 [Docker 环境变量](/reference/config-file/#docker-环境变量)），裸机部署按需安装系统服务。在 Windows 上，nSIM 直接经系统原生 PC/SC（`WinSCard`）访问读卡器并监听热插拔；在 macOS 上同样直接经系统原生 PC/SC 框架访问读卡器，两者均无需安装额外后台服务，见[支持的读卡器](/reference/supported-modems/#usb-智能卡读卡器)。
 
 停止系统 `pcscd` 可能中断其他智能卡应用。先核对占用和共享情况，再决定是否在维护时切换服务。
 
 Linux 上若总在空闲后断开，可检查 USB 自动挂起。可选的 `60-nsim-modem-autosuspend.rules` 匹配标准 CCID 接口，不含厂商自定义接口。
 
-只有 Linux 直连 USB CCID 时，nSIM 才会等读卡器空闲后尝试自动 USB 复位。Linux PC/SC 和 Windows WinSCard 均不支持。拔插会中断这台读卡器上所有卡槽的会话，请等空闲后再拔插，详见[读卡器排查](/troubleshooting/modems-and-sim/#usb-读卡器无响应或消失)。
+只有 Linux 直连 USB CCID 时，nSIM 才会等读卡器空闲后尝试自动 USB 复位。Linux PC/SC、Windows WinSCard 与 macOS PC/SC 均不支持。拔插会中断这台读卡器上所有卡槽的会话，请等空闲后再拔插，详见[读卡器排查](/troubleshooting/modems-and-sim/#usb-读卡器无响应或消失)。

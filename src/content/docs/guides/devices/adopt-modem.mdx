@@ -10,12 +10,12 @@ sidebar:
 ## 开始之前
 
 :::caution
-**暂不插境外卡**。模组上电就可能驻网计费。接管已识别的移远高通模组时，若 AT 可用，nSIM 会尝试写入「开机即飞行」；在 Linux 上还会尝试关闭内置 IMS/VoLTE（Windows 上保留模组既有内置 IMS/VoLTE 状态，不自动关闭也不自动恢复）。成功写入的设置重启后生效，停止接管不会还原。重启会中断通话和连接。
+**暂不插境外卡**。模组上电就可能驻网计费。接管已识别的移远高通模组时，如果 AT 通道可用，nSIM 会尝试写入「开机即飞行」；在 Linux 上，以及通过用户态 USB QMI 接入的 Windows 和 macOS 上，还会尝试关闭模组内置 IMS/VoLTE。Windows 传统 AT 串口与 WWAN 网卡模式会保留原有设置。写入成功后需重启模组才能生效，停止接管不会还原。重启会中断通话和连接。
 
 境外卡请按[空槽接管、重启验证和核对卡策略的顺序](/guides/devices/prevent-roaming-charges/)操作。已保存的策略可能在识卡后直接开启射频和移动数据。
 :::
 
-- 接好模组后运行 `nsim probe` 检查端口。Windows 需要可用的 AT 串口（COM），联网还需唯一匹配的 WWAN 网卡，见[平台对照](/reference/platform-support/)。
+- 接好模组后运行 `nsim probe` 检查端口。Windows 传统模式通过可用的 AT 串口（COM）即可接管，受管移动数据、换 IP 和按卡代理另需唯一匹配的 WWAN 网卡；如果受支持模组在 Windows 上缺少驱动（`Code 28`），可直接在「设置 › 设备接管」的「Windows WinUSB 驱动引导」分组绑定系统自带 WinUSB 驱动（实验性，须使用与宿主架构匹配的原生版本）。macOS 原生版免 root 经用户态 USB 接入受支持模组。详见[平台对照](/reference/platform-support/)。
 - 使用 Docker 时，按[安装指南](/guides/deploy/install-docker/)挂载整个 `/dev`，再运行 `docker exec nsim /app/nsim probe`。
 
 ## 接管模组
@@ -40,6 +40,7 @@ Linux 上若开启「设置 › 开发者选项」，接管时通常保留预选
 ### 「其他设备」里没有看到模组
 
 - 列表显示「没有发现其他设备」时，先确认供电和 USB 线正常，再点「重新扫描」。
+- Windows 上如果看到「Windows WinUSB 驱动引导」分组列出了标有 `Code 28` 的模组接口，先确认运行的是与宿主架构匹配的原生版本，再点「绑定系统 WinUSB 驱动」并批准管理员（UAC）提示（USB 音频与正常托管的 `wmbclass` 接口默认受保护跳过）；网页绑定完成后会自动重扫列表，如提示「需要重启系统生效」或「驱动已绑定，重扫未完成」按提示操作。
 - 该行呈灰色并提示「设备无响应，无法读取 IMEI」，多半是模组刚上电还在启动，等半分钟后再点「重新扫描」；持续读不到见 [接管时读不到 IMEI](/troubleshooting/modems-and-sim/#接管时读不到-imei)。
 - 提示「扫描失败」时，按提示原因处理后点「重试」；如果它之前被放进了「已忽略的设备」，在那里点「取消忽略」即可重新出现。
 - 以上排查后仍找不到，运行 `nsim probe` 检查驱动绑定并对照 [模组不出现或不识卡](/troubleshooting/modems-and-sim/) 处理。

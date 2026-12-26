@@ -48,12 +48,14 @@ sidebar:
 下列设置只保存在数据库或浏览器中，配置文件没有对应键。
 
 - 卡策略（见[卡策略](/reference/card-policy/)）、所在地区与访问地址、外观与界面语言。
-- 通知渠道、入站与出站代理、节点订阅、短信转发、拦截与模板、短信翻译偏好与推送语言。
+- 通知渠道、入站代理实例与出站代理选路、节点订阅、短信转发、拦截与模板、短信翻译偏好与推送语言（站点级安全与资源边界见下方的 [`upstream_proxy`](#upstream_proxy) 与 [`inbound_proxy`](#inbound_proxy)）。
 - 软件更新日常策略、自动化脚本、数据保留期限、API Key、身份验证器、EVS 开关与许可同意记录。
 
 ## 数据与日志目录
 
-以下列出相对工作目录的默认路径，Docker 内工作目录为 `/app`。Linux 上 `data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），Windows 上必须位于本地 NTFS 分区，不能放在 FAT32、exFAT、NFS 或 SMB 上。
+以下列出相对工作目录的默认路径，Docker 内工作目录为 `/app`。Linux 上 `data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），Windows 上必须位于本地 NTFS 分区，macOS 上必须位于本地 APFS / POSIX 分区，均不能放在 FAT32、exFAT、NFS 或 SMB 上。
+
+macOS 目录规则：显式传入 `-c` 时沿用调用方工作目录；独立程序在非根目录且已有 `config/config.yaml` 或当前目录可写时沿用当前目录；从 `.app` 应用包、系统启动路径 `/` 或只读目录启动时，默认保存在 `~/Library/Application Support/nSIM`。
 
 | 路径 | 内容 |
 | --- | --- |
@@ -93,7 +95,7 @@ sidebar:
 
 接管时可能写入固件，停止接管不会自动还原。`devices` 默认是空列表，接管后记录模组身份和策略。启动时按 IMEI 查找设备，不需要填写 `/dev` 路径。
 
-**更改通信方式、连接代理或生效的 eSIM 通道可能中断通话和网络。** 在线设备重新连接，离线设备下次启动时应用。只有 Linux 能按驱动切换到 QMI 或 MBIM。Windows 用 AT 串口，移动数据由 WWAN 网卡提供，详见[平台对照](/reference/platform-support/)。
+**更改通信方式、连接代理或生效的 eSIM 通道可能中断通话和网络。** 在线设备重新连接，离线设备下次启动时应用。Linux 按内核驱动支持 AT、QMI 或 MBIM；无内核驱动的 Linux 容器、绑定 WinUSB 后的 Windows 与原生 macOS 也可通过用户态 USB 接入受支持模组（实验性）；Windows 传统模式使用 AT 串口，移动数据由 WWAN 网卡提供，详见[平台对照](/reference/platform-support/)。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -119,9 +121,10 @@ sidebar:
 | `qmi_proxy_path`、`qmi_proxy_executable` | `qmi-proxy` 套接字名与程序路径（发行版安装位置不同时修改） | 空，各自按默认规则查找 |
 | `mbim_transport` | MBIM 控制口模式：`auto`、`proxy` 或 `direct`，未识别的值按自动处理 | `auto` |
 | `data_plane_mode` | 数据通路：`native` 或 `qmap`（主机侧 VoLTE 需 `qmap`，网卡名会由 `wwan*` 变为 `qmimux*`，系统按卡策略自动切换） | `native` |
+| `usb_transport_mode` | `devices[].usb_transport_mode` 只影响这一台模组。空字符串 `""`（跟随全局 `usb.transport_mode`）、`auto`、`kernel` 或 `userspace`。**在 Linux 设为 `userspace` 会分离原有内核驱动并可能中断已有连接，建议空闲时变更** | 空 |
 | `at_sidecar` | QMI / MBIM 模式下额外开启 AT 旁路，供通话音频和厂商命令使用，需有对应串口和后端支持 | `true` |
-| `esim_switch.{use_refresh_true,event_gated_converge,radio_cycle}` | 切卡刷新请求、等待设备事件和额外切换射频。切换会断线，不建议为提速开启 | 均为 `false` |
-| `esim_switch.{reinit_window_ms,nas_attach_timeout_ms}` | 对应开关启用后，等待重新初始化和重新附着的毫秒数。非正数分别按 5 秒和跳过附着等待处理 | 均为 `0` |
+| `esim_switch.{use_refresh_true,event_gated_converge,radio_cycle}` | 切卡刷新请求、显式事件门控与额外射频循环。支持事件门控的模组在 `reinit_window_ms` 非负时默认启用有界事件等待；切卡会断线，其余开关一般无需手动开启 | 均为 `false` |
+| `esim_switch.{reinit_window_ms,nas_attach_timeout_ms}` | 事件门控等待卡片就绪的窗口上限与重新附着等待毫秒数。`reinit_window_ms` 为 `0` 时默认等待 12 秒，未显式开 `event_gated_converge` 且设为负数时退回纯轮询；`nas_attach_timeout_ms` 非正数跳过附着等待 | 均为 `0` |
 | `proxy_port` | 保留的代理端口展示字段；实际代理实例的端口、鉴权与流量额度均在「代理」页管理并存入数据库，不读取此项 | `0` |
 | `baud_rate`、`data_bits`、`stop_bits`、`parity` | 仅保存参数，实际串口固定为 115200/8N1 | `115200` / `8` / `1` / `N` |
 
@@ -172,9 +175,20 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | --- | --- | --- | --- |
 | `qmi_transport_mode` | QMI 后端读写 eSIM 的底层模式：`shared_mux`（复用主连接）或 `legacy_separate`（使用独立 `qmi-proxy` 连接）。 | `shared_mux` | 仅在 QMI eSIM 切换遇到兼容性问题时应急切回 `legacy_separate`，改后需重启。 |
 
+## usb
+
+控制纯 Go 用户态 USB 与操作系统内核驱动之间的路由策略，省略本段时全部按 `auto` 处理，修改后需重启生效。
+
+**切换为 `userspace` 可能使 Linux 上原有的系统驱动及相关网络连接、通话或代理中断或不可用，请在设备空闲并确认风险后再修改重启。**
+
+| 键 | 作用 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `transport_mode` | 全局 USB 传输模式：`auto`、`kernel` 或 `userspace`。 | `auto` | Linux 下 `auto` 优先保留已绑定的内核驱动，仅对未绑定内核驱动的受支持模组（如无 `qmi_wwan` 的 NAS 容器或大疆 `2ca3:4006`）启用用户态 USB；容器 `/sys` 只读不会触发自动切换。Windows / macOS 按平台能力接管受支持模组并避开 USB 声卡。`kernel` 强制仅用系统内核驱动。 |
+| `qmap_version` | 用户态 QMAP 协议版本：`auto`、`v1` 或 `v5`。 | `auto` | `auto` 默认用 `v1`，按需协商 `v5`。若固件拒绝 `v5`，会重试 `v1`。 |
+
 ## usb_recovery 与 recovery
 
-硬件恢复可能中断通话和网络。nSIM 会尝试重建连接或软重启模组。Linux 还可按主机能力尝试 USB 复位和端口断开再接通，Windows 不支持这两项。OrbStack 停用这两项，改用重新透传，多台模组时正常设备也可能短暂断开。可用能力见「设置 › 关于 › 主机环境与自愈能力」。
+硬件恢复可能中断通话和网络。nSIM 会尝试重建连接或软重启模组。Linux 还可按主机能力尝试 USB 复位和端口断开再接通，Windows 与 macOS 原生版不支持这两项。OrbStack 停用这两项，改用重新透传，多台模组时正常设备也可能短暂断开。可用能力见「设置 › 关于 › 主机环境与自愈能力」。
 
 Linux Docker 示例已挂载 `/sys/devices:/hostsys/devices`。配合下表的 `/hostsys` 只解决 USB 端口恢复与自动休眠写入，不能用于 QMI 模式切换或 QMAP 配置。端口恢复需要可见、可写的端口控制文件，通常需要 Linux 6.0 或更新版本。
 
@@ -236,6 +250,17 @@ Linux Docker 示例已挂载 `/sys/devices:/hostsys/devices`。配合下表的 `
 | --- | --- | --- | --- |
 | `allow_private_subscription` | 允许「从订阅地址导入」拉取本机或局域网地址（`127.0.0.1`、私有网段、`100.64.0.0/10` 等）。不影响订阅内节点或 DNS 指向局域网。 | `false` | 默认禁止拉取本机或局域网订阅地址。如在本机或局域网自建订阅转换服务，设为 `true`（仅支持配置文件修改）。 |
 
+## inbound_proxy
+
+入站代理实例（监听端口、账号认证、限速、流量额度与绑定设备）在「代理 › 入站代理」管理并保存在数据库中；本段设置所有入站代理实例共用的出站目标边界与 SOCKS5 UDP 资源上限，仅支持在 `config.yaml` 中修改。重启会中断正在进行的通话与代理连接，请在空闲时修改并重启生效。
+
+| 键 | 作用 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `block_private_targets` | 拒绝经入站代理访问本机（含 `localhost` 与 `*.localhost`）、私有局域网、共享运营商级 NAT / Tailscale（`100.64.0.0/10`）、云元数据（含 `169.254.169.254` 与 Azure `168.63.129.16`）、NAT64（`64:ff9b::/96`）及 6to4（`2002::/16`）地址。当前模组由运营商下发的私网 DNS（`53` 端口）自动放行。 | `true` | 专网或企业 APN 卡确实需要经蜂窝网络访问内网地址时设为 `false`。上游 Fake-IP（`198.18.0.0/15`）始终直接拒绝，不受此项控制。 |
+| `block_smtp` | 拒绝经入站代理访问常用 SMTP 发信端口（`25`、`465`、`587`）。 | `true` | 默认开启，避免客户端程序经蜂窝网络外发邮件触发运营商封卡；确有需要时再设为 `false`。 |
+| `max_udp_assocs` | 单个 SOCKS5 入站代理实例允许同时保持的最大 `UDP ASSOCIATE` 关联数。 | `128` | `0` 取默认值 `128`，防止大量 QUIC 或 UDP 会话占满宿主机临时端口。 |
+| `udp_idle_timeout_seconds` | SOCKS5 `UDP ASSOCIATE` 关联及远端 UDP 流的空闲回收超时（秒）。 | `60` | `0` 取默认值 `60`；活跃收发期间自动续期，静默超时后释放临时端口。 |
+
 ## sip_gateway
 
 供 Linphone 等 SIP 客户端接入，推荐直接在「设置 › 语音 › Linphone 接听」热启停和配置，详见[用 Linphone 接电话](/guides/calls/linphone/)。账号密钥与推送凭据存在数据库里。
@@ -279,9 +304,9 @@ Linux Docker 示例已挂载 `/sys/devices:/hostsys/devices`。配合下表的 `
 
 ## auto_update
 
-官方 Linux 与 Windows 正式版已内置双层 Ed25519 验签公钥（`rel-2026-01` 与 `ch-2026-01`），默认从 GitHub Releases（`nsim-project/nsim-release`）检查并校验更新。这一段控制当前部署能否自更新、从哪里检查更新以及如何启动新程序，只能在 `config.yaml` 中修改，重启后生效。网页和 API 都不能修改这些键。
+官方 Linux、Windows 与 macOS 正式版已内置双层 Ed25519 验签公钥（`rel-2026-01` 与 `ch-2026-01`），默认从 GitHub Releases（`nsim-project/nsim-release`）检查并校验更新。这一段控制当前部署能否自更新、从哪里检查更新以及如何启动新程序，只能在 `config.yaml` 中修改，重启后生效。网页和 API 都不能修改这些键。
 
-日常的「自动检查更新」「自动下载更新」「空闲自动安装」「安装时段」「更新通道」和「更新完成后推送通知」保存在数据库中，在[「设置 › 关于 › 软件更新」](/reference/settings/#软件更新)调整（Windows 桌面端也可经右下角托盘菜单同步切换「自动更新」）。在受支持的托管环境（`systemd`、`procd`、Windows 托盘或 Windows 服务）中，三项自动开关默认开启，但在完成首次引导并同意许可条款之前保持暂停等待激活；只想自己决定何时安装，随时关闭「空闲自动安装」即可。Windows 始终使用平铺布局，并校验安装目录 NTFS ACL，详见[升级与回退](/guides/deploy/upgrade/)。
+日常的「自动检查更新」「自动下载更新」「空闲自动安装」「安装时段」「更新通道」和「更新完成后推送通知」保存在数据库中，在[「设置 › 关于 › 软件更新」](/reference/settings/#软件更新)调整（Windows 与 macOS 桌面端也可经托盘或菜单栏同步切换「自动更新」）。在受支持的托管环境（`systemd`、`procd`、Windows 托盘、Windows 服务或 macOS LaunchAgent）中，三项自动开关默认开启，但在完成首次引导并同意许可条款之前保持暂停等待激活；只想自己决定何时安装，随时关闭「空闲自动安装」即可。Windows 始终使用平铺布局并校验安装目录 NTFS ACL；macOS 运行在 `.app` 应用包内时自动关闭原地更新以保护签名与麦克风授权（仅检查更新并引导手动替换），独立程序在通过权限校验后可应用内更新（普通终端启动仅支持手动安装），详见[升级与回退](/guides/deploy/upgrade/)。
 
 | 键 | 默认值 | 作用 |
 | --- | --- | --- |
@@ -295,7 +320,7 @@ Linux Docker 示例已挂载 `/sys/devices:/hostsys/devices`。配合下表的 `
 
 ## windows_guard
 
-仅 Windows 原生版生效，Linux 忽略；修改后需重启 nSIM。默认对唯一纳管的单一 Windows WWAN 网卡设置高跃点（`Metric=5000`）以降低宿主机走蜂窝网络的风险（非强隔离，非管理员权限会自动降级并提示），不会修改注册表、防火墙、全局 `WwanSvc` 服务或未纳管网卡。
+仅 Windows 原生版生效，Linux 与 macOS 忽略；修改后需重启 nSIM。**仅作用于已唯一绑定的受管 Windows WWAN 网卡**（经 WinUSB 用户态 USB 接入的模组不经过宿主机系统网卡，不适用本段）。默认对该单一受管 WWAN 网卡设置高跃点（`Metric=5000`）以降低宿主机走蜂窝网络的风险（非强隔离，非管理员权限会自动降级并提示），不会修改注册表、防火墙、全局 `WwanSvc` 服务或未纳管网卡。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -311,13 +336,15 @@ Linux Docker 示例已挂载 `/sys/devices:/hostsys/devices`。配合下表的 `
 | `-backend-only` | 仅启动 API 服务，不托管网页界面。 | 关闭 |
 | `-healthcheck` | 按 `-c` 所指配置中的 `server.port` 探测 `/ready`。收到 HTTP 200 就以 0 退出，维护中（`maintenance`）也可能返回 200。确认服务就绪要看响应里的 `status` 是否为 `ok`。 | 关闭 |
 | `-reset-secrets` | 停止服务后重置丢失的主密钥并清除库内无法解密的凭据（需手动输入确认词），见[打不开界面或登录不了](/troubleshooting/login-and-access/)。 | 关闭 |
-| `-no-tray` | Windows 专用：禁用右下角系统托盘图标与菜单，在用户会话内无界面运行。 | 关闭 |
-| `-console` | Windows 专用：附着父进程控制台输出日志并关闭系统托盘，便于终端前台排障。 | 关闭 |
+| `-no-tray` | 桌面模式专用（Windows / macOS）：关闭系统托盘图标或顶部菜单栏，在用户会话内无界面运行。 | 关闭 |
+| `-console` | 桌面模式专用（Windows / macOS）：在 Windows 附着父进程控制台输出日志，并关闭系统托盘或顶部菜单栏，便于终端前台排障。 | 关闭 |
 | `probe` | 紧跟程序名，无需配置和数据库，见[硬件探测](/reference/supported-modems/#用-nsim-probe-探测硬件)。主动探测会访问控制口，写出报告会覆盖同名文件。 | 被动扫描 |
 | `--active`、`--json`、`--out`、`--timeout` | 探测时主动查询、输出 JSON、写入指定文件、设置正超时时长 | 关闭、关闭、空、`3s` |
 | `--sys-root`、`--proc-root` | 离线分析时指定探测目录 | `/sys`、`/proc` |
 
 在 Windows 上通过服务控制管理器（SCM）启动时，程序会自动识别为 Windows 服务模式并关闭系统托盘，无需额外传递命令行参数，见[在 Windows 上安装](/guides/deploy/install-windows/#以-windows-服务运行)。
+
+Windows 另提供独立的驱动绑定命令 `nsim.exe -bind-winusb -instance-id "<设备实例 ID>"`，用于为受支持模组缺少驱动（`Code 28`）的子接口绑定系统自带 `winusb.inf`。该命令不会与正在运行的 nSIM 主进程竞争单实例锁：网页端在非管理员托盘模式下会自动经 UAC 提权调用它并重扫设备；在管理员终端手动执行时不会自动触发运行中服务的设备重扫，且必须使用与宿主 CPU 架构匹配的原生版本（64 位 Windows 下以 32 位 WOW64 或跨架构仿真运行会被拒绝）。**附加 `-allow-wmbclass-override` 会解除对正常托管的系统移动宽带驱动（`wmbclass`）的默认保护，可能导致该模组原有的系统联网中断，确认风险前切勿启用。**
 
 ## Docker 环境变量
 
@@ -327,4 +354,4 @@ Linux Docker 示例已挂载 `/sys/devices:/hostsys/devices`。配合下表的 `
 | `NSIM_PCSC_MODE` | `auto` 优先现有 PC/SC 套接字，条件允许才启动内置服务。`system` 沿用系统服务，`bundled` 用内置服务，系统套接字仍存在时会拒绝启动。 | `auto` |
 | `NSIM_PCSC_SOCKET` | 自定义 PC/SC 套接字路径。 | 按运行环境确定 |
 
-原生 USB CCID 与 PC/SC 可并存。部分请求明确不使用 `HTTP_PROXY` 和 `HTTPS_PROXY`。排查时分别检查主机直连、内置下载线路和各渠道自己的代理设置。
+Linux 容器或 systemd 服务若配置了有限的 cgroup 内存限额（64 MiB 及以上），nSIM 启动时会自动按限额的 75% 设定 Go 内存软上限；未配置有限 cgroup 限额的宿主机按可用物理内存的 70% 设定（如已显式设置 `GOMEMLIMIT` 环境变量，则原样尊重你的设置）。原生 USB CCID 与 PC/SC 可并存。部分请求明确不使用 `HTTP_PROXY` 和 `HTTPS_PROXY`。排查时分别检查主机直连、内置下载线路和各渠道自己的代理设置。

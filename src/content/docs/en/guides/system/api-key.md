@@ -7,6 +7,8 @@ sidebar:
 
 When scripts, AI tools, or Prometheus need to read SMS, check device status, or trigger actions, create a scoped API key in the UI rather than hardcoding your login password. Each key can be revoked independently at any time.
 
+For access to selected devices only, skip to [Limit access to devices](#limit-access-to-devices). Keys created in the web form cover all devices within the chosen scopes.
+
 ## Create an API Key
 
 Grant only the scopes you need. Reading a device may expose its external IMEI. The SMS write scope allows translation requests that send message text to an external AI service and incur fees. Installing updates requires separate permission beyond ordinary system writes.
@@ -19,6 +21,18 @@ Grant only the scopes you need. Reading a device may expose its external IMEI. T
 4. Click **Create**. The page displays the plaintext key starting with `nsk_` — **it is shown only once**. Click **Copy** and store it safely before clicking **Saved**. If you lose it, revoke the key and create a new one.
 
 The new key appears in the **API Keys** list with its prefix, permission summary, last-used time, and expiration.
+
+## Limit access to devices
+
+With admin access, call `POST /api/system/api-keys` and set `device_ids` to the device `id` values returned by `GET /api/devices` (up to 256). Prepare a place to save the `secret` first. It appears only in the creation response.
+
+For a script that should only read SMS on one device, replace the placeholder with its ID.
+
+```json
+{"name":"sms-reader","scopes":["sms:read"],"device_ids":["<device-id>"]}
+```
+
+**Omitting `device_ids` or passing `[]` allows all devices.** A nonempty list restricts both REST and MCP to those devices and their SIMs. Check the returned SMS list with the new key. The host-wide `GET /api/sms/events` stream is unavailable, and accessing other devices also returns `403`.
 
 ## Calling Endpoints
 
@@ -42,7 +56,7 @@ Endpoints return JSON with response payloads under `data` and failure details un
 
 To browse all endpoints, parameters, and required scopes, click **API Docs** under **Settings › API & Monitoring** (served at `/api/docs`). For AI tools or code generators, fetch the machine-readable OpenAPI specification at `/api/openapi.json` or `/api/openapi.yaml` (requires `system:read`).
 
-The OpenAPI document lists API version 5.0.0. Installation and rollback require a dangerous action confirmation and an idempotency key; after a 202 response, poll status or subscribe to events for the final outcome. Container deployments or directories that fail self-update permission checks still reject installation requests even with `system:update`.
+The OpenAPI document lists API version 5.4.0. Installation and rollback require a dangerous action confirmation and an idempotency key; after a 202 response, poll status or subscribe to events for the final outcome. Container deployments or directories that fail self-update permission checks still reject installation requests even with `system:update`.
 
 ### Calling Billed or Irreversible Endpoints
 
@@ -72,6 +86,12 @@ curl -fsS -X POST 'http://nsim.example.com:6746/api/devices/<device-id>/actions/
 ```
 
 For the full list of endpoints requiring these headers and error code details, see [Dangerous Actions](/en/reference/api-scopes/#dangerous-actions).
+
+## Connect MCP
+
+Point HTTP clients at `POST /api/mcp`. nSIM selects a profile from the key's scopes and falls back to the eight-tool `core` set when no single business group fits. For SMS, try `/api/mcp?profile=sms-comms`. The six profiles are `core`, `keepalive`, `proxy-network`, `sms-comms`, `esim-card` and `read-only`. Selecting one cannot grant scopes or expand device access.
+
+For standalone `nsim-mcp`, configure `NSIM_BASE_URL` (site URL without `/api`), `NSIM_API_KEY` and optionally `NSIM_MCP_PROFILE` in the client.
 
 ## Connect Prometheus Monitoring
 

@@ -31,7 +31,7 @@ The status light on each device row and in the detail header reflects the contro
 
 ## Device Recovery States
 
-nSIM can rebuild a connection or soft-restart a modem. Linux may also allow USB reset and port recovery, depending on hardware, drivers and permissions. Windows lacks these steps. OrbStack uses reattachment, which can briefly disconnect other modems too. Check progress in the list or under **Device Recovery** on **Status**. See [platform limits](/en/reference/platform-support/).
+nSIM can rebuild a connection or soft-restart a modem. Linux may also allow USB reset and port recovery, depending on hardware, drivers and permissions. Windows and native macOS lack Linux `sysfs` / `usbfs` USB resets and hub port cycling. OrbStack uses reattachment, which can briefly disconnect other modems too. Check progress in the list or under **Device Recovery** on **Status**. See [platform limits](/en/reference/platform-support/).
 
 | Badge | Meaning |
 | --- | --- |
@@ -88,13 +88,15 @@ The top banner reflects the device's current state, with pills showing active SI
 | **VoWiFi Not Established** | Egress or target node is unavailable; click **Set Egress** in the banner to adjust |
 | **VoWiFi Needs Attention** / **VoLTE Needs Attention** | Carrier rejected authentication or registration, with the reason code, advice, and next automatic retry time |
 | **Airplane Mode** | Both cellular radio and VoWiFi are off; click **Go to SIM Settings** to change |
-| **No SIM** / **SIM Locked** / **Unable to Read SIM** | Slot is empty, requires a PIN/PUK (nSIM cannot enter a PIN — remove the SIM PIN lock in a phone), or failed to read (click **Redetect SIM** under **SIM Card**) |
+| **No SIM** / **SIM Locked** / **Unable to Read SIM** | Check the slot and contacts first. A locked SIM retains the last known ICCID. See PIN and PUK management below. |
 | **Verifying Modem Identity** / **Modem Identity Not Verified** | Control plane just connected and is checking the IMEI, or failed to read it; write operations are rejected until verified |
 | **Searching for Network** / **Registration Denied** / **Not Registered** | Radio is on, but not registered |
 
 Two key entries live inside the status section:
 
-- **Network Details** shows the serving network, cell and data adapter. Native Windows cannot directly read the modem’s IMS registration status.
+- **Network Details** shows the serving network, cell, data adapter, and negotiated **MTU** (`{mtu} B`, warning when below `1280`). Traditional Windows AT + WWAN mode cannot directly read the modem’s built-in IMS registration status.
+- **Hardware SMS Storage Nearly Full** appears when a modem's hardware SMS slots (`SM` on the SIM or `ME` on the modem, shown as `SIM / ME` when unspecified) reach 80% capacity and clears once usage drops below 70%; see [SMS Not Sending or Receiving](/en/troubleshooting/sms/).
+- **SIM PIN / PUK management** (modems only): **Never guess a PIN or PUK**—even when the modem does not report **Attempts Remaining**, exhausting PIN attempts requires your carrier's 8-digit PUK and **exhausting PUK attempts permanently blocks the SIM card** (**SIM Permanently Blocked**, requiring a replacement SIM from your carrier). Once you have verified the code, use **Status › Unlock SIM (PIN / PUK)** while locked, or open **SIM › Advanced › SIM Services › SIM PIN Lock › Manage** after the SIM is unlocked and its ICCID is identified to open the **SIM PIN / PUK** dialog (**Verify PIN**, **Unblock with PUK**, **Enable / Disable Lock**, **Change PIN**). Entered PIN and PUK digits are used only for that request and are scrubbed from logs and audit records.
 - Locking to another network may interrupt service or incur roaming fees. Signal loss will not automatically restore selection. **Network Selection** supports scanning and manual selection, including Windows modems with the required AT commands.
 - **Connection Stability** (with **All SIMs** overview) tracks 24-hour and 7-day continuity across four independent tracks: **Cellular Network**, **Mobile Data**, **VoLTE**, and **VoWiFi**. Disabled, unsupported, or unknown intervals are excluded from uptime and outage counts; brief outages caused by in-app software updates or rollbacks are labeled separately as **Software update** or **Software rollback**; if the carrier permanently rejects mobile data dialing, the **Mobile Data** track shows **Network permanently rejected data dial** and pauses automatic redialing.
 
@@ -105,7 +107,7 @@ Even with hardware capabilities collapsed, you can see the current mode and miss
 The **Modem** tab summarizes hardware details and low-level capabilities:
 
 - **Detected Hardware**: Read-only view of IMEI, firmware version, device path, network interface, AT port, and control device. Paths are matched automatically by IMEI at startup and may change after a modem restart.
-- **Control Plane** and **Capability Matrix** show connection methods and supported features. Switching methods is available only on Linux.
+- **Control Plane** and **Capability Matrix** show connection methods and supported features. Switching control planes requires matching host drivers or userspace USB support.
 - **Model Capabilities**: Lists the verification tier or unsupported reason for each capability on this modem model.
 - **SIM Slots**: Shown only when the modem is confirmed to have two or more physical slots (see below).
 - **Advanced Calling**: Per-device toggles for experimental features such as conferencing, video calls, and real-time text; see [Advanced Calling Features](/en/reference/advanced-call-features/).
@@ -113,7 +115,7 @@ The **Modem** tab summarizes hardware details and low-level capabilities:
 
 ### Control Plane
 
-On Linux the driver determines which protocols are available. Native Windows requires an AT COM port and cannot switch to direct QMI or MBIM. Data also requires a unique WWAN adapter match.
+On Linux, available protocols depend on bound kernel drivers or userspace USB mode. On Windows, traditional COM + WWAN mode uses AT for control and WWAN for data, whereas binding the inbox WinUSB driver enables experimental userspace USB control (AT, QMI, or MBIM); native macOS uses experimental userspace USB.
 
 | Control Plane | Characteristics |
 | --- | --- |

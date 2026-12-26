@@ -24,7 +24,7 @@ Events are grouped into ten categories. New channels subscribe to all ten by def
 | **eSIM Expiry Reminders** | An eSIM profile is nearing expiration or has expired |
 | **Device Alerts** | SIM offline and recovery events, VoWiFi status, update failures and rollbacks. Update success alerts depend on update policy |
 | **Automation** | Messages from **Send Notification** actions and enabled deferral alerts |
-| **Automation Failures** | Failed or interrupted runs (including runs cut short by a service restart), as well as automations auto-disabled after 10 runs in 1 hour; see [Unattended Safeguards](/en/reference/automation/#unattended-safeguards). Controlled independently from **Automation** — disabling **Automation** does not block failure alerts |
+| **Automation Failures** | Failed or interrupted runs (excluding waits successfully resumed after restart), as well as automations auto-disabled after 10 runs in 1 hour; see [Unattended Safeguards](/en/reference/automation/#unattended-safeguards). Controlled independently from **Automation** — disabling **Automation** does not block failure alerts |
 
 The following messages bypass the table above: SMS matching an [SMS forwarding rule](/en/guides/sms/forward-sms/) go only to the rule's target channels; two-factor login codes select by channel type and go only to the earliest added enabled default-push channel of that type (forwarding-only channels are skipped — if multiple channels of the same type exist, verify the recipients of that earliest default-push channel, especially group chats); bot command replies go only back to the chat that issued the command.
 
@@ -162,11 +162,13 @@ Sends notifications via HTTP POST to your own endpoint. Outbound notifications o
 | --- | --- | --- |
 | **Destination URLs** | At least one | Target URLs; click **Add URL** to add multiple endpoints |
 | **Signing Secret** | No | When set, requests include `X-NSIM-Signature: sha256=<hex>` (HMAC-SHA256 of the raw request body) |
-| **Custom Headers** | No | Extra headers such as `Authorization`. `Content-Type`, `X-NSIM-Event-ID`, and `X-NSIM-Signature` are reserved by the system and ignored if specified |
+| **Custom Headers** | No | Extra headers such as `Authorization`. `Content-Type`, `X-NSIM-Event-ID`, `X-NSIM-Timestamp`, `X-NSIM-Signature-V2`, and `X-NSIM-Signature` are reserved by the system and ignored if specified |
 | **Text Template** | No | Supports 12 placeholders: `{{text}}`, `{{event}}`, `{{category}}`, `{{otp_code}}`, `{{timestamp}}`, `{{device_id}}`, `{{device_name}}`, `{{device_label}}`, `{{url}}`, `{{sender}}`, `{{original_text}}`, and `{{translated_text}}`; leave empty for default text |
 | **Include Codes in Metadata** | No | Off by default. When off, both `meta.otp_code` and the `{{otp_code}}` template variable remain empty; turn on to populate both with recognized codes |
 | **Request Timeout** | No | Under **Timeout & Retries**; milliseconds, range 1000–60000 |
 | **Max Retries** | No | Under **Timeout & Retries**; range 0–10 (0 disables retries) |
+
+Each attempt includes `X-NSIM-Timestamp` in Unix seconds. With a signing secret, each attempt also recomputes `X-NSIM-Signature-V2`. Verify HMAC-SHA256 over the timestamp, a literal period and the raw body, in that order, using the format `sha256=<hex>`. The receiver can also reject stale timestamps.
 
 SMS events may include structured translation data. Accept events without a translation, preserve the original, and keep text containing phone numbers or verification codes out of public logs. Retries and multi-URL fan-out for the same notification share one `event_id` (sent both at the JSON top level and in the `X-NSIM-Event-ID` header) so receivers can deduplicate deliveries.
 

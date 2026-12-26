@@ -17,7 +17,7 @@ API Key 能调用哪些接口，由创建时勾选的权限范围（scope）决�
 
 | 「权限」分组 | scope | 「读取」能力 | 「写入」与其他权限 |
 | --- | --- | --- | --- |
-| 「设备」 | `device:read` / `device:write` | 设备列表、硬件、驻网状态、信号、网络详情和单设备对外身份 | 修改单设备对外身份、名称与本机号码、重新扫描 USB、忽略与取消忽略硬件、停止接管模组、重新开始自愈、重新检测 SIM 卡、控制定位灯、设置补充业务 |
+| 「设备」 | `device:read` / `device:write` | 设备列表、硬件、驻网状态、信号、网络详情、单设备对外身份、SIM PIN 状态与 Windows WinUSB 候选接口 | 修改单设备对外身份、名称与本机号码、重新扫描 USB、忽略与取消忽略硬件、停止接管模组、重新开始自愈、重新检测 SIM 卡、验证/修改/开关 SIM PIN 锁与 PUK 解锁、绑定 Windows WinUSB 驱动、控制定位灯、设置补充业务 |
 | 「卡与 eSIM」 | `card:read` / `card:write` | SIM 卡、eSIM Profile、卡策略、ODSA 资格和进度 | 管理运营商订阅迁移、申请令牌，切换/下载/停用/删除 eSIM Profile、重置 eUICC、切换卡槽、修改卡策略/彩信/RCS/语音信箱与短信中心号码、管理读卡器 |
 | 「网络（含换 IP）」 | `network:read` / `network:write` | 选网与 IMS 承载查看 | 换 IP、开关飞行模式、修改 IP 类型与移动数据网络、扫描与选网、发起 USSD、开关 VoLTE IMS 承载、Windows 漫游数据临时放行与撤销 |
 | 「代理」 | `proxy:read` / `proxy:write` | 入站代理实例、流量、出站节点 | 启停代理实例、修改流量额度、管理上游节点与订阅、设置 VoWiFi 出口 |
@@ -40,7 +40,26 @@ API Key 能调用哪些接口，由创建时勾选的权限范围（scope）决�
 
 `system:update` 和 `system:write` 都包含 `system:read`，两者互不包含，可以同时勾选。例如只授予 `system:write` 不能安装更新，只授予 `system:update` 不能修改所在地区。
 
-在支持应用内更新的部署（Linux 与 Windows 官方正式版）上，调用安装或回退接口返回 HTTP 202 只表示已受理，最终结果需继续查询状态或订阅更新事件。容器部署或目录权限不满足条件时，接口会按能力限制拒绝安装。
+在支持应用内更新的部署（Linux、Windows 以及权限检查通过的 macOS 独立正式版二进制）上，调用安装或回退接口返回 HTTP 202 只表示已受理，最终结果需继续查询状态或订阅更新事件。容器部署、macOS `.app` 应用包或目录权限不满足条件时，接口会按能力限制拒绝安装。
+
+## 设备白名单与接口速查
+
+创建 API Key 时，`device_ids` 最多填 256 个设备 ID。**省略或传空数组表示不限设备**，已有未设置白名单的 Key 也一样。非空时，REST 与 MCP 只能访问这些设备及其所属 SIM 卡，列表按权限过滤。访问范围外的目标或下表标注「整机」的接口会返回 `403`，即使已授予对应权限。
+
+**不要自动重试 PIN 或 PUK。** PIN 输错次数过多需要 PUK，PUK 次数用尽会永久锁卡。以下请求中的 PIN 和 PUK 在日志和审计中自动脱敏。
+
+| 请求 | 所需权限 | 用途 |
+| --- | --- | --- |
+| `GET /api/devices/{device_id}/sim/pin` | `device:read` | 锁定状态和可用的剩余次数 |
+| `POST /api/devices/{device_id}/sim/pin/verify` | `device:write` | 验证 PIN 解锁 |
+| `POST /api/devices/{device_id}/sim/pin/unblock` | `device:write` | 用 PUK 和新 PIN 解锁 |
+| `POST /api/devices/{device_id}/sim/pin/lock` | `device:write` | 启用或停用 PIN 锁 |
+| `POST /api/devices/{device_id}/sim/pin/change` | `device:write` | 修改 PIN |
+| `GET /api/devices/winusb-candidates` | `device:read` | 整机，列出 WinUSB 候选接口 |
+| `POST /api/devices/bind-winusb` | `device:write` | 整机，绑定并重扫，可带 `Idempotency-Key` |
+| `GET /api/sms/events` | `sms:read` | 整机，SSE 只通知短信有变化，不含号码、正文或验证码 |
+| `GET /api/mcp/skills/nsim-control.zip` | 网页会话或任一业务读取权限 | 下载 MCP 使用说明和权限参考 |
+| `GET /llms.txt` | 无需登录 | 站点根路径下的静态接口导航 |
 
 ## 需要 admin 权限的操作
 

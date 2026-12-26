@@ -1,9 +1,9 @@
 ---
 title: nSIM Docs
-description: "Manage 4G/5G modems and USB card readers on your own NAS, Linux host, or Windows PC: send and receive SMS, make VoWiFi/VoLTE calls, manage eSIMs, and route traffic through per-SIM proxies."
+description: "Manage 4G/5G modems and USB card readers on your own NAS, Linux host, Windows PC, or Mac: send and receive SMS, make VoWiFi/VoLTE calls, manage eSIMs, and route traffic through per-SIM proxies."
 template: splash
 hero:
-  tagline: Use your NAS, Linux host or Windows PC to handle SMS, calls and eSIMs in a browser. Readers use VoWiFi. Mobile proxies require a modem. Host-side VoLTE requires Linux and a compatible Qualcomm QMI modem with QMAP.
+  tagline: Use your NAS, Linux host, Windows PC, or Mac to handle SMS, calls, and eSIMs in a browser. Readers use VoWiFi. Mobile proxies require a modem. Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP (verified on Linux; experimental via userspace USB on Windows and macOS).
   image:
     file: ../../../assets/logo.svg
   actions:
@@ -26,7 +26,8 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 <CardGrid>
 	<LinkCard title="Install with Docker" description="Prepare your Linux host or NAS, start nSIM, and complete first-time setup." href="/en/guides/deploy/install-docker/" />
-	<LinkCard title="Install on Windows" description="Standalone pure-Go binary for 3 architectures with native system tray, Windows Service, and auto-update." href="/en/guides/deploy/install-windows/" />
+	<LinkCard title="Install on Windows" description="Standalone pure-Go binary for 3 architectures with native system tray, Windows Service, WinUSB driver setup, and auto-update." href="/en/guides/deploy/install-windows/" />
+	<LinkCard title="Install on macOS" description="Experimental native Apple Silicon and Intel builds with menu bar controls, PC/SC readers, and userspace USB, plus OrbStack setup." href="/en/guides/deploy/try-on-mac/" />
 	<LinkCard title="Plug In a Modem and Send Your First SMS" description="First steps after installation: manage a modem, set up its SIM policy, and send and receive a test SMS." href="/en/start/first-sms/" />
 	<LinkCard title="Make Your First VoWiFi Call" description="Enable VoWiFi so a SIM can make calls and handle SMS over the internet in Airplane Mode." href="/en/start/first-vowifi-call/" />
 	<LinkCard title="Release Notes" description="Check new features, compatibility, and fixes by version." href="/en/reference/release-notes/" />

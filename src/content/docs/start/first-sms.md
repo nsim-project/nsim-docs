@@ -11,7 +11,7 @@ sidebar:
 
 - 已装好 nSIM 并完成[首次使用引导](/guides/deploy/first-login/)。选主机时可看[平台对照](/reference/platform-support/)。
 - 一块支持的模组，见[支持的模组与主机](/reference/supported-modems/)。
-- 一张已关闭 PIN 码、在手机上能正常收发短信的本地 SIM 卡。
+- 一张在手机上能正常收发短信的本地 SIM 卡（如开启了 PIN 锁，接管后也可在界面直接输入 PIN 解锁）。
 
 :::caution
 这里用本地卡驻网、收发测试短信，发短信可能计费。模组上电时就可能驻网，已有卡策略还可能恢复移动数据。境外卡先看[防漫游指南](/guides/devices/prevent-roaming-charges/)。读卡器没有蜂窝射频，请走 [VoWiFi 教程](/start/first-vowifi-call/)。
@@ -23,7 +23,7 @@ sidebar:
 
 ## 第 2 步 接管模组
 
-在支持的模组上，nSIM 会尝试写入「开机即飞行」。在 Linux 上识别到移远高通模组且 AT 可用时，还会尝试关闭内置 IMS/VoLTE（Windows 上保留既有内置 IMS/VoLTE 状态，不自动关闭也不自动恢复）。写入成功后重启模组生效，停止接管不会还原。
+在支持的模组上，nSIM 会尝试写入「开机即飞行」。接管已识别的移远高通模组时，如果 AT 通道可用，nSIM 在 Linux 上，以及通过用户态 USB QMI 接入的 Windows 和 macOS 上，还会尝试关闭模组内置 IMS/VoLTE。Windows 传统 AT 串口与 WWAN 网卡模式会保留原有设置。写入成功后需重启模组才能生效，停止接管不会还原。
 
 1. 打开「设备」页，点「添加设备」，页面会跳到「设置 › 设备接管」并自动扫描。
 2. 在「其他设备」里展开你的模组（行里显示它的 IMEI），填一个方便辨认的「名称」（如「办公室」），再点「接管」。

@@ -5,6 +5,53 @@ sidebar:
   order: 12
 ---
 
+## v0.0.8
+
+See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for the release date and available packages.
+
+NAS and Windows hosts missing a modem driver can try direct USB access. Mac users can try a native build. The web UI can now unlock a SIM, show how much SMS storage is left and explain why a call failed.
+
+### Before You Upgrade
+
+:::caution
+- **Back up before stopping nSIM.** The restart interrupts calls, SMS and proxy connections. While nSIM is running, export an [encrypted backup](/en/guides/deploy/backup-restore/) under **Settings › Data & Backup** and save the passphrase. For an offline copy, stop nSIM first, then copy `config` and all of `data`, including `data/secrets/master.key`. Never copy a live SQLite database.
+- **Database migration `85 → 90`.** Upgrading from v0.0.7 or v0.0.6 migrates the database on first start. An in-place downgrade is impossible. To return to v0.0.7 or earlier, restore both the previous binary or image and its pre-upgrade snapshot. **Save new messages and call records separately before rollback. They will not merge back automatically.** In-app updates keep a rollback point for up to 7 days after health checks pass. Manual binary and image replacements create none.
+- **Some native installs need one manual update.** If you reached v0.0.5 or v0.0.6 through an in-app update and have yet to reach v0.0.7, a stale `to_version` can make the updater report that you are up to date. [Replace the binary manually](/en/guides/deploy/upgrade/#manual-upgrade) once. Fresh installations and manual upgrades to those versions are unaffected.
+- **Cellular proxies block private destinations and SMTP by default.** If a private or enterprise APN needs internal addresses, or a client sends mail through the proxy, set the relevant `block_private_targets` or `block_smtp` option to `false` under top-level [`inbound_proxy:`](/en/reference/config-file/#inbound_proxy) in `config.yaml` before upgrading. Ordinary browsing needs no changes.
+:::
+
+Managed v0.0.7 installations can update under **Settings › About › Software Update**. Docker users can switch to `ghcr.io/nsim-project/nsim:0.0.8`. Review skipped releases when upgrading from earlier versions. Check the version, master key and storage after startup, then test SMS, calls and proxies. See [Upgrades and rollback](/en/guides/deploy/upgrade/).
+
+### Modems, Readers and Desktop Systems
+
+- **Userspace USB and host VoLTE (experimental).** Pure Go USB supports AT, QMI, QMAP and MBIM. With `cellstack`, proxies and DNS can use the selected SIM's data connection directly. Linux keeps bound kernel drivers by default. NAS hosts missing `qmi_wwan` can try userspace USB. Compatible QMI modems with QMAP can also try [host VoLTE](/en/guides/calls/enable-volte/) on Windows and macOS.
+- **WinUSB setup on all three Windows architectures (experimental).** For `Code 28` in Device Manager, bind the built-in `winusb.inf` to eligible interfaces under **Settings › Managed Devices**. USB audio and working mobile broadband drivers are preserved by default. Use the matching 64-bit build on 64-bit Windows. See [Windows installation](/en/guides/deploy/install-windows/).
+- **[Native macOS](/en/guides/deploy/try-on-mac/) (experimental).** On macOS 13 or later, use the menu bar, IOKit for modems, PC/SC for readers and CoreAudio for modem USB audio. To preserve the signature and microphone permission, a `.app` bundle only checks for updates (`macos_app_bundle`). Replace the entire app from a new `.dmg`. Standalone binaries can update in place after permission checks.
+- **Hardware and network selection.** Improved detection and compatibility for 5G RedCap, Cat.1, FM350, Unisoc and DJI modems and multi-slot readers. Manual network preferences follow each SIM, so switching profiles clears the previous SIM's network lock. Linux boards can report undervoltage, thermal throttling and shared USB power.
+
+### Messages, Calls and SIM Switching
+
+- **[SIM PIN and PUK management](/en/troubleshooting/modems-and-sim/).** Exhausting PUK attempts permanently blocks the SIM. Check remaining attempts before submitting. Supported AT, QMI and MBIM modems can unlock with a PIN, reset it with a PUK, toggle the lock or change the PIN in the web UI. The last known ICCID remains available while locked. Logs and audit records hide PINs and PUKs.
+- **SMS.** The inbox refreshes live, duplicate messages across transports are filtered and multipart messages can be reassembled across restarts. Each SIM can restrict outgoing SMS to VoWiFi. SIM or modem storage warnings start at 80% and clear below 70%. See [SMS troubleshooting](/en/troubleshooting/sms/).
+- **Calls.** On outgoing VoWiFi and VoLTE calls, carrier audio replaces local ringback as soon as early media arrives (IMS `183`). Native modem calls (CS) can show a redacted reason for a failed dial. Switch audio devices and check levels during a call.
+- **Carriers and diagnostics.** Improved carrier identification, emergency address registration and roaming network matching. The VoWiFi **5-Step Diagnostic Chain** checks DNS, Fake-IP, UDP ports, SIM authentication and voice registration inside the tunnel. `imsue v0.5.3` improves dual-stack connectivity and call hold. `wwan-go` updates to `v0.1.1-0.20261218024429-5a81cd12e565` for cleaner modem disconnects and reconnects.
+- **[eSIM downloads](/en/guides/devices/esim/).** If the card rejects large chunks, nSIM can split the downloaded profile into smaller chunks in memory, reducing the risk of reusing a one-time activation code. After a switch, nSIM waits for a ready event by default, normally up to 12 seconds. ODSA retries honor valid carrier `Retry-After` delays.
+
+### Proxies, Storage and Notifications
+
+- **[Proxy diagnostics](/en/troubleshooting/proxy/).** Check the Fake-IP rejection count (`fake_ip_rejected`), actual link MTU (`effective_mtu`) and quota block status (`quota_blocked`) to distinguish DNS, transport and allowance issues.
+- **Multi-SIM and low-memory hosts.** SQLite uses separate read and write pools. Access logs and expired records are written and pruned in batches. Linux containers with a usable memory limit default to a Go soft memory limit of 75% of that limit.
+- **Sleep and restarts.** Windows and macOS check for due jobs on wake. Automations awaiting an SMS reply can resume after a restart when safe, keeping the original deadline.
+- **Notifications and forwarding.** All 12 channels support encrypted retry queues and records of final failures. SMS forwarding defaults to all targets (`fan_out`) or can try them in order until one succeeds (`until_success`). Signed webhooks retain the original signature and recompute `X-NSIM-Signature-V2` with `X-NSIM-Timestamp` on each attempt.
+- **Accessibility.** Screen readers can announce unread messages, calls and updates on desktop and mobile navigation and identify the SMS center number input.
+
+### API Changes and Platform Support
+
+- OpenAPI `3.1.0`, API version `5.4.0`, covers 360 paths, 444 operations (90 dangerous), 548 schemas and 126 error codes. Additions include five SIM PIN/PUK operations, two WinUSB operations, `GET /api/sms/events` and `GET /api/mcp/skills/nsim-control.zip`. A separate public route serves `GET /llms.txt`. See [API scopes](/en/reference/api-scopes/).
+- MCP offers 8 tools in `core` and chooses a profile by scope or accepts one of six profiles via `?profile=`. [API keys](/en/guides/system/api-key/) can restrict REST and MCP to selected devices and their SIMs using `device_ids`.
+- Of the [13 binary targets](/en/reference/platform-support/), Tier-1 covers Linux and Windows on `amd64` and `arm64`. Tier-2 (experimental) covers Linux `armv7`, `armv6`, `386`, `riscv64`, `ppc64le` and `loong64`, Windows `386`, and macOS `darwin/arm64` and `darwin/amd64`. Images cover seven Linux architectures, excluding `loong64`.
+- `linux/arm64` skips UPX compression to support 4 KB, 16 KB and 64 KB pages. `evs-codec v0.2.3` downloads automatically on all eight supported platforms, including both Mac architectures. All 141 codec tests produced byte-for-byte matches with Linux.
+
 ## v0.0.7
 
 See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for the release date and available packages.

@@ -24,7 +24,7 @@ Most home-LAN and self-hosted setups only need a handful of keys:
 
 | Item | Details |
 | --- | --- |
-| Path | In Docker deployments, `config/config.yaml` under your Compose directory (`/app/config/config.yaml` inside the container). In binary deployments, set by `-c` (defaults to `config/config.yaml` in the working directory). Check **Config Path** under **Settings › About**. |
+| Path | In Docker deployments, `config/config.yaml` under your Compose directory (`/app/config/config.yaml` inside the container). In binary deployments, set by `-c` (defaults to `config/config.yaml` in the working directory; on Windows read-only folders, falls back to `%LOCALAPPDATA%\nSIM` or `%ProgramData%\nSIM`; on macOS without `-c`, uses the working directory when non-root and writable or already containing `config/config.yaml`, and otherwise defaults to `~/Library/Application Support/nSIM` for LaunchAgent, `/`, read-only folder, or `*.app` launches). Check **Config Path** under **Settings › About** for the configured path (relative when `-c` is omitted; on Windows or macOS desktop sessions, choose **打开数据目录** in the tray or menu bar to open the active data folder directly). |
 | Format and reload | YAML format; omitted keys take default values. Manual edits take effect after restarting nSIM (except items that support live updates from the UI). |
 | Unknown keys | Misspelled or unrecognized keys are logged with their full path to stderr and `logs/app.log` at startup without blocking startup. |
 | Permissions | Contains your login password and backup password. Restrict access to the user running nSIM (e.g., `600`), while keeping both the file and its parent directory writable by the nSIM process (creating the admin account, changing passwords, managing devices, and configuring the SIP gateway write back to this file). |
@@ -45,12 +45,12 @@ The following settings take their initial values from the configuration file. **
 The following settings live only in the database or browser and have no configuration keys.
 
 - [SIM policies](/en/reference/card-policy/), region and public URL, appearance and interface language.
-- Notification channels, inbound and outbound proxies, node subscriptions, SMS forwarding, blocking and templates, translation preferences and push language.
+- Notification channels, inbound proxy instances and outbound proxy routing, node subscriptions, SMS forwarding, blocking and templates, translation preferences and push language (site-wide safety and resource boundaries live under [`upstream_proxy`](#upstream_proxy) and [`inbound_proxy`](#inbound_proxy) below).
 - Routine software update preferences, automations, retention periods, API keys, authenticator setup, EVS enablement and license consent.
 
 ## Data and Log Directories
 
-All paths are relative to the working directory (`/app` in Docker) and cannot be relocated. `data/` must reside on a local POSIX filesystem (such as ext4, xfs, or btrfs) on Linux, or a local NTFS volume with persistent ACLs on Windows — never on FAT32, exFAT, NFS, or SMB.
+All paths are relative to the active working directory (`/app` in Docker, or the separated data directory on Windows/macOS when applicable) and cannot be relocated individually. `data/` must reside on a local POSIX filesystem (such as ext4, xfs, or btrfs on Linux; local APFS recommended on macOS), or a local NTFS volume with persistent ACLs on Windows — never on FAT32, exFAT, NFS, or SMB.
 
 | Path | Contents |
 | --- | --- |
@@ -90,7 +90,7 @@ When `password` is empty or still set to the default `admin`, nSIM treats the ad
 
 Modem firmware changes made during management persist after you stop managing it. The `devices` list starts empty and records identity and policy for managed modems. nSIM finds the device by IMEI at startup, so no `/dev` path is needed.
 
-**Changing the modem connection method, proxy or active eSIM channel may interrupt calls and data.** Online devices reconnect. Offline devices apply changes on startup. Only Linux can switch to direct QMI or MBIM with matching drivers. Windows uses an AT serial port and a WWAN adapter for data. See the [platform comparison](/en/reference/platform-support/).
+**Changing the modem connection method, USB transport mode, proxy, or active eSIM channel may interrupt calls and data.** Online devices reconnect. Offline devices apply changes on startup. Linux uses matching kernel drivers or userspace USB; Windows supports either an AT serial port + WWAN adapter or WinUSB userspace USB; macOS uses userspace USB. See the [platform comparison](/en/reference/platform-support/).
 
 | Key | Purpose | Default | Notes |
 | --- | --- | --- | --- |
@@ -115,11 +115,21 @@ Modem firmware changes made during management persist after you stop managing it
 | `qmi_use_proxy` | Still open the QMI control port via `qmi-proxy` when `device_backend: at` (recommended when managing eSIM on an AT-backend modem) | `false` |
 | `qmi_proxy_path`, `qmi_proxy_executable` | `qmi-proxy` socket name and binary path (adjust if your distro installs it elsewhere) | Empty (`/usr/libexec/qmi-proxy`) |
 | `mbim_transport` | MBIM control port mode: `auto`, `proxy`, or `direct` | `auto` |
-| `data_plane_mode` | Data path: `native` or `qmap` (host-side VoLTE requires `qmap`, changing the interface from `wwan*` to `qmimux*`; switched automatically by SIM policy) | `native` |
+| `data_plane_mode` | Data path: `native` or `qmap` (kernel host-side VoLTE requires `qmap`, changing the interface from `wwan*` to `qmimux*`; switched automatically by SIM policy, while userspace USB QMI uses QMAP natively) | `native` |
+| `usb_transport_mode` | Per-device USB transport override: `""` (inherit global `usb.transport_mode`), `auto`, `kernel`, or `userspace` | Empty (inherit `usb.transport_mode`) |
 | `at_sidecar` | Keep an AT side channel open in QMI/MBIM mode for call audio and vendor commands | `true` |
-| `esim_switch.*` | Low-level eSIM switch tweaks (`use_refresh_true`, `event_gated_converge`, `radio_cycle`, `reinit_window_ms`, `nas_attach_timeout_ms`) | All off / `0` |
+| `esim_switch.*` | Low-level eSIM switch settings (`use_refresh_true`, `event_gated_converge`, `radio_cycle`, `reinit_window_ms`, `nas_attach_timeout_ms`); see the 4-state readiness-event table below | `false` / `0` (12 s event window active) |
 | `proxy_port` | Reserved for display. The **Proxy** page stores actual instance ports, authentication, and quotas in the database and ignores this field | `0` |
 | `baud_rate`, `data_bits`, `stop_bits`, `parity` | Saved for reference only. The serial port always uses 115200/8N1 | `115200` / `8` / `1` / `N` |
+
+On modems supporting SIM readiness checks, `esim_switch.event_gated_converge` and `esim_switch.reinit_window_ms` interact as follows:
+
+| `event_gated_converge` | `reinit_window_ms` | Post-Switch Readiness Event Behavior |
+| --- | --- | --- |
+| `false` | `0` | Enabled with the default 12-second (`12000` ms) event wait window |
+| Any | Positive (`> 0`) | Enabled with the custom `reinit_window_ms` event wait window |
+| `false` | Negative (`< 0`) | Event-gated waiting disabled (falls back to polling) |
+| `true` | Non-positive (`<= 0`) | Enabled with the default 12-second (`12000` ms) event wait window |
 
 </details>
 
@@ -167,6 +177,15 @@ A backup IMEI must contain 15 digits, pass the Luhn check, and contain at least 
 | Key | Purpose | Default | Notes |
 | --- | --- | --- | --- |
 | `qmi_transport_mode` | Low-level QMI eSIM access mode: `shared_mux` (reuse primary connection) or `legacy_separate` (separate `qmi-proxy` connection). | `shared_mux` | Fall back to `legacy_separate` only as a workaround for QMI eSIM switching compatibility issues; restart required. |
+
+## usb
+
+Controls routing between OS kernel modem drivers and nSIM's built-in userspace USB modem driver. **Switching an active Linux modem to `userspace` detaches its OS kernel driver and interrupts active calls, mobile data, and proxies on that modem.**
+
+| Key | Purpose | Default | Notes |
+| --- | --- | --- | --- |
+| `transport_mode` | Global USB transport mode: `auto`, `kernel`, or `userspace`. | `auto` | `auto` keeps already-bound Linux kernel drivers (`qmi_wwan`, `cdc_mbim`, `option`) and uses userspace USB only for unbound Linux modems or supported vendor interfaces on Windows (WinUSB) and macOS (never touching USB audio interfaces). `kernel` forces OS kernel drivers only as an immediate fallback. `userspace` prefers userspace USB AT/QMI/QMAP/MBIM. Can be overridden per modem via `devices[].usb_transport_mode`. |
+| `qmap_version` | Userspace USB QMAP multiplexing version: `auto`, `v1`, or `v5`. | `auto` | `auto` defaults to `v1` and can negotiate `v5` when needed. If firmware rejects `v5`, nSIM retries `v1`. |
 
 ## usb_recovery and recovery
 
@@ -228,6 +247,17 @@ Automatic scheduled backups. Configure directly in **Settings › Data & Backup 
 | --- | --- | --- | --- |
 | `allow_private_subscription` | Allow importing from a **Subscription URL** that resolves to localhost or private ranges (`127.0.0.1`, RFC 1918 LANs, shared carrier-grade NAT address space, etc.). Does not affect nodes or DNS servers inside a subscription pointing to LAN addresses. | `false` | Blocked by default (SSRF protection). Set to `true` if you run a local or LAN subscription converter (config file only). |
 
+## inbound_proxy
+
+Inbound proxy instances (listen port, authentication, rate limits, data quotas, and bound device) are managed under **Proxy › Inbound Proxies** and stored in the database. This section sets site-wide outbound target boundaries and SOCKS5 UDP resource limits shared by all inbound proxy instances and can only be edited in `config.yaml`. Restarting nSIM interrupts active calls and proxy connections, so edit when idle and restart to apply.
+
+| Key | Purpose | Default | Notes |
+| --- | --- | --- | --- |
+| `block_private_targets` | Block inbound proxy connections targeting localhost (including `localhost` and `*.localhost`), private LANs, shared carrier-grade NAT / Tailscale (`100.64.0.0/10`), cloud metadata endpoints (including `169.254.169.254` and Azure `168.63.129.16`), NAT64 (`64:ff9b::/96`), and 6to4 (`2002::/16`). Private carrier DNS servers assigned to the modem on port `53` are allowed automatically. | `true` | Set to `false` only when a private or enterprise APN SIM genuinely needs to reach private network addresses over cellular data. Upstream Fake-IP destinations (`198.18.0.0/15`) are always rejected regardless of this setting. |
+| `block_smtp` | Block inbound proxy connections to standard SMTP ports (`25`, `465`, and `587`). | `true` | Enabled by default so outbound mail traffic over cellular data does not trigger carrier SIM suspension; set to `false` only when intentionally required. |
+| `max_udp_assocs` | Maximum concurrent `UDP ASSOCIATE` sessions allowed per SOCKS5 inbound proxy instance. | `128` | `0` uses `128`, preventing bursts of QUIC or UDP sessions from exhausting host ephemeral ports. |
+| `udp_idle_timeout_seconds` | Idle timeout in seconds for reclaiming inactive SOCKS5 `UDP ASSOCIATE` sessions and remote UDP flows. | `60` | `0` uses `60`; active packet traffic refreshes the timeout, and idle sessions release ephemeral ports automatically. |
+
 ## sip_gateway
 
 Allows Linphone and other SIP clients to connect. Configure live under **Settings › Voice › Answer with Linphone**; see [Answer Calls with Linphone](/en/guides/calls/linphone/). Account secrets and push credentials are stored in the database.
@@ -271,9 +301,9 @@ Downloads carrier parameters and carrier logos on demand (sends only public netw
 
 ## auto_update
 
-Official Linux and Windows releases embed both official Ed25519 verification keys (`rel-2026-01` and `ch-2026-01`) and check GitHub Releases (`nsim-project/nsim-release`) out of the box. This section controls whether this deployment can update itself, where it checks, and how it starts the new binary. Change these keys only in `config.yaml` and restart. Neither the web console nor the API can edit them.
+Official Linux, Windows, and standalone macOS releases embed both official Ed25519 verification keys (`rel-2026-01` and `ch-2026-01`) and check GitHub Releases (`nsim-project/nsim-release`) out of the box. This section controls whether this deployment can update itself, where it checks, and how it starts the new binary. Change these keys only in `config.yaml` and restart. Neither the web console nor the API can edit them.
 
-The database stores **Check Automatically**, **Download Automatically**, **Install Automatically When Idle**, **Install Window**, **Update Channel**, and **Notify After Automatic Update**. Adjust them in [Settings › About › Software Update](/en/reference/settings/#software-update) (or toggle **自动更新** in the Windows system tray menu). On supported supervised hosts (`systemd`, `procd`, Windows tray, and Windows Service), all three automatic switches default to on once initial setup and the license terms are completed. Turn off **Install Automatically When Idle** anytime to control restarts manually. Windows always uses the `flat` layout and enforces NTFS ACL checks; see [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
+The database stores **Check Automatically**, **Download Automatically**, **Install Automatically When Idle**, **Install Window**, **Update Channel**, and **Notify After Automatic Update**. Adjust them in [Settings › About › Software Update](/en/reference/settings/#software-update) (or toggle **自动更新** in the Windows system tray or macOS menu bar menu). On supported supervised hosts (`systemd`, `procd`, Windows tray, Windows Service, and macOS LaunchAgent `cc.nsim.agent`), all three automatic switches default to on once initial setup and the license terms are completed. Turn off **Install Automatically When Idle** anytime to control restarts manually. Windows always uses the `flat` layout and enforces NTFS ACL checks; macOS `*.app` bundles disable in-place self-updates (`macos_app_bundle`) while standalone macOS binaries check ownership and `0022` write permissions; see [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
 
 | Key | Default | Effect |
 | --- | --- | --- |
@@ -287,7 +317,7 @@ The database stores **Check Automatically**, **Download Automatically**, **Insta
 
 ## windows_guard
 
-Applies only to native Windows installations (ignored on Linux); restart nSIM after editing. By default, nSIM raises the interface metric (`Metric=5000`) on a uniquely matched managed WWAN adapter to deprioritize host cellular traffic (not hard isolation; degrades visibly without Administrator privileges) without touching the registry, firewall, global `WwanSvc` service, or unmanaged adapters.
+Applies only to uniquely bound managed Windows WWAN interfaces on native Windows installations (ignored on Linux, macOS, and WinUSB userspace USB modems); restart nSIM after editing. By default, nSIM raises the interface metric (`Metric=5000`) on a uniquely matched managed WWAN adapter to deprioritize host cellular traffic (not hard isolation; degrades visibly without Administrator privileges) without touching the registry, firewall, global `WwanSvc` service, or unmanaged adapters.
 
 | Key | Purpose | Default | Notes |
 | --- | --- | --- | --- |
@@ -301,11 +331,13 @@ Applies only to native Windows installations (ignored on Linux); restart nSIM af
 | `-backend-only` | Run only the API server without serving the web UI. | Off |
 | `-healthcheck` | Probe `/ready` using `server.port` from the config selected by `-c`, exiting 0 when ready (used by Docker healthcheck). | Off |
 | `-reset-secrets` | Run while nSIM is stopped to regenerate a lost master key and clear credentials that can no longer be decrypted (requires typing a confirmation phrase). See [Cannot Open UI or Sign In](/en/troubleshooting/login-and-access/). | Off |
-| `-no-tray` | Windows only: disable the system tray icon and menu while running in a user session. | Off |
-| `-console` | Windows only: attach to the parent console for log output and disable the system tray. | Off |
-| `probe [--active] [--json] [--out <file>] [--timeout <duration>]` | Read-only, redacted hardware probe subcommand that scans modems, card readers, and drivers without needing a config file or database. See [Supported Modems and Hosts](/en/reference/supported-modems/#detecting-hardware-with-nsim-probe). | Passive read-only mode |
+| `-no-tray` | Windows and macOS: disable the Windows system tray or macOS menu bar icon while running in a user session. | Off |
+| `-console` | Windows and macOS: attach to the parent console for log output and disable the system tray or menu bar icon. | Off |
+| `probe [--active] [--json] [--out <file>] [--timeout <duration>] [--sys-root <path>] [--proc-root <path>]` | Read-only, redacted hardware probe subcommand that scans modems, card readers, and drivers without needing a config file or database. See [Supported Modems and Hosts](/en/reference/supported-modems/#detecting-hardware-with-nsim-probe). | Passive read-only mode |
 
 When launched by the Windows Service Control Manager (SCM), nSIM detects service mode automatically and disables the tray with no extra CLI flag; see [Running as a Windows Service](/en/guides/deploy/install-windows/#running-as-a-windows-service).
+
+On Windows, `nsim.exe` also provides an elevated pre-lock driver helper subcommand `nsim.exe -bind-winusb -instance-id "<USB\VID_...&MI_xx\...>"` (invoked automatically via UAC when clicking **Bind Inbox WinUSB Driver** in **Settings › Managed Devices**, or run manually from an Administrator shell without conflicting with a running nSIM instance; manual CLI execution does not automatically rescan a running daemon—click **Rescan** in the UI afterward). Healthy Windows `wmbclass` Mobile Broadband interfaces are preserved by default; **overriding a healthy `wmbclass` driver disconnects existing OS-managed WWAN networking on that interface**, so pass the extra `-allow-wmbclass-override` flag only when you intentionally want to replace `wmbclass` with WinUSB.
 
 ## Docker Environment Variables
 
@@ -314,4 +346,4 @@ When launched by the Windows Service Control Manager (SCM), nSIM detects service
 | `TZ` | Time zone used for logs and scheduled tasks (e.g., `Asia/Shanghai`, `America/New_York`). | `UTC` |
 | `NSIM_PCSC_MODE` | Card reader driver source: `auto` (prefer host PC/SC, fall back to bundled), `system` (host only), or `bundled` (bundled only). | `auto` |
 
-Do not set `HTTP_PROXY` or `HTTPS_PROXY` on the nSIM container: they force all outbound traffic through a single proxy and conflict with nSIM's per-SIM, per-purpose routing.
+When a Linux container or systemd cgroup sets a finite memory limit (64 MiB or higher), nSIM automatically sets Go's soft memory limit to 75% of that cap at startup (or 70% of available host physical memory when no finite cgroup cap is set, while always respecting an explicit `GOMEMLIMIT` environment variable). Do not set `HTTP_PROXY` or `HTTPS_PROXY` on the nSIM container: they force all outbound traffic through a single proxy and conflict with nSIM's per-SIM, per-purpose routing.

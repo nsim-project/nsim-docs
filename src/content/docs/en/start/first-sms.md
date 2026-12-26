@@ -11,7 +11,7 @@ After installing nSIM, the first step is to bring a modem under management, conn
 
 - Install nSIM and complete [initial setup](/en/guides/deploy/first-login/). See the [platform comparison](/en/reference/platform-support/) when choosing a host.
 - A supported modem — see [Supported Modems and Hosts](/en/reference/supported-modems/).
-- A local SIM card with its PIN lock removed that can already send and receive SMS in a phone.
+- A local SIM card that can already send and receive SMS in a phone (if a SIM PIN lock is enabled, keep the PIN handy so you can unlock it in nSIM).
 
 :::caution
 Use a local SIM for this cellular test. SMS may incur charges. The modem may register on power-up and a saved policy may restore mobile data. For overseas SIMs, see [Prevent Roaming Charges](/en/guides/devices/prevent-roaming-charges/) first. Readers have no radio, so use the [VoWiFi tutorial](/en/start/first-vowifi-call/).
@@ -23,7 +23,7 @@ Insert the SIM card into the modem's SIM slot, plug the modem into your nSIM hos
 
 ## Step 2: Manage the Modem
 
-On supported modems nSIM tries to set **Boot in Airplane Mode**. On Linux, for recognized Qualcomm-based Quectel models with AT access, it also tries to disable built-in IMS/VoLTE (on Windows, existing built-in IMS/VoLTE state is left untouched and not automatically restored). Successful writes take effect on modem restart and persist after management ends.
+On supported modems nSIM tries to set **Boot in Airplane Mode**. When an AT channel is available on recognized Qualcomm-based Quectel models, nSIM on Linux—and on Windows and macOS connected via userspace USB QMI—also tries to disable built-in IMS/VoLTE (traditional Windows AT serial and WWAN adapter mode leaves existing built-in IMS/VoLTE state untouched and does not automatically restore it). Successful writes take effect on modem restart and persist after management ends.
 
 1. Open the **Devices** page and click **Add Device**. This takes you to **Settings › Managed Devices** and starts scanning automatically.
 2. Under **Other Devices**, expand your modem (each row shows its IMEI), enter a recognizable **Name** (such as `Office`), and click **Manage**.

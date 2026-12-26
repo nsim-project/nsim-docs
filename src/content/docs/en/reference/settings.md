@@ -144,22 +144,22 @@ Exports automatically redacted, encrypted-by-default diagnostic bundles scoped b
 | --- | --- |
 | **Version** and **Build Time** | At the top of the page. You can copy the running version |
 | **Updates & Support** | Opens **Software Update**, **Back Up Data**, and **Export Diagnostic Bundle**. Find **Upgrade and Rollback Guide** under **Software Update › Update Options** |
-| **Config Path** | Actual path to the loaded `config.yaml` |
+| **Config Path** | Configured path to the loaded `config.yaml` (shown as a relative path when `-c` is omitted; on Windows or macOS desktop sessions, use **打开数据目录** in the tray or menu bar to open the active data folder) |
 | **Community**, **Channel** | User group and announcement channel links |
 | **Host Environment & Self-Healing** | Shows whether the host supports automatic modem restart, USB reset, and USB port reconnect, plus kernel, runtime environment, USB hub, and QMI status |
 | **License Terms**, **Third-Party Notices** | Current license agreement acceptance record, plus font, carrier logo, and open-source notices |
 
 ### Software Update
 
-**Settings › About › Software Update** shows what this deployment supports. Official Linux and Windows releases embed both Ed25519 verification keys and check, download, and install signed updates directly from GitHub Releases (`nsim-project/nsim-release`); if the running version or channel head has been revoked by the publisher, the page shows a clear notice and pauses installing revoked releases. Docker deployments display the Docker Compose command to pull a new image; manual upgrades remain available in [Upgrade and Roll Back](/en/guides/deploy/upgrade/#manual-upgrade).
+**Settings › About › Software Update** shows what this deployment supports. Official Linux, Windows, and standalone macOS releases embed both Ed25519 verification keys and check, download, and install signed updates directly from GitHub Releases (`nsim-project/nsim-release`); if the running version or channel head has been revoked by the publisher, the page shows a clear notice and pauses installing revoked releases. macOS `*.app` bundles keep update checks active while disabling in-place installation (**In-app installation unavailable in this environment**) to preserve the bundle signature and Microphone permission. Docker deployments display the Docker Compose command to pull a new image; manual upgrades remain available in [Upgrade and Roll Back](/en/guides/deploy/upgrade/#manual-upgrade).
 
-Success notifications default to off, while failures and automatic rollbacks always notify through alert channels. On supported supervised hosts (`systemd`, `procd`, Windows tray, and Windows Service), the defaults below take effect once initial setup and the current license terms are completed:
+Success notifications default to off, while failures and automatic rollbacks always notify through alert channels. On supported supervised hosts (`systemd`, `procd`, Windows tray, Windows Service, and macOS LaunchAgent `cc.nsim.agent`), the defaults below take effect once initial setup and the current license terms are completed:
 
 | Setting | Default and effect |
 | --- | --- |
 | **Check Automatically** | On. Turning it off also disables **Download Automatically** and **Install Automatically When Idle**. Manual checks remain available |
 | **Download Automatically** | On when self-updates are supported. Downloads and verifies packages ahead of time. Turning it off leaves **Install Automatically When Idle** unchanged |
-| **Install Automatically When Idle** | On by default (paused until initial setup and license terms are accepted; can be turned off anytime in the web UI or Windows tray menu). Requires `systemd`, `procd`, Windows tray, or Windows Service. Installation restarts the service during the window and waits if calls, SMS activity, or active proxy connections are detected |
+| **Install Automatically When Idle** | On by default (paused until initial setup and license terms are accepted; can be turned off anytime in the web UI or in the Windows tray / macOS menu bar menu). Requires `systemd`, `procd`, Windows tray, Windows Service, or macOS LaunchAgent. Installation restarts the service during the window and waits if calls, SMS activity, or active proxy connections are detected |
 | **Install Window** | Server time, 03:00–05:00 by default. Can cross midnight. Automatic installs normally wait 48 hours after release. Manual installs bypass the delay. See [`auto_update`](/en/reference/config-file/#auto_update) |
 | **Update Channel** | **Stable** by default, with **Beta** available |
 

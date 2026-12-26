@@ -9,7 +9,7 @@ sidebar:
 
 ## 开始之前
 
-- 主机侧 VoLTE 需要 Linux 和支持 QMAP 多路数据的兼容高通 QMI 模组及驱动。Windows 原生、读卡器、MBIM 和纯 AT 模组均不支持。Docker 默认只读的 `/sys` 可能阻止配置 QMAP，建议[直接在 Linux 上运行](/reference/platform-support/)。
+- 主机侧 VoLTE 需要支持 QMAP 多路数据的兼容高通 QMI 模组：Linux 原生内核驱动为已验证主力路径；无内核驱动的 Linux 容器、绑定 WinUSB 后的 Windows 与原生 macOS 也可经用户态 USB QMI 路径使用（实验性）。读卡器、Windows 传统 COM + WWAN、MBIM 和纯 AT 模组均不支持。Linux Docker 下已绑定内核驱动时，默认只读的 `/sys` 仍会阻止配置 QMAP，建议[直接在 Linux 上运行](/reference/platform-support/)。
 - 当地有该运营商（或其漫游伙伴）的 4G 信号，且这张卡已开通 VoLTE。卡在漫游时能否使用 VoLTE 取决于归属运营商策略。
 
 :::caution

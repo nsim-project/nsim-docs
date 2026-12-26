@@ -10,12 +10,12 @@ When you plug a cellular modem into your host, nSIM leaves it alone so it will n
 ## Before You Begin
 
 :::caution
-**Leave overseas SIMs out.** Registration at power-on can trigger charges. On recognized Qualcomm-based Quectel modems with AT access, nSIM tries to set **Boot in Airplane Mode**; on Linux it also tries to disable built-in IMS/VoLTE (on Windows, nSIM leaves the modem's existing built-in IMS/VoLTE state untouched and does not automatically restore it). Successful writes take effect after a restart and persist after management ends. Restarting interrupts calls and connections.
+**Leave overseas SIMs out.** Registration at power-on can trigger charges. When managing a recognized Qualcomm-based Quectel modem with an available AT channel, nSIM tries to set **Boot in Airplane Mode**, and on Linux—as well as on Windows and macOS connected via userspace USB QMI—it also tries to disable built-in IMS/VoLTE (traditional Windows AT serial and WWAN adapter mode leaves the modem's existing built-in IMS/VoLTE state untouched and does not automatically restore it). Successful writes take effect after a restart and persist after management ends. Restarting interrupts calls and connections.
 
 For overseas SIMs, [add the empty modem, verify it after restart and check the SIM policy](/en/guides/devices/prevent-roaming-charges/). A saved policy can activate the radio and mobile data as soon as the SIM is recognized.
 :::
 
-- Connect the modem and run `nsim probe` to check ports. Windows needs an available AT COM port and, for data, a uniquely matched WWAN adapter. See the [platform comparison](/en/reference/platform-support/).
+- Connect the modem and run `nsim probe` (`nsim.exe probe` on Windows, `./nsim probe` on macOS) to check ports. On Windows, modems can connect either through Windows' built-in WinUSB driver (userspace USB) or through an AT COM port paired with a uniquely matched WWAN adapter. See the [platform comparison](/en/reference/platform-support/).
 - In Docker, mount all of `/dev` as in the [installation guide](/en/guides/deploy/install-docker/) and run `docker exec nsim /app/nsim probe`.
 
 ## Manage a Modem
@@ -35,6 +35,7 @@ New SIMs default to **Airplane Mode**. Check actual registration on your hardwar
 
 ### Modem Not Showing Under Other Devices
 
+- **Windows shows `Windows WinUSB Driver Setup`**: If a supported modem's interfaces report Code 28 in Windows Device Manager (**Code 28 · Missing driver** in nSIM), verify you are running the native binary matching your Windows OS architecture (not 32-bit WOW64), select **Bind Inbox WinUSB Driver**, approve the Windows UAC prompt, and wait for the rescan (select **Rescan** if **Driver Bound; Rescan Incomplete** appears, or restart Windows if **Restart Required** appears). See [Install on Windows](/en/guides/deploy/install-windows/#before-connecting-a-modem).
 - If the list says "No Other Devices Found", verify power and the USB cable, then click **Rescan**.
 - If the row is grayed out with "Device not responding; unable to read IMEI", the modem may still be booting. Wait about 30 seconds and click **Rescan**; if the IMEI remains unreadable, see [Unable to Read IMEI When Managing a Modem](/en/troubleshooting/modems-and-sim/#unable-to-read-imei-when-managing-a-modem).
 - If you see **Unable to Scan**, resolve the reported error and click **Retry**. If the modem was previously placed in **Ignored Devices**, click **Stop Ignoring** there to make it reappear.

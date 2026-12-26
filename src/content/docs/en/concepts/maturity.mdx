@@ -34,15 +34,17 @@ These features have limited test coverage. Workflows tested in simulation still 
 
 | Feature | Current Status |
 | --- | --- |
+| [Native macOS edition](/en/guides/deploy/try-on-mac/) | Standalone `darwin/arm64` and `darwin/amd64` menu bar builds with native PC/SC card readers, userspace USB modems, and USB modem call audio (plus optional `.app` packaging); broad physical-modem soak testing on Intel Macs and live USB audio calls is ongoing |
+| [Userspace USB modem mode and Windows WinUSB Code 28 setup](/en/reference/platform-support/) | Driverless Linux USB, Windows 3-architecture WinUSB, cross-platform userspace Host-side VoLTE, and DJI / Unisoc modem IDs; live physical-modem soak testing on Windows x64/ARM64 hosts and non-Quectel modems is expanding |
 | [WeCom, DingTalk, Discord, Slack notifications and Interactive Cards](/en/reference/notification-channels/) | Local simulation only; not yet verified against live bot platforms or physical hardware. DingTalk **Card Template ID** currently falls back to Markdown and numbered menus |
-| [Native Windows roaming data guard and experimental default-route isolation](/en/reference/platform-support/) | Local simulation only; not yet verified on physical Windows hardware (including `windows_guard.experimental_disable_default_routes` compatibility with card-bound egress). Cannot cover OS auto-connect outside runtime or guarantee zero roaming charges |
+| [Native Windows roaming data guard and experimental default-route isolation](/en/reference/platform-support/) | Local simulation only; not yet verified on physical Windows hardware (including `windows_guard.experimental_disable_default_routes` compatibility with card-bound egress). Applies only to uniquely bound managed Windows WWAN adapters (not WinUSB userspace USB), cannot cover OS auto-connect outside runtime, and cannot guarantee zero roaming charges |
 | [Carrier eSIM transfer](/en/guides/devices/esim-transfer/) | Availability depends on carrier eligibility and device support. Submitting a request may deactivate the original SIM |
-| [In-app installation and rollback](/en/guides/deploy/upgrade/) | Native Linux and Windows builds check permissions and the runtime environment. Keep a separate encrypted backup before upgrading |
+| [In-app installation and rollback](/en/guides/deploy/upgrade/) | Native Linux, Windows, and standalone macOS builds check permissions and the runtime environment (macOS `.app` bundles disable in-place binary replacement). Keep a separate encrypted backup before upgrading |
 | Cross-device subscription and activation | Check both identities and carrier support. If the outcome is unclear, check for an installed profile before reusing an activation code. |
 | eSIM management in card readers | Downloading and switching eSIM profiles in a USB card reader has not been tested on a real eUICC |
 | VoWiFi over AT alone | Firmware needs to authenticate the SIM in Airplane Mode. See the [platform comparison](/en/reference/platform-support/) |
 | Receiving MMS and exchanging MMS via VoWiFi | Dedicated cellular downloads require Linux, QMI, QMAP and a carrier MMS APN. A notification alone does not confirm download support |
-| External EVS voice codec (`evs-codec`) | Not yet tested on live carrier calls |
+| External EVS voice codec (`evs-codec`) | Automatic downloads cover eight Linux, Windows and macOS targets. Live carrier calls still need testing |
 | Non-Quectel, generic MBIM, and AT-only modems | Adapted from standard protocols and public datasheets without per-model hardware testing; run `nsim probe` to check first |
 | Dual-SIM slot switching | Not yet tested on physical dual-SIM modems |
 | **Advanced Calling** panel features | Conferences, video calls, real-time text (RTT), VoNR, last known cell, call completion, call forwarding info, malicious call reporting, attended transfer takeover, and location headers are not yet verified on live networks |

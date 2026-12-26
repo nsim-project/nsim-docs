@@ -1,39 +1,43 @@
 ---
 title: Upgrade and Roll Back
-description: Use built-in signed in-app auto-updates and automatic rollback on Linux and Windows, or upgrade and downgrade manually.
+description: Use built-in signed in-app auto-updates and automatic rollback on Linux, Windows, and standalone macOS installs, or upgrade and downgrade manually.
 sidebar:
   order: 7
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Official Linux and Windows binaries support in-app installation after environment checks. Docker uses image tags for updates and rollback.
+Official Linux, Windows, and standalone macOS binaries support in-app installation after environment and permission checks (macOS `*.app` bundles keep update checks active while disabling in-place binary replacement). Docker uses image tags for updates and rollback.
 
 :::caution
-Installation and rollback restart nSIM, interrupting calls and proxy connections. A new version may also change the database schema. Before major upgrades, note the version under **Settings › About**, then [export an encrypted backup](/en/guides/deploy/backup-restore/#export-a-backup) under **Settings › Data & Backup**.
+Installation and rollback restart nSIM, interrupting calls, SMS and proxy connections. Note the installed version, [export an encrypted backup](/en/guides/deploy/backup-restore/) under **Settings › Data & Backup** and keep the passphrase.
+
+Upgrading from v0.0.7 to v0.0.8 migrates the database (`85 → 90`). **Restoring the old binary alone will fail. Rollback requires the pre-upgrade snapshot and cannot merge newer messages or call records.**
+
+If a cellular proxy provides private network access or outgoing mail, first check the private addresses and SMTP ports blocked by default under [`inbound_proxy`](/en/reference/config-file/#inbound_proxy).
 :::
 
 ## In-App Updates
 
-Check, download and install updates in **Settings › About › Software Update**. Running directly in a Linux terminal disables idle installation. You can still install manually in the web UI if permissions and environment checks pass. Containers lack in-app installation and rollback. See the [platform comparison](/en/reference/platform-support/).
+Check, download and install updates in **Settings › About › Software Update**. Running directly in an unsupervised terminal on Linux or macOS disables idle automatic installation, though you can still install manually in the web UI if ownership and directory permission checks pass. Inside a macOS `*.app` bundle, in-place installation is disabled (**In-app installation unavailable in this environment**) to preserve the bundle's signature and Microphone permission—replace `nSIM.app` manually instead. Containers lack in-app installation and rollback. See the [platform comparison](/en/reference/platform-support/).
 
 :::note
-If a Linux or Windows instance was **previously upgraded in-app** onto v0.0.5 or v0.0.6, replace the binary once via [Manual Upgrade](#manual-upgrade) to move to v0.0.7 (Docker deployments simply switch images). Fresh installs, manually replaced v0.0.5 / v0.0.6 binaries, and managed v0.0.4 / v0.0.3 instances can upgrade in-app directly; once on v0.0.7, subsequent multi-hop in-app updates work normally.
+Managed v0.0.7 instances upgrade to v0.0.8 directly in-app. If a native Linux or Windows instance was **previously upgraded in-app** onto v0.0.5 or v0.0.6 without reaching v0.0.7, replace the binary once via [Manual Upgrade](#manual-upgrade) to move to v0.0.8 (Docker deployments simply switch images). Fresh installs, manually replaced v0.0.5 / v0.0.6 binaries, and managed v0.0.7 / v0.0.4 / v0.0.3 instances can upgrade in-app directly.
 :::
 
 ### Automatic Update Defaults
 
-After setup and license acceptance, these defaults apply under `systemd`, `procd`, the Windows tray or a Windows service.
+After setup and license acceptance, these defaults apply under `systemd`, `procd`, the Windows tray, a Windows service, or a macOS LaunchAgent (`cc.nsim.agent`).
 
 - **Check Automatically**: Periodically fetches and verifies signed channel pointers and release manifests from GitHub Releases.
 - **Download Automatically**: Stages and SHA-256 verifies the binary in the background without interrupting calls or proxies.
 - **Install Automatically When Idle**: Checks between 03:00 and 05:00 server time for releases at least 48 hours old. Across consecutive daily releases, nSIM selects the newest signed release that has completed the 48-hour wait so frequent releases or channel re-signs do not stall installation. Calls, recent SMS activity, SIM switching, backups or active proxies delay installation; shutdown deregistration stats are kept for read-only diagnostics and do not block automatic installation. You can set a window spanning midnight.
 
-If you prefer to control every restart yourself, turn off **Install Automatically When Idle** anytime under **Settings › About › Software Update**, or uncheck **自动更新** (Auto-Update) in the Windows system tray right-click menu (the two toggles stay in sync). **Cancel** stops only the current attempt; use **Skip This Version** to pass over a specific release.
+If you prefer to control every restart yourself, turn off **Install Automatically When Idle** anytime under **Settings › About › Software Update**, or uncheck **自动更新** (Auto-Update) in the Windows system tray or macOS menu bar menu (the toggles stay in sync). **Cancel** stops only the current attempt; use **Skip This Version** to pass over a specific release.
 
 ### Triggering an Immediate Update
 
-1. Open **Settings › About › Software Update** and click **Check for Updates** (on Windows, you can also right-click the tray icon and choose **检查更新**).
+1. Open **Settings › About › Software Update** and click **Check for Updates** (on Windows or macOS desktop mode, you can also choose **检查更新** from the tray or menu bar icon).
 2. Click **Download and Install** when an update is available, or **Install Now** if it is already staged and verified. If a multi-release jump requires an authorized **Intermediate Version**, the UI guides you to install that stepping release manually first before moving to the latest version.
 3. If active calls, SMS jobs, SIM switches, or backups are running, wait for them to finish if possible. Click **Interrupt & Install** only if you can accept interrupting them.
 
@@ -51,15 +55,17 @@ Windows keeps the previous executable for automatic rollback if the new version 
 
 ## Manual Upgrade
 
-Manual upgrades interrupt calls and proxies and **do not create an in-app rollback point**. Use this method for Docker, when in-app installation checks fail, or for the one-time jump to v0.0.7 on native instances previously upgraded in-app onto v0.0.5 or v0.0.6.
+Manual upgrades interrupt calls and proxies and **do not create an in-app rollback point**. Use this method for Docker, macOS `*.app` bundles, when in-app installation checks fail, or for the one-time jump to v0.0.8 on native instances previously upgraded in-app onto v0.0.5 or v0.0.6 without reaching v0.0.7.
 
-Data format generation stays at `1`, and upgrading across releases applies any intermediate database schema migrations in order (v0.0.1 uses schema `75`, v0.0.2 / v0.0.3 use `78`, v0.0.4 uses `83`, v0.0.5 uses `84`, and v0.0.6 / v0.0.7 use `85`); older binaries cannot open a newer migrated schema. When upgrading from v0.0.3 or earlier without an explicit `server.port`, the default port changes to `6746`; when upgrading from v0.0.1, the default external terminal profile changes from Galaxy A55 to iPhone 18 Pro Max (explicit valid profiles remain active). Review every skipped release in [Release Notes](/en/reference/release-notes/) first.
+Data format generation stays at `1`, and upgrading across releases applies any intermediate database schema migrations in order (v0.0.1 uses schema `75`, v0.0.2 / v0.0.3 use `78`, v0.0.4 uses `83`, v0.0.5 uses `84`, v0.0.6 and v0.0.7 use `85`, and v0.0.8 uses `90`); older binaries cannot open a newer migrated schema. When upgrading from v0.0.3 or earlier without an explicit `server.port`, the default port changes to `6746`; when upgrading from v0.0.1, the default external terminal profile changes from Galaxy A55 to iPhone 18 Pro Max (explicit valid profiles remain active). Review every skipped release in [Release Notes](/en/reference/release-notes/) first.
 
-The Linux commands below assume `/opt/nsim`, and the Windows example assumes `%LOCALAPPDATA%\nSIM`. Replace `<version>` with the target published release version (Docker image tags omit the leading `v`, e.g. `0.0.7`). Docker must mount the entire `data` directory at `/app/data`, including `data/secrets/master.key`.
+The Linux examples use `/opt/nsim` and the Windows examples use `%LOCALAPPDATA%\nSIM`. Replace `<version>` with the published version number (Docker tags omit the leading `v`, e.g. `0.0.8`). Docker must mount the configuration and all of `data` at `/app/data`, including `data/secrets/master.key`.
 
 :::caution
 The full-directory backup archives below are unencrypted and include your master key. Restrict read access to yourself and encrypt them before moving them off the host. Stop immediately if any step fails.
 :::
+
+The `linux/arm64` release skips UPX compression for compatibility with 16 KB and 64 KB pages. Expect a larger file.
 
 <Tabs syncKey="deploy">
 <TabItem label="Docker">
@@ -133,6 +139,19 @@ Start-Process (Join-Path $appDir 'nsim.exe')
 If running as a Windows Service, replace `$appDir` with your service directory and run `sc.exe start nSIM` after replacing the binary.
 
 </TabItem>
+<TabItem label="macOS">
+
+Choose **打开数据目录** (Open Data Folder) in the menu bar to locate the active `data` folder and its sibling `config`. The `.app` defaults to `~/Library/Application Support/nSIM`. A standalone terminal launch normally uses the working directory. The executable can be elsewhere.
+
+1. For a standalone build, download the matching binary and `SHA256SUMS` from the same release. Run `shasum -a 256 -c --ignore-missing SHA256SUMS` in that directory and check for `OK` on the right file. For a bundle, prepare the new notarized `.dmg` or a complete locally packaged `nSIM.app`.
+2. Wait for calls and proxies to go idle. Choose **退出 nSIM** (Quit nSIM) or unload the supervising LaunchAgent. Once the process has exited, copy the old program, `config` and all of `data` to a separate backup folder.
+
+Choose the matching installation type.
+
+- **App bundles** only check for updates (`macos_app_bundle`). Open the new `.dmg` and drag the entire `nSIM.app` to the original location. Confirm replacement and reopen the app. Replacing only the executable breaks the signature and can affect microphone permission.
+- **Standalone builds** only need the verified binary. For example, adjust `install -m 0755 ./nsim_v0.0.8_darwin_arm64 "$HOME/nsim/nsim"` for your architecture and path. Restart from the original folder or reload the LaunchAgent.
+
+</TabItem>
 </Tabs>
 
 ## Verify the Upgrade
@@ -164,7 +183,7 @@ To proceed, enter the target version as prompted and confirm. On Windows, the ex
 
 Manual upgrades create no in-app rollback point. Before downgrading, confirm whether the target version supports the current database schema and configuration.
 
-When downgrading across a database schema change (for example, from v0.0.7 / v0.0.6 schema `85` to v0.0.5 schema `84`, from v0.0.5 to v0.0.4 schema `83`, from v0.0.4 to v0.0.3 / v0.0.2 schema `78`, or from v0.0.3 / v0.0.2 to v0.0.1 schema `75`), restore the matching pre-upgrade binary or image, configuration, and data directory together. Never point an older release at a newer schema or mix a database with WAL files from another time.
+To downgrade from v0.0.8 to v0.0.7 (`90 → 85`) or earlier, restore the pre-upgrade binary or image, configuration and data directory together. Never mix a database with WAL files from another snapshot.
 
 :::danger
 Restoring the pre-upgrade backup replaces configuration and data. Newer messages and changes will not merge back in. Old SIM policies may trigger roaming fees. Check your plans, save current data and wait for calls and tasks to finish before stopping nSIM.
@@ -174,7 +193,7 @@ If you only have an encrypted `.tar.gz.age` export, stop the current service and
 
 For a full directory archive made above, confirm it matches the old version. Stop if any step fails.
 
-1. For Docker, run `docker compose down` in `/opt/nsim` and restore the exact previous version in `image:` in `docker-compose.yml` or in `NSIM_IMAGE`. For a Linux binary installation, run `systemctl stop nsim` and check that the saved `nsim` binary exists in your backup directory. On Windows, quit from the tray or run `sc.exe stop nSIM`.
+1. For Docker, run `docker compose down` in `/opt/nsim` and restore the exact previous version in `image:` in `docker-compose.yml` or in `NSIM_IMAGE`. For a Linux binary installation, run `systemctl stop nsim` and check that the saved `nsim` binary exists in your backup directory. On Windows, quit from the tray or run `sc.exe stop nSIM`. On macOS, choose **退出 nSIM** from the menu bar (and unload `~/Library/LaunchAgents/cc.nsim.agent.plist` if active).
 2. Move the current configuration and data aside before unpacking the old archive (Linux example):
 
    ```bash
@@ -185,6 +204,6 @@ For a full directory archive made above, confirm it matches the old version. Sto
    tar xzf "$backup/files.tar.gz"
    ```
 
-3. For Docker, run `docker compose up -d`. For Linux binaries, verify `"$backup/nsim"` and run `cp -p nsim "${saved:?}/nsim" && install -m 0755 "${backup:?}/nsim" nsim && systemctl start nsim`. On Windows, copy the saved `nsim.exe`, `config`, and `data` back into place before restarting.
+3. For Docker, run `docker compose up -d`. For Linux binaries, verify `"$backup/nsim"` and run `cp -p nsim "${saved:?}/nsim" && install -m 0755 "${backup:?}/nsim" nsim && systemctl start nsim`. On Windows or macOS, restore the saved binary (or `nSIM.app`), `config`, and `data` into their actual locations before restarting.
 
 After startup, confirm the previous version under **Settings › About** and verify readiness, sign-in, SIM policies, and messaging.

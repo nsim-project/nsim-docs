@@ -9,14 +9,14 @@ The first time you open the web console after installing nSIM, a 5-step setup wi
 
 ## Before You Begin
 
-- Start nSIM with [Docker](/en/guides/deploy/install-docker/), the [Linux binary](/en/guides/deploy/install-binary/) or the [Windows app](/en/guides/deploy/install-windows/).
+- Start nSIM with [Docker](/en/guides/deploy/install-docker/), the [Linux binary](/en/guides/deploy/install-binary/), the [Windows app](/en/guides/deploy/install-windows/), or [macOS](/en/guides/deploy/try-on-mac/).
 - The config file and its parent directory are writable by nSIM (creating the administrator account writes the hashed password back to `config/config.yaml`).
 
 ## Open the Console
 
 The sign-in page remembers your language selection. Once setup is complete, sign in directly. The terms appear again only when you need to accept them again.
 
-On first launch, Windows listens only on the local PC by default. Open `http://127.0.0.1:6746` there. Use the same address for a Mac trial. On Linux or a NAS, use the host address, such as `http://192.168.1.10:6746`.
+On first launch, Windows and native macOS desktop sessions listen only on the local machine by default (`http://127.0.0.1:6746`) and open the browser automatically; OrbStack on a Mac uses the same local address. On Linux or a NAS, use the host address, such as `http://<host>:6746`.
 
 With no password configured, setup starts directly. On **Welcome to nSIM**, choose your **Language** (saved in this browser) and click **Continue**.
 

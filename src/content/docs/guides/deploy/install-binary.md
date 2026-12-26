@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-直接在 Linux 上运行 nSIM，用 systemd 托管，适合需要切换 QMI 接口模式或配置 QMAP 多路数据的模组。先核对[平台和驱动要求](/reference/platform-support/)。Windows 用户见[在 Windows 上安装](/guides/deploy/install-windows/)。
+直接在 Linux 上运行 nSIM，用 systemd 托管，适合需要切换 QMI 接口模式或配置 QMAP 多路数据的模组。先核对[平台和驱动要求](/reference/platform-support/)。Windows 用户见[在 Windows 上安装](/guides/deploy/install-windows/)，macOS 用户见[在 macOS 上安装与运行](/guides/deploy/try-on-mac/)。
 
 ## 开始之前
 

@@ -20,7 +20,7 @@ sidebar:
 
 VoWiFi 和 VoLTE 都由 nSIM 在主机上处理通话，区别只在接入通道不同：一条走互联网，一条走模组的 4G 网络。默认采用高清语音编码，如需更高清晰度的 EVS 音频，可以在设置里按需启用外置组件，见[开启 EVS 语音编码](/guides/calls/enable-evs/)。
 
-在 Linux 上，为避免模组和主机同时注册、争抢来电，接管已识别的移远高通模组且 AT 可用时，nSIM 会尝试写入关闭内置 IMS/VoLTE 的设置；写入成功后要重启模组才生效，停止接管不会还原。在 Windows 上，由于不支持主机侧 VoLTE，nSIM 保留模组既有内置 IMS/VoLTE 状态，不自动关闭也不自动恢复；保留既有状态并不保证模组原生通话一定可用，实际能否接通仍取决于模组当前固件状态、运营商语音支持与 USB 声卡匹配。
+为避免模组和主机同时注册、争抢来电，接管已识别的移远高通模组时，如果 AT 通道可用，nSIM 在 Linux 上，以及通过用户态 USB QMI 接入的 Windows 和 macOS 上，还会尝试关闭模组内置 IMS/VoLTE。Windows 传统 AT 串口与 WWAN 网卡模式会保留原有设置（不自动关闭也不自动恢复）。写入成功后需重启模组才能生效，停止接管不会还原。保留既有状态并不保证模组原生通话一定可用，实际能否接通仍取决于模组当前固件状态、运营商语音支持与 USB 声卡匹配。
 
 ## nSIM 怎么选通话方式
 
@@ -38,7 +38,7 @@ VoWiFi 和 VoLTE 都由 nSIM 在主机上处理通话，区别只在接入通道
 
 Linux 通用 MBIM 模组运行 VoWiFi 时可能仍驻网。模组上电到接管前也可能漫游。使用读卡器可以避免蜂窝驻网，通话与短信仍按套餐计费。
 
-主机侧 VoLTE 需要 Linux、兼容的高通 QMI 模组和 QMAP 多路数据支持。Windows 原生、MBIM 和纯 AT 模组不支持，详见[平台对照](/reference/platform-support/)。
+主机侧 VoLTE 需要支持 QMAP 多路数据的兼容高通 QMI 模组：Linux 原生内核驱动已验证；无内核驱动的 Linux 容器、绑定 WinUSB 后的 Windows 与原生 macOS 也可经用户态 USB QMI 路径使用（实验性）。Windows 传统 COM + WWAN、MBIM 和纯 AT 模组不支持，详见[平台对照](/reference/platform-support/)。
 
 ## 状态条怎么看
 

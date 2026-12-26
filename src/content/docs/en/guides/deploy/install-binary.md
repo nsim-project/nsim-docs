@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Run nSIM directly on Linux with systemd, especially for QMI interface mode changes or QMAP data channels. Check the [platform and driver requirements](/en/reference/platform-support/). For Windows, see [Install on Windows](/en/guides/deploy/install-windows/).
+Run nSIM directly on Linux with systemd, especially for QMI interface mode changes or QMAP data channels. Check the [platform and driver requirements](/en/reference/platform-support/). For Windows, see [Install on Windows](/en/guides/deploy/install-windows/); for macOS, see [Install on macOS](/en/guides/deploy/try-on-mac/).
 
 ## Before You Begin
 

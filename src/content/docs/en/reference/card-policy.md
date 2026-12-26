@@ -32,7 +32,7 @@ Each switch saves its state independently — toggling one never alters the save
 | **Airplane Mode** | Depends on modem support | Tries to turn the radio off when enabled. Generic Linux MBIM modems may keep it on during VoWiFi. Disabling it allows network registration |
 | **VoWiFi** | **Airplane Mode** is on | Connects to the carrier's ePDG over the host network for voice and SMS |
 | **Mobile Data** | **Airplane Mode** is off | Establishes a cellular data connection, which can back an inbound proxy |
-| **VoLTE** | **Airplane Mode** is off | Host-side voice and SMS require Linux and a compatible Qualcomm QMI modem with QMAP data channels |
+| **VoLTE** | **Airplane Mode** is off | Host-side voice and SMS require a compatible Qualcomm QMI modem with QMAP data channels (verified on Linux; experimental via userspace USB on Windows WinUSB and macOS) |
 
 You can save inactive switches in advance. Their saved settings apply immediately when you change **Airplane Mode**. The controls lock for a few seconds during switching. If the change fails, the original state remains. See [Three Ways to Make Calls](/en/concepts/call-types/).
 
@@ -43,7 +43,7 @@ Common switch combinations:
 | **Airplane Mode** on, **VoWiFi** off | Off | Standby | Fixed plan fees may still apply |
 | **Airplane Mode** on, **VoWiFi** on | Off, possibly on with generic Linux MBIM | Calls and SMS over the host network | MBIM may still allow roaming. Calls and SMS follow plan rates |
 | **Airplane Mode** off, **Mobile Data** off | On | Cellular registration for calls and SMS | nSIM does not start ordinary mobile data. Registration abroad may incur roaming fees |
-| **Airplane Mode** off, **Mobile Data** on | On | Registered with active data connection (usable as an inbound proxy egress) | Uses cellular data; abroad counts as roaming data (still blocked by default while roaming on Windows until explicitly allowed on the device page) |
+| **Airplane Mode** off, **Mobile Data** on | On | Registered with active data connection (usable as an inbound proxy egress) | Uses cellular data; abroad counts as roaming data (blocked by default while roaming on uniquely bound managed Windows WWAN adapters until explicitly allowed on the device page) |
 
 ## VoWiFi Egress and Mobile Data Network
 
