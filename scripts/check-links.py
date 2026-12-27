@@ -11,11 +11,31 @@ SITE = "https://docs.nsim.cc"
 DIST_ROOT = Path(__file__).resolve().parents[1] / "dist"
 
 
+def srcset_urls(value):
+    """先读到空白，再跳过宽度或像素密度描述符。URL（尤其 data:）内部可有逗号。"""
+    pos = 0
+    while pos < len(value):
+        if value[pos] in " \t\n\r\f,":
+            pos += 1
+            continue
+        start = pos
+        while pos < len(value) and value[pos] not in " \t\n\r\f":
+            pos += 1
+        url = value[start:pos]
+        yield url.rstrip(",")
+        if not url.endswith(","):
+            comma = value.find(",", pos)
+            if comma < 0:
+                break
+            pos = comma + 1
+
+
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.base = None
         self.links = []
+        self.empty_src = False
         self.anchors = set()
         self.duplicates = set()
 
@@ -29,6 +49,14 @@ class Page(HTMLParser):
                 tag == "link" and attrs.get("rel") not in {"canonical", "alternate"}
             ):
                 self.links.append(href.strip())
+        if "src" in attrs:
+            src = (attrs["src"] or "").strip()
+            if src:
+                self.links.append(src)
+            else:
+                self.empty_src = True
+        if attrs.get("srcset"):
+            self.links.extend(srcset_urls(attrs["srcset"]))
         # 一个元素可以同时用相同的 id 和旧式 name 标记同一个位置。
         names = {attrs.get("id")}
         if tag == "a":
@@ -60,6 +88,8 @@ def check_links(root):
         page.feed(path.read_text(encoding="utf-8"))
         page.close()
         pages[route] = page
+        if page.empty_src:
+            errors.add(f"{route} 资源 src 为空")
         for name in page.duplicates:
             errors.add(f"{route} 重复锚点 #{name}")
 
@@ -94,7 +124,7 @@ def main():
     count, errors = check_links(DIST_ROOT)
     for error in errors:
         print(error, file=sys.stderr)
-    print(f"{count} 个 HTML 页面，{len(errors)} 个链接或锚点问题")
+    print(f"{count} 个 HTML 页面，{len(errors)} 个链接、资源或锚点问题")
     return int(bool(errors))
 
 

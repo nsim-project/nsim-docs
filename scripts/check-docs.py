@@ -373,33 +373,82 @@ def expand_key(name):
         yield name
 
 
-def documented_values(text):
-    """只读配置段的键列，避免速查表、正文或其他列的同名词抵消漏项。"""
+def config_row_keys(cell, sections):
+    """展开合并行，兼容英文表格在后续键中省略相同前缀的写法。"""
+    prefix = sections[0] if len(sections) == 1 else ""
+    for span in re.split(r"\s*(?:、|/|,(?![^{}]*\}))\s*", cell):
+        if span.split(".")[0].removesuffix("[]") not in sections:
+            span = prefix + "." + span
+        for key in expand_key(span):
+            key = re.sub(r"^(devices|readers)\.", r"\1[].", key)
+            prefix = key.rpartition(".")[0]
+            yield key
+
+
+UNITS = {
+    "ms": r"毫秒|\b(?:ms|milliseconds?)\b",
+    "seconds": r"(?<!毫)秒|\bseconds?\b",
+    "minutes": r"分钟|\bminutes?\b",
+    "hours": r"小时|\bhours?\b",
+    "days": r"天|\bdays?\b",
+}
+
+
+def check_row_unit(keys, purpose, english):
+    # 混合配额与多种时长的合并行只在键名中标单位，默认值仍逐个核对。
+    units = {key.rpartition("_")[2] for key in keys}
+    if len(units) != 1:
+        return
+    unit = units.pop()
+    if unit not in UNITS or "[]" in keys[0]:
+        return
+    stated = {name for name, pattern in UNITS.items() if re.search(pattern, purpose, re.I)}
+    # 中文自动更新间隔只写范围，单位由键名给出。
+    if not english and keys == ["auto_update.check_interval_hours"] and not stated:
+        return
+    if stated != {unit}:
+        raise ValueError(f"{keys[0]} 的说明与键名单位不一致")
+
+
+def documented_values(text, english=False):
+    """读取配置表的默认值列，按键顺序拆分合并行。"""
     tree = parse_text(text)
     values = {}
+    key_col, default_col = ("key", "default") if english else ("键", "默认值")
+    separator = r"\s+and\s+" if english else r"\s+与\s+"
     for node in nodes(tree):
         if node["type"] == "heading" and node["depth"] == 2:
-            for key in re.split(r"\s+与\s+", plain_text(node)):
+            for key in re.split(separator, plain_text(node)):
                 if key in ARRAYS or key.startswith("ignored_"):
                     values[key] = ""
 
     found = False
     for section, columns, rows in tables(tree):
-        sections = re.split(r"\s+与\s+", section)
+        sections = re.split(separator, section)
         if not all(re.fullmatch(KEY, name) for name in sections):
             continue
-        if columns.count("键") != 1 or columns.count("默认值") != 1 or not rows:
+        # 英文 devices 下另有事件等待状态表。数组下的字段来自注释示例，
+        # 仅以中文完整键表核对，英文会用 esim_switch.* 合并展示。
+        if english and section in ARRAYS:
+            continue
+        if columns.count(key_col) != 1 or columns.count(default_col) != 1 or not rows:
             raise ValueError(f"{section} 配置表缺少键、默认值列或内容")
         found = True
         for row in rows:
-            if not row.get("键"):
+            if not row.get(key_col):
                 raise ValueError(f"{section} 配置表有空键")
-            for span in re.split(r"\s*[、/]\s*", row["键"]):
-                for key in expand_key(span):
-                    if len(sections) == 1 and key.split(".")[0].removesuffix("[]") not in sections:
-                        key = section + "." + key
-                    key = re.sub(r"^(devices|readers)\.", r"\1[].", key)
-                    values[key] = row.get("默认值", "")
+            keys = list(config_row_keys(row[key_col], sections))
+            check_row_unit(keys, row.get("作用") or row.get("purpose") or row.get("effect", ""), english)
+            cell = row.get(default_col, "")
+            parts = re.split(r"\s*[、,]\s*|\s+/\s+", cell) if len(keys) > 1 else [cell]
+            if len(parts) == 1:  # 例如自定义机型的四项共用一个「空」
+                parts *= len(keys)
+            if len(parts) != len(keys):
+                raise ValueError(f"{keys[0]} 合并行的键与默认值数量不一致")
+            for key, part in zip(keys, parts):
+                if key in values:
+                    raise ValueError(f"{key} 重复配置键")
+                values[key] = part
     if not found:
         raise ValueError("未识别到配置键表")
     return values
@@ -413,22 +462,63 @@ def differences(label, expected, actual):
     return errors
 
 
+def matches_default(key, value, cell):
+    # 设备与忽略列表的空数组只用标题说明。
+    if key in ARRAYS or key.startswith("ignored_"):
+        return value == [] and cell == ""
+    if value == "" or value == []:
+        return (value == [] and cell == "[]") or bool(re.fullmatch(r"空(?:（.+）)?|Empty(?: \(.+\))?", cell))
+    if key == "carrier_config.refresh_hours" and isinstance(value, int) and value % 24 == 0:
+        days = value // 24
+        if cell in (f"{value}（{days} 天）", f"{value} ({days} days)"):
+            return True
+    return cell == (str(value).lower() if isinstance(value, bool) else str(value))
+
+
+def check_config_reference(expected, text, english=False):
+    if english:
+        expected = {key: val for key, val in expected.items() if "[]" not in key}
+    try:
+        actual = documented_values(text, english)
+    except ValueError as error:
+        return [f"[config-keys] {error}"]
+    errors = differences("config-keys", expected.keys(), actual.keys())
+    for key, value in expected.items():
+        # 设备及读卡器的字段来自注释示例，不能将示例身份等当作默认值。
+        if key in actual and "[]" not in key and not matches_default(key, value, actual[key]):
+            # 默认值可能涉及凭据，不在日志中回显。
+            errors.append(f"[config-default] {key} 默认值不一致")
+    # 速查表只核对明确写出的默认值，不拿「示例」列当默认值或补齐缺键。
+    for _, columns, rows in tables(parse_text(text)):
+        if "示例" not in columns and "example" not in columns:
+            continue
+        for row in rows:
+            key = row.get("配置项") or row.get("key")
+            purpose = row.get("作用") or row.get("purpose", "")
+            match = re.search(r"(?:默认(?:为)?|defaults? to)\s+([^\s（。，；]+)", purpose)
+            if key in expected and match and not matches_default(key, expected[key], match[1].rstrip(".")):
+                errors.append(f"[config-default] {key} 速查表默认值不一致")
+    return errors
+
+
 def check_config_keys(nsim_dir):
     cfg = nsim_dir / "config/config.example.yaml"
-    doc = DOCS_ROOT / "reference/config-file.md"
-    if not cfg.is_file() or not doc.is_file():
-        return ["[config-keys] 缺少 config.example.yaml 或 reference/config-file.md"]
+    if not cfg.is_file():
+        return ["[config-keys] 缺少 config.example.yaml"]
     try:
         expected = example_values(cfg.read_text(encoding="utf-8"))
-        actual = documented_values(doc.read_text(encoding="utf-8"))
     except ValueError as error:
         return [f"[config-keys] {error}"]
     if not expected:
         return ["[config-keys] 无法解析示例配置"]
-    errors = differences("config-keys", expected.keys(), actual.keys())
-    profile = "vowifi.device_profile.profile"
-    if profile in expected and expected[profile] != actual.get(profile):
-        errors.append(f"[config-default] {profile} 默认机型不一致")
+    errors = []
+    for rel in ("reference/config-file.md", "en/reference/config-file.md"):
+        doc = DOCS_ROOT / rel
+        if not doc.is_file():
+            errors.append(f"[config-keys] 缺少 {rel}")
+            continue
+        issues = check_config_reference(expected, doc.read_text(encoding="utf-8"), english=rel.startswith("en/"))
+        errors.extend(f"{rel} {issue}" for issue in issues)
     return errors
 
 
@@ -658,12 +748,13 @@ def main() -> int:
         cross_errors = check_config_keys(nsim_dir)
         cross_errors.extend(check_api_scopes(nsim_dir))
         cross_errors.extend(check_compose_alignment(nsim_dir))
-        cross_errors.extend(check_installation(nsim_dir, required=args.require_nsim))
+        required = args.require_nsim or bool(os.environ.get("NSIM_DIR", "").strip())
+        cross_errors.extend(check_installation(nsim_dir, required=required))
         errors.extend(cross_errors)
         extra = (
             f"跨仓对账失败（{nsim_dir}）"
             if cross_errors
-            else "跨仓对账已执行（配置键、API 权限、Docker Compose 与安装示例均通过）"
+            else "跨仓对账已执行（双语配置键与默认值、API 权限、Docker Compose 与安装示例均通过）"
         )
 
     for err in errors:

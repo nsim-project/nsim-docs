@@ -1,8 +1,10 @@
-"""复审回归用例。设置 NSIM_DIR 后运行 python3 -I scripts/test_check_docs.py。"""
+"""npm run test:scripts 可独立运行。设置 NSIM_DIR 后还会核对真实主仓。"""
 
 from pathlib import Path
 import re
 from runpy import run_path
+import subprocess
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -13,6 +15,77 @@ def load_checker(name):
 
 
 docs = load_checker("check-docs")
+links = load_checker("check-links")
+
+
+class SyntheticContracts(unittest.TestCase):
+    """公开 CI 无需主仓也要证明错误的默认值会被拦截。"""
+
+    config = """
+server:
+  port: 6746
+  debug: false
+backup:
+  interval_hours: 24
+carrier_config:
+  refresh_hours: 168
+sip_gateway:
+  rtp_port_min: 31000
+  rtp_port_max: 31999
+"""
+    reference = """
+## server
+
+| 键 | 默认值 |
+| --- | --- |
+| port | 6746 |
+| debug | false |
+
+## backup
+
+| 键 | 作用 | 默认值 |
+| --- | --- | --- |
+| interval_hours | 备份间隔（小时） | 24 |
+
+## carrier_config
+
+| 键 | 作用 | 默认值 |
+| --- | --- | --- |
+| refresh_hours | 更新周期（小时） | 168（7 天） |
+
+## sip_gateway
+
+| 键 | 默认值 |
+| --- | --- |
+| rtp_port_min、rtp_port_max | 31000、31999 |
+"""
+
+    def test_config_defaults(self):
+        expected = docs.example_values(self.config)
+        self.assertEqual(docs.check_config_reference(expected, self.reference), [])
+        for before, after, key in [
+            ("6746", "6789", "server.port"),
+            ("false", "true", "server.debug"),
+            ("备份间隔（小时）", "备份间隔（分钟）", "backup.interval_hours"),
+            ("24", "24 分钟", "backup.interval_hours"),
+            ("7 天", "8 天", "carrier_config.refresh_hours"),
+            ("31000、31999", "31999、31000", "sip_gateway.rtp_port_min"),
+        ]:
+            with self.subTest(change=after):
+                errors = docs.check_config_reference(expected, self.reference.replace(before, after))
+                self.assertIn(key, "\n".join(errors))
+
+    def test_default_from_yaml(self):
+        expected = docs.example_values(self.config.replace("6746", "7000"))
+        self.assertEqual(docs.check_config_reference(expected, self.reference.replace("6746", "7000")), [])
+        self.assertIn("server.port", "\n".join(docs.check_config_reference(expected, self.reference)))
+
+    def test_english_port(self):
+        text = "## server\n\n| Key | Default |\n| --- | --- |\n| port | 6746 |"
+        expected = {"server.port": 6746}
+        self.assertEqual(docs.check_config_reference(expected, text, english=True), [])
+        errors = docs.check_config_reference(expected, text.replace("6746", "6789"), english=True)
+        self.assertIn("server.port", "\n".join(errors))
 
 
 class Contracts(unittest.TestCase):
@@ -36,6 +109,17 @@ class Contracts(unittest.TestCase):
 
     def test_yaml_quoted_key(self):
         self.assertFalse(self.check(docs.check_config_keys, self.config, "  port:", '  "port":'))
+
+    def test_changed_port_in_default_column(self):
+        defaults = docs.example_values(self.config.read_text(encoding="utf-8"))
+        port = defaults["server.port"]
+        wrong = 6789 if port != 6789 else 6790
+        for path in (self.reference, docs.DOCS_ROOT / "en/reference/config-file.md"):
+            with self.subTest(path=path):
+                errors = self.check(docs.check_config_keys, path, f"| `{port}` |", f"| `{wrong}` |")
+                self.assertIn("[config-default] server.port", errors)
+                errors = self.check(docs.check_config_keys, path, f"`{port}`", f"`{wrong}`")
+                self.assertIn("[config-default] server.port 速查表", errors)
 
     def test_yaml_new_quoted_key(self):
         errors = self.check(docs.check_config_keys, self.config, "  port:", '  "extra_key": true\n  port:')
@@ -135,18 +219,64 @@ class Images(unittest.TestCase):
                          ["./images/shot.png", "./images/page.png"])
 
 
+class Typography(unittest.TestCase):
+    def test_md_and_mdx(self):
+        cli = docs.REPO_ROOT / "node_modules/.bin/autocorrect"
+        for ext in ("md", "mdx"):
+            with self.subTest(extension=ext), TemporaryDirectory() as tmp:
+                path = Path(tmp) / f"spacing.{ext}"
+                for line, code in [("中文 English 混排", 0), ("中文English混排", 1)]:
+                    path.write_text(line + "\n", encoding="utf-8")
+                    result = subprocess.run([cli, "--lint", tmp], cwd=docs.REPO_ROOT,
+                                            capture_output=True, encoding="utf-8")
+                    output = result.stdout + result.stderr
+                    self.assertEqual(result.returncode, code, output)
+                    if code:
+                        self.assertIn(path.name, output)
+
+
 class Links(unittest.TestCase):
-    def test_browser_fragments(self):
-        links = load_checker("check-links")
-        fragments = ["top", "TOP", ":~:text=match", "ok:~:text=match", "missing:~:text=match"]
-        html = '<p id="ok">match</p>' + "".join(f'<a href="#{f}">link</a>' for f in fragments)
-        root = Path("site")
-        with patch.object(Path, "rglob", return_value=[root / "index.html"]), \
-                patch.object(Path, "is_file", return_value=True), patch.object(Path, "read_text", return_value=html):
+    def check_page(self, html):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "index.html").write_text(html, encoding="utf-8")
+            (root / "ok.webp").touch()
             count, errors = links.check_links(root)
         self.assertEqual(count, 1)
+        return errors
+
+    def test_browser_fragments(self):
+        fragments = ["top", "TOP", ":~:text=match", "ok:~:text=match", "missing:~:text=match"]
+        html = '<p id="ok">match</p>' + "".join(f'<a href="#{f}">link</a>' for f in fragments)
+        errors = self.check_page(html)
         self.assertEqual(len(errors), 1)
         self.assertIn("缺少锚点 #missing", errors[0])
+
+    def test_src(self):
+        html = '<img src="./ok.webp?v=2"><script src="/missing.js"></script><img src="//example.org/a">'
+        errors = self.check_page(html)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("/missing.js", errors[0])
+        self.assertIn("src 为空", self.check_page('<img src="">')[0])
+
+    def test_srcset(self):
+        for candidates in ("missing.webp", "ok.webp 1x,missing.webp 2x",
+                           "data:image/png;base64,AAAA 1x, missing.webp 2x, /ok.webp 3x",
+                           "ok.webp, missing.webp 640w"):
+            with self.subTest(candidates=candidates):
+                errors = self.check_page(f'<source srcset="{candidates}"><img src="/ok.webp">')
+                self.assertEqual(len(errors), 1)
+                self.assertIn("missing.webp", errors[0])
+
+    def test_duplicate_anchors(self):
+        anchor = '<a id="same" name="same"></a>'
+        self.assertEqual(self.check_page(anchor), [])
+        self.assertIn("重复锚点 #same", self.check_page(anchor + '<p id="same"></p>')[0])
+
+    def test_invalid_encoding(self):
+        for attr in ('src="bad%ZZ"', 'srcset="bad%FF 1x"', 'href="#bad%"'):
+            with self.subTest(attr=attr):
+                self.assertIn("地址错误", self.check_page(f"<a {attr}></a>")[0])
 
 
 if __name__ == "__main__":
