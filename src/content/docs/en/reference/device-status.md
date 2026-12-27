@@ -11,10 +11,12 @@ The **Devices** page shows the live runtime state of every managed modem and car
 
 The device list refreshes every 15 seconds, while the currently selected device updates in real time. You can search by device name, ID, ICCID, IMEI, network interface name, or phone number, and click **Rescan USB Devices** to refresh immediately after plugging or unplugging hardware.
 
+On desktop and mobile, select a device from the list. Open **All Devices Data Usage** above the list to compare SIMs, or open **Connection Stability** and select VoWiFi. Swipe the timeline to inspect outages.
+
 The **Issues** counter and filter at the top count only **devices that need your attention**. A device is counted when any of the following is true:
 
-- **Modems**: Control plane disconnected, modem identity verification failed, device recovery is in **Needs attention**, VoLTE is in **VoLTE Needs Attention**, or the radio state is **VoWiFi Establishing**, **VoWiFi Not Established**, **VoWiFi Needs Attention**, **SIM Locked**, **Searching**, **Registration Denied**, or **Not Registered**.
-- **Card readers** with VoWiFi enabled but unregistered may count while connecting, waiting to retry, missing an exit, or restricted by the carrier. VoWiFi explicitly off, an empty eUICC, or successful registration usually excludes the reader. Failure to restore the original profile after a temporary switch counts separately.
+- **Modems**: Control plane disconnected, modem identity verification failed, device recovery is in **Needs attention**, VoLTE is in **VoLTE Needs Attention**, or the radio state is **VoWiFi Establishing**, **VoWiFi Not Established**, **VoWiFi Needs Attention**, **SIM Locked**, **Searching**, **Registration Denied**, or **Not Registered**. Recovery in progress, failure to switch back to a profile and blocked QMI VoLTE setup also count.
+- **Card readers** with VoWiFi enabled but unregistered may count while connecting, waiting to retry, missing an exit, or restricted by the carrier. VoWiFi explicitly off, an empty eUICC, or successful registration usually excludes the reader. Failure to restore the original profile after a temporary switch counts separately. Managed readers that are offline or initializing may also count.
 
 On modems, Airplane Mode, an empty slot, or cellular registration with IMS still pending won’t, on their own, count as issues. The offline-only filter excludes recovering devices.
 
@@ -47,32 +49,32 @@ Signal bars show cellular strength and the status light shows device connectivit
 
 Radio indicators sit beside the phone number and signal bars. Hover over the signal bars to read the exact dBm value:
 
-![Device list showing a modem with Control Recovering and Not Registered on row 1, an empty SIM slot on row 2, and rows with VoLTE, VoWiFi, and Radio Off indicators, with the Issues counter at 1](../../reference/images/device-status/list-states.png)
+![Device list and selected modem with signal, network and SIM details](../../reference/images/device-status/pc-devices.webp)
 
 | Indicator | Meaning |
 | --- | --- |
 | Radio technology (e.g., `4G`) | Registered on a cellular network with that technology; hidden when not registered |
 | `R` | Roaming |
 | `HD` | VoLTE ready |
-| Wi-Fi phone icon | VoWiFi ready; voice and SMS go over the host network |
+| Wi-Fi phone icon | VoWiFi connected. Check SMS availability separately |
 | Wi-Fi phone icon + **Establishing** | Still connecting. Wait for registration and check actual radio status separately on MBIM devices |
 | Wi-Fi phone icon + **Not established** | Check the reason. If the exit is missing, wait for a valid route |
 | Wi-Fi phone icon + **Needs attention** | After a network rejection, check the retry time. For a carrier restriction, confirm service eligibility first |
-| Airplane icon | SIM policy is in Airplane Mode (radio off by design, not a fault) |
+| Airplane icon | Airplane Mode is selected. Generic MBIM modems may still register on cellular networks |
 | SIM icon | Empty slot, or the SIM is locked by a PIN or PUK |
 | **Searching** / **Registration Denied** / **Not Registered** | Radio is on, but not registered (**Registration Denied** commonly means a suspended SIM, unpaid balance, or roaming blocked) |
 
 ## Header Actions and Device Tabs
 
-Header actions that interrupt active connections:
+The locator light helps identify hardware. Rotating the IP and restarting interrupt connections.
 
-- **Rotate IP**: Requires an active mobile data connection; disconnects and redials mobile data to obtain a new public IP, briefly dropping proxy connections using this device.
+- **Rotate IP** drops proxy connections while redialing. The carrier may assign the same IP.
 - **Locate Device**: Blinks or changes the modem's onboard LED so you can identify it among multiple boards; reverts automatically after a while or when you click **Stop Locating** (shown only for models with a supported locator LED).
 - **Restart Modem**: Takes the device offline for several to tens of seconds, interrupting active calls, VoWiFi, and proxies before recovering per SIM policy.
 
 Conditional device tabs:
 
-- **SIM**: Shown when a SIM is present in the slot.
+- **SIM**: Shown when a SIM is present in the slot. Some cards offer **SIM › Advanced › SIM Services › SIM Toolkit**. Check fees before subscribing.
 - **eSIM**: Shown when a SIM is present and not identified as a regular SIM.
 - **AT Terminal**: Requires [Developer Options](/en/reference/settings/#developer-options); explains why if no AT port is available.
 - **Card readers**: Show only **Status**, **SIM**, **eSIM** (eSIM cards only), **Card Reader**, and **USSD Terminal** (hidden when an eSIM card has no enabled profile).
@@ -138,8 +140,6 @@ Dual-slot switching is experimental. It disables the current slot, interrupts ca
 Firmware settings persist after management ends. Restarts and verification may take the modem offline several times, interrupting calls and data. Wait until idle.
 
 Supported Quectel Qualcomm modems have several firmware-stored settings that require a restart to take effect. When a modem's actual values differ from the recommended baseline, a **Modem Settings Check** card appears on the **Devices** page (hidden when everything matches):
-
-![Modem Settings Check card showing a device whose SIM Hot-Swap Detection differs from the recommended setting, with Write Configuration and Write & Restart buttons](../../reference/images/device-status/config-drift.png)
 
 | Setting | Purpose |
 | --- | --- |

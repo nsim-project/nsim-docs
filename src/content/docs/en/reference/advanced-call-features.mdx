@@ -51,6 +51,8 @@ The voicemail summary shows unheard messages, affected SIMs, and the latest noti
 
 ## Visual Voicemail <Badge text="Experimental" variant="caution" />
 
+Deleting carrier voicemail can be irreversible. Save any messages you need first.
+
 Lists, plays, and deletes carrier voicemail messages directly in the web interface (tested only in simulated environments so far; not yet verified against live carrier servers). No separate toggle is needed — when the carrier uses standard OMTP visual voicemail and carrier settings declare it, **Visual Voicemail** appears under **Voice**:
 
 | Action or Field | Description |
@@ -64,10 +66,10 @@ Lists, plays, and deletes carrier voicemail messages directly in the web interfa
 
 ## Emergency Address (E911) <Badge text="Experimental" variant="caution" />
 
-Before registering, check the current SIM and [external terminal identity](/en/guides/devices/terminal-identity/). Registering an address alone cannot guarantee emergency calling.
+Enabling registration affects all SIMs on the same carrier. Check the current SIM and [external terminal identity](/en/guides/devices/terminal-identity/).
 
 Some U.S. carriers require an emergency address on file before enabling VoWiFi. For supported carriers, **Emergency Address (E911)** appears under **SIM Services** on the **Devices › SIM › Advanced** tab:
 
-- Clicking **Enable** the first time enables address registration for all SIMs on that carrier. To revert it later, open **SIM › Advanced › Carrier Parameters › Parameter Overrides** (where per-carrier preset overrides are managed) and remove the override.
+- Choose **Enable** to allow address registration. To revert, check **SIM › Advanced › Carrier Parameters › Parameter Overrides**. Removing all overrides also clears unrelated custom settings.
 - Once enabled, click **Register Address** to open the carrier's registration page and submit your address.
-- Registering an emergency address does not allow calling emergency numbers from nSIM — nSIM always blocks emergency calls, with no option to disable this block.
+- nSIM does not provide emergency calling. It blocks recognized emergency numbers, with coverage varying by region. Use a regular phone in an emergency.

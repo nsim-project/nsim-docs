@@ -24,7 +24,7 @@ With no password configured, setup starts directly. On **Welcome to nSIM**, choo
 
 ## Create an Administrator
 
-nSIM uses a single administrator account, so this step is required and cannot be skipped. The username defaults to `admin` (you can change it), and the password must be at least 8 characters and cannot be `admin` or match the username. Once you click **Continue**, nSIM writes the hashed password to the config file and signs you in.
+Choose a username of up to 64 characters. Use a password of at least 8 characters and at most 72 bytes. It cannot consist entirely of whitespace, equal the default password or match the username. **Continue** saves the password hash and signs you in.
 
 If the config file is not writable, check permissions on `config/config.yaml` and its directory. For Docker, remove `:ro` from the config mount and preserve the configuration, data and master key before recreating the container. Restarting interrupts calls and proxies. Wait until idle before restarting.
 
@@ -40,11 +40,11 @@ Read the terms and check **I have read and agree to the License Terms** to activ
 
 Review the next two steps against your actual setup; both can be changed later at any time:
 
-- **Region**: Select the country or region where the host is physically located. nSIM uses this to tell whether each SIM is roaming and whether VoWiFi can connect locally without a proxy. The page usually preselects a guess (for example, **Detected from modem network**); if it is wrong, click into the picker to search and choose the right country or region. Clicking **Skip** still saves the preselected value, so fix an incorrect guess before continuing.
+- **Region** controls roaming detection and local VoWiFi routing. **Skip the rest** accepts the suggested region, so correct it first.
 
   ![Region step of the setup wizard, with China preselected based on Detected from modem network](../../../guides/deploy/images/first-login/setup-region.png)
 
-- **Public URL**: Enter the URL you normally use to open nSIM so links in push notifications jump straight to the right message or call. It is prefilled with the current page's address. If you plan to open notifications away from home (over Tailscale or a reverse-proxied domain), change it to an address reachable outside your LAN (such as `https://nsim.example.com`), or click **Skip** to leave it empty for now (notifications will omit deep links) and fill it in after setting up HTTPS.
+- **Public URL** determines links in notifications. Use an address reachable from your phone. **Skip the rest** leaves the prefilled address unsaved.
 
 ## Finish Setup
 

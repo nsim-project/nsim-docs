@@ -7,10 +7,10 @@ sidebar:
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-以下以 Linux 上的 `/opt/nsim` 为例。请先核对实际部署路径，Mac 体验环境不要照搬。
+先确认程序和数据的实际位置。Linux 示例使用 `/opt/nsim`。
 
 :::danger
-删除部署目录会永久清空全部短信、通话记录、配置与主密钥，无法恢复。如果以后可能还会用到，请先[导出一份备份](/guides/deploy/backup-restore/)。另外，卸载程序不会还原已写入移远高通模组的「开机即飞行」设置。停止服务会中断通话和代理。网页备份不含录音，需要保留时请[停机备份整目录](/guides/deploy/backup-restore/#连同通话录音一起备份)。
+删除部署目录会永久清空全部短信、通话记录、配置与主密钥，无法恢复。如果以后可能还会用到，请先[导出一份备份](/guides/deploy/backup-restore/)。另外，卸载程序不会还原已写入移远高通模组的「开机即飞行」或内置 IMS/VoLTE 设置。停止服务会中断通话和代理。网页备份不含录音，需要保留时请[停机备份整目录](/guides/deploy/backup-restore/#连同通话录音一起备份)。
 :::
 
 ## 停止并删除服务
@@ -44,6 +44,11 @@ systemctl daemon-reload
 sc.exe stop nSIM
 sc.exe delete nSIM
 ```
+
+</TabItem>
+<TabItem label="macOS">
+
+在菜单栏点「打开数据目录」确认位置。关闭「开机自启」，空闲时点「退出 nSIM」，再移除独立程序或整个 `nSIM.app`。应用包的数据通常保存在 `~/Library/Application Support/nSIM`。独立程序可能使用启动目录，只删除确认属于 nSIM 的文件。
 
 </TabItem>
 </Tabs>

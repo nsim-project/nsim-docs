@@ -22,6 +22,7 @@ nSIM 里一部分功能已经在真实模组和运营商现网上跑通，另一
 | 普通短信（单发、定时、群发、模板） | 经蜂窝网络、VoLTE 或 VoWiFi 收发短信 |
 | 模组里的 eSIM 管理 | 在模组里下载、切换和删除 eSIM Profile，见[下载、切换和删除 eSIM](/guides/devices/esim/) |
 | USB 读卡器跑 VoWiFi | 支持 Linux / Windows / macOS 的 PC/SC 以及 Linux 直连 USB CCID。仅 Linux 直连 CCID 支持卡死自动 USB 复位，见[读卡器指南](/guides/devices/card-reader/) |
+| Apple Silicon 上的 EC20 和 SCR Prime | EC20 已验证按卡代理、主机侧 VoLTE 注册和 USB 声卡识别，SCR Prime 已验证 PC/SC 识别 |
 | 用 Linphone 接听来电 | 经 VoWiFi 或 VoLTE 打进来的电话，在 Linphone 上响铃接听与推送唤醒 |
 | 补充业务与基础语音信箱 | 读写呼叫转移、呼叫等待等运营商设置，接收留言通知并拨打信箱 |
 | 经模组发送文字彩信 | 通过 AT 发送，仅在移远 EC20 等部分型号上验证，见[发送短信和彩信](/guides/sms/send-sms/) |
@@ -36,7 +37,7 @@ nSIM 里一部分功能已经在真实模组和运营商现网上跑通，另一
 
 | 功能 | 现状 |
 | --- | --- |
-| [原生 macOS 版（Apple Silicon / Intel）](/guides/deploy/try-on-mac/) | 已完成交叉编译、结构校验与单元测试，物理模组长跑与 CoreAudio USB 声卡通话仍在进行中 |
+| [原生 macOS 版](/guides/deploy/try-on-mac/) | Intel Mac、更多模组的长时间运行及实际 USB 语音通话仍需验证 |
 | [用户态 USB 接入与跨平台主机侧 VoLTE](/reference/platform-support/) | 覆盖 Linux 无内核驱动容器、Windows WinUSB 驱动引导与 macOS IOKit 接入，已完成单元测试，广泛物理硬件长跑仍在进行中 |
 | [企业微信、钉钉、Discord、Slack 通知与交互卡片](/reference/notification-channels/) | 仅完成本地模拟测试，尚未接入真实开放平台、机器人和真机验证；钉钉「卡片模板 ID」当前仍走 Markdown 与编号菜单 |
 | [Windows 原生版漫游数据防护与实验性默认路由隔离](/reference/platform-support/) | 仅作用于已唯一绑定的受管 Windows WWAN 网卡（不适用于 WinUSB 用户态路径）；仅完成本地模拟测试，尚未在物理 Windows 蜂窝硬件上实测；无法覆盖进程外系统自连，不能承诺零漫游资费 |

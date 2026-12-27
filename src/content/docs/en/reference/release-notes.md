@@ -5,6 +5,57 @@ sidebar:
   order: 12
 ---
 
+## v0.1.0
+
+See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for availability and downloads.
+
+A Quectel EC20 on a Mac has been tested for per-SIM proxy traffic and VoLTE registration. On desktop and mobile, open a device from the list, compare **All Devices Data Usage** or check **Connection Stability** to see when VoWiFi dropped.
+
+### Before You Upgrade
+
+:::caution
+Restarting interrupts calls, SMS processing and proxy connections. [Export an encrypted backup](/en/guides/deploy/backup-restore/) under **Settings › Data & Backup** and keep its passphrase. For an offline copy, stop nSIM first and save `config` and all of `data`, including `data/secrets/master.key`.
+:::
+
+Upgrading from v0.0.9 preserves the configuration, license acceptance and database schema (`92`). You can return to v0.0.9 with the current database. **A direct upgrade from v0.0.8 or earlier runs intervening migrations.** Read the rollback requirements below before upgrading.
+
+Managed native installations can update under **Settings › About › Software Update**. Once released, Docker users can switch to `ghcr.io/nsim-project/nsim:0.1.0`. Manual binary and image replacements create no in-app rollback point. See [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
+
+### Devices and Calls
+
+- **[Native macOS](/en/guides/deploy/try-on-mac/)**. Testing on Apple Silicon with an EC20 covered rootless QMI/QMAP proxy traffic over IOKit, active probing, host-side VoLTE registration and CoreAudio device matching. PC/SC detection was verified with an SCR Prime. Current releases lack a Developer ID signature and Apple notarization. A `.app` bundle can check for updates but requires manual replacement of the whole app.
+- **[Dialer](/en/guides/calls/call-in-browser/)**. Carrier names stay visible beside their icons and wrap when needed. The four major mainland Chinese carriers now use localized names based on the SIM's home network and full aliases. A virtual operator or roaming SIM keeps its brand even when connected to a different network.
+- **Voice registration**. Fixed a problem starting the VoLTE core network probe. An update to the standalone IMS stack is planned for the v0.6 series, subject to the final release.
+
+### Feedback and Everyday Use
+
+- **[Diagnostic bundles](/en/guides/system/diagnostics-bundle/)**. Choose **GitHub Encrypted** under **Settings › Feedback & Logs**. **Create GitHub Issue** appears only after a successful encrypted GitHub export. Keep plaintext local and regenerate an encrypted bundle before attaching it manually.
+- **Mobile controls**. The SMS reply field stays in place as you type the first character. ODSA improves number masking and landscape QR scanning. Proxy navigation fits narrow screens and editing automation parameters is less likely to select an adjacent row.
+
+## v0.0.9
+
+This release improves incoming SIP calls and SMS delivery across restarts. If you move a SIM between devices, check the device scope of any API keys used by your scripts.
+
+### Before You Upgrade
+
+:::caution
+- **Back up first.** Restarting interrupts calls, SMS processing and proxies. [Export an encrypted backup](/en/guides/deploy/backup-restore/) and keep its passphrase. Stop nSIM before making an offline copy.
+- **Automatic database migration `90 → 92`**. v0.0.8 cannot open the migrated database. Restore both the old binary or image and its pre-upgrade backup to roll back. Save newer messages, call records and receipts separately. They will not merge into the restored database.
+:::
+
+Keep your configuration and license acceptance. Update under **Settings › About › Software Update** or switch Docker to `ghcr.io/nsim-project/nsim:0.0.9`. Check devices, SIP and VoWiFi registration, then test incoming SMS.
+
+### Calls, Messages and eSIM
+
+- Fixed missed calls immediately after SIP registration over TCP. Point `NSIM_SIPGW_PBX_CONFIG` to an [advanced configuration file](/en/reference/config-file/#sip_gateway) for TLS, PBX trunks, push wake-up or voicemail with live takeover.
+- VoLTE and VoWiFi save incoming SMS parts before acknowledging them. After a restart, nSIM verifies the original SIM and device before resuming delivery. [Outgoing MMS](/en/guides/sms/send-sms/) checks formats, strips recognized private metadata and compresses images. If the message still exceeds the limit, sending stops without splitting it into multiple messages.
+- Switching devices during an eSIM download keeps the original task in view. After a disconnect, refresh the original device's profile list before retrying. Changing SIMs in the same slot clears any PIN you entered.
+
+### Platforms and Interfaces
+
+- Linux AT data connections require a [specific EC200U firmware and adapter combination](/en/reference/supported-modems/). A Windows modem with only a Mobile Broadband interface may appear as `mbn` with limited details.
+- [Device-scoped API keys](/en/reference/api-scopes/) check the SIM's current device. Eight SSE streams support limited replay with `Last-Event-ID`. Fetch fresh state on `resync`. Proxy logs may group connections. Sum `conn_count`, counting a missing value as one.
+
 ## v0.0.8
 
 See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for the release date and available packages.

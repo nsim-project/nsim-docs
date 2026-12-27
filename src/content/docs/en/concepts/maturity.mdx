@@ -22,6 +22,7 @@ A <Badge text="Experimental" variant="caution" /> heading means the feature stil
 | Standard SMS (single, scheduled, bulk, templates) | Sends and receives SMS over cellular, VoLTE, or VoWiFi |
 | eSIM management in modems | Download, switch, and delete eSIM profiles inside a modem — see [Download, Switch, and Delete eSIM Profiles](/en/guides/devices/esim/) |
 | VoWiFi over USB readers | Both PC/SC and direct USB CCID work. Only direct CCID on Linux supports automatic USB reset on hangs. See the [reader guide](/en/guides/devices/card-reader/) |
+| EC20 and SCR Prime on Apple Silicon | Verified per-SIM proxy traffic, host VoLTE registration and USB audio device matching with the EC20, plus PC/SC detection with the SCR Prime |
 | Answering calls in Linphone | Incoming VoWiFi or VoLTE calls ring in Linphone with push wake-up |
 | Supplementary services and basic voicemail | Read/write call forwarding and call waiting settings, receive voicemail alerts, and dial voicemail |
 | Text MMS via modem | AT sending verified only on select Quectel models such as the EC20. See [sending messages](/en/guides/sms/send-sms/) |
@@ -34,7 +35,7 @@ These features have limited test coverage. Workflows tested in simulation still 
 
 | Feature | Current Status |
 | --- | --- |
-| [Native macOS edition](/en/guides/deploy/try-on-mac/) | Standalone `darwin/arm64` and `darwin/amd64` menu bar builds with native PC/SC card readers, userspace USB modems, and USB modem call audio (plus optional `.app` packaging); broad physical-modem soak testing on Intel Macs and live USB audio calls is ongoing |
+| [Native macOS](/en/guides/deploy/try-on-mac/) | Intel Macs, sustained use with other modems and live USB audio calls still need testing |
 | [Userspace USB modem mode and Windows WinUSB Code 28 setup](/en/reference/platform-support/) | Driverless Linux USB, Windows 3-architecture WinUSB, cross-platform userspace Host-side VoLTE, and DJI / Unisoc modem IDs; live physical-modem soak testing on Windows x64/ARM64 hosts and non-Quectel modems is expanding |
 | [WeCom, DingTalk, Discord, Slack notifications and Interactive Cards](/en/reference/notification-channels/) | Local simulation only; not yet verified against live bot platforms or physical hardware. DingTalk **Card Template ID** currently falls back to Markdown and numbered menus |
 | [Native Windows roaming data guard and experimental default-route isolation](/en/reference/platform-support/) | Local simulation only; not yet verified on physical Windows hardware (including `windows_guard.experimental_disable_default_routes` compatibility with card-bound egress). Applies only to uniquely bound managed Windows WWAN adapters (not WinUSB userspace USB), cannot cover OS auto-connect outside runtime, and cannot guarantee zero roaming charges |
@@ -54,7 +55,7 @@ These features have limited test coverage. Workflows tested in simulation still 
 | Emergency address registration (E911) | Registration flow not yet verified on real hardware |
 | Outgoing calls from Linphone, forwarding modem native calls, and switching calls mid-call | Dialing out from Linphone, routing modem native incoming calls to Linphone, and moving active calls between browser and Linphone are unverified |
 
-When trying an experimental feature, test it on a secondary SIM or non-critical workflow first until you confirm it behaves reliably on your carrier. Badges are removed as features pass live hardware verification. If you run into problems, export a diagnostic bundle under **Settings › Feedback & Logs** — see [Collect Information Before Asking for Help](/en/troubleshooting/get-help/).
+For help with an experimental feature, [collect a diagnostic bundle](/en/troubleshooting/get-help/) under **Settings › Feedback & Logs**.
 
 ## Related Pages
 

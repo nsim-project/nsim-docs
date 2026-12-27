@@ -7,7 +7,7 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-A web page cannot ring persistently on a locked phone. To answer nSIM calls on your phone like native calls, enable nSIM's built-in SIP gateway and connect the free Linphone SIP client. Each SIM automatically gets its own SIP account, and incoming calls ring both Linphone and any open nSIM browser tabs at the same time.
+For incoming calls on a locked phone, connect Linphone to the nSIM SIP gateway. Each modem gets one SIP account. Swapping SIMs or switching eSIM profiles keeps that account.
 
 ## Before You Begin
 
@@ -16,9 +16,7 @@ A web page cannot ring persistently on a locked phone. To answer nSIM calls on y
 - **Set up an `https://` URL** (for QR code provisioning): Linphone requires HTTPS to fetch remote provisioning configs. Fill in **Public URL** with an `https://` address under **Settings › Managed Devices**, or open nSIM directly over HTTPS.
 - **Dedicated app notice**: importing the nSIM setup link clears passwords on any other SIP accounts already saved in Linphone. Dedicate Linphone to nSIM.
 
-:::caution
-Use the SIP gateway on your LAN or VPN only. Never forward the SIP port (default `5060`) to the public internet on your router — exposed SIP ports are heavily scanned for toll fraud. nSIM also refuses to listen on `0.0.0.0` or `::`, permitting only specific LAN or private IP addresses.
-:::
+Bind the SIP gateway to a LAN or VPN address reachable from the phone. Allow the media ports on the same network.
 
 ## Step 1: Enable the SIP Gateway
 
@@ -28,7 +26,7 @@ Use the SIP gateway on your LAN or VPN only. Never forward the SIP port (default
 4. Click **Save Network Settings**, and allow **SIP Port** (UDP and TCP) and **Media Port Range** (UDP) in your host firewall.
 5. Turn on **Enable SIP Gateway**. The gateway starts immediately and reveals **Phone Setup**, **Push Wake-Up**, **Accounts**, and **Phones** below.
 
-You can also preconfigure these parameters under `sip_gateway` in your config file; see [Configuration File](/en/reference/config-file/#sip_gateway).
+For ordinary calls, use the web settings. For TLS, PBX trunks, push wake-up or voicemail with live pickup, point `NSIM_SIPGW_PBX_CONFIG` to a [separate configuration file](/en/reference/config-file/#sip_gateway).
 
 If you have many accounts, expand the group of accounts without a connected phone and look for the matching SIM.
 
@@ -45,17 +43,19 @@ When your phone is locked or the OS closes background apps, Linphone depends on 
 
 ## Step 3: Import the Setup Link on Your Phone
 
+The QR code and link grant access to all SIP credentials. Keep them private. Import clears other Linphone account passwords. Save those settings first. After replacing a link, import the new one to resume syncing.
+
 1. Under **Phone Setup**, click **Show QR Code** and scan it with your phone's camera. If you are viewing nSIM in your phone's browser, tap **Open Linphone on This Device** or **Copy Link** instead.
-2. All SIM SIP accounts are imported into Linphone at once. Whenever you add or remove SIMs later, Linphone syncs automatically the next time it launches.
+2. Reopen Linphone after adding a modem or changing SIMs to refresh the account list and display names.
 
 After importing, verify two things:
 
-- Under **Accounts**, each SIM shows **1 phone online** (or **N phones online**).
+- Under **Accounts**, check the number of phones online for each modem.
 - Under **Phones**, your phone appears in the list; click **Test Push** on that row and your phone should show an incoming call. If it shows **Can’t wake by push**, check your `linphone.org` credentials or confirm Linphone has notification permission on your phone.
 
 Incoming calls over VoWiFi or VoLTE now ring in Linphone. If a modem is later removed, its old account is not deleted from your phone automatically — **Accounts** shows "Modem removed. Delete this account on the phone." Remove it manually in Linphone.
 
-The setup link contains the passwords for all SIP accounts. If you suspect it has leaked, click **Replace Link** to invalidate the old link immediately. Already configured phones keep working, but future SIM additions or removals will no longer sync automatically until you re-import using the new link.
+If the setup link leaks, use **Replace Link** and import the new one on your phone.
 
 ## Calling Out from Linphone <Badge text="Experimental" variant="caution" />
 

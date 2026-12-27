@@ -29,7 +29,7 @@ Once installed, **Other Protocols** under **Node Protocols** changes to **Availa
 
 ## Update the Kernel
 
-Under **Settings › Proxy Kernel**, click **Check for Updates**; if an update is available, click the **Update to ...** button that appears. nSIM only installs updates within the currently supported version series; major kernel upgrades ship with nSIM [upgrades](/en/guides/deploy/upgrade/).
+Under **Settings › Proxy Kernel**, choose **Check for Updates**. nSIM installs only the exact kernel release with a bundled checksum for your platform. [Upgrade nSIM](/en/guides/deploy/upgrade/) to use a newer supported kernel.
 
 ## Delete the Kernel
 

@@ -17,10 +17,10 @@ Because automations often run unattended on live SIM cards and may incur carrier
 
 | Safeguard | Rule |
 | --- | --- |
-| Always notify on failure | Any failed or unrecoverable interrupted run sends an **Automation Failures** notification listing the automation name, failed step, and reason (runs paused at **Waiting for Reply** resume waiting after a restart when safe recovery checks pass). This category is configured separately under a channel's **Notification Content** — turning off **Automation** does not suppress failure alerts |
+| Failure alerts | nSIM tries to send **Automation Failures** to channels subscribed to that category. **Automation** is a separate subscription |
 | Retries | Retryable scheduled and fixed-interval failures retry every 6 hours up to 12 times. Retries stop on success and cycles do not overlap. Uncertain billing, manual takeover, or trouble switching back pauses affected retries |
 | Single concurrent run | If an automation is already running, new triggers are skipped; clicking **Run Now** reports that it is already running |
-| Hourly run cap (10/hour) | After 10 automatic runs within 1 hour (manual runs excluded), nSIM automatically disables the automation and sends an **Automation Failures** notification so you can fix the condition before re-enabling |
+| Hourly run cap | If ten automatic runs occurred in the previous hour, the next automatic trigger disables the automation and attempts a failure notification. Manual runs do not count |
 | 1-hour minimum for billed actions | Automations that send SMS, place calls, send USSD, use data, switch eSIM profiles, or switch IP cannot be saved with a scheduled or fixed interval shorter than 1 hour |
 | Cross-SIM loop prevention | **SMS Received** triggers ignore incoming messages whose sender matches the phone number of any SIM managed by nSIM |
 | Device event debounce | The same event on the same device triggers at most once every 10 minutes |
@@ -89,7 +89,7 @@ Keep at least one action when saving. Click **Add Action** to browse by category
 | | **Set Variable** | Defines or updates a variable for later steps |
 | **Logic** | **If** | Choose **Stop** (counts as **Succeeded**) or **Fail** when the condition is not met |
 | **Notifications** | **Send Notification** | Sends to channels that have **Automation** enabled under **Notification Content**. Fails if no channel is available or all deliveries fail |
-| **Automation** | **Reset Timer** | Resets another fixed-interval automation. A task cannot reset itself. SMS triggers must specify a sender |
+| **Process** | **Reset Timer** | Clears pending retries and resets another fixed-interval automation. SMS triggers must specify a sender |
 | **eSIM** | **Switch eSIM** | See below |
 
 Wait-for-reply actions default to a 2-minute timeout (maximum 30 minutes).
@@ -102,7 +102,7 @@ Actions that operate on a SIM (**Send SMS**, **Place Call**, **Send USSD**, **Us
 - Otherwise, each new card inherits the SIM chosen by the previous SIM-based action.
 - If none is set, the card shows **Choose SIM** and must be filled in before saving.
 
-**Temporary switches interrupt calls, data, and proxies.** For an inactive SIM, select **Switch to This SIM Before Running, Then Switch Back** when binding the SIM. nSIM switches back only when the original SIM still belongs to the device and the device is idle. After a takeover or uncertain outcome, check the active profile first. Without a switch, actions requiring an unavailable SIM fail.
+Switching interrupts calls, data, proxies and VoWiFi. Roaming fees may apply. If a step fails, the final switch may never run. Only some existing tasks offer automatic switch-back. Check the active profile after a failure.
 
 ### Switch eSIM
 
@@ -148,10 +148,12 @@ Click **Recent Runs** in the editor to view the last 50 runs. Open any run to in
 | **Running** | Currently executing |
 | **Waiting for Reply** | Paused at a **Wait for SMS Reply** step |
 | **Succeeded** | All steps finished, or ended cleanly because a condition was not met / no text was extracted |
-| **Deferred** | Qualifying activity or a timer reset changed this cycle. Check the reason and new start time |
+| **Deferred by Outbound SMS**, **Deferred by Outbound Call**, **Manual Timer Reset**, **Automated Timer Reset** | The reason identifies the new starting point. **Deferred** appears when the reason is unknown |
 | **Failed** | A step encountered an error (shows the failing step and reason) and triggered an **Automation Failures** notification |
 | **Canceled** | Canceled manually |
 
 When nSIM restarts while a run is paused at **Waiting for Reply**, the run resumes waiting under its original reply deadline if its saved wait state is valid, the automation remains enabled, and no unconfirmed billed step or incomplete SIM switch blocks safe recovery; otherwise the interruption reason is recorded and the run is marked **Failed**. Recoverable retries in the same cycle retain accepted steps and the original reply deadline, checking replies on the original SIM first. If the outcome is uncertain, check the failed step and SIM switch result before sending again. History cleanup preserves the latest valid deferral time.
 
 Run history is kept for 30 days by default and can be adjusted under **Settings › Data & Backup › Data Retention**. SMS, calls, USSD, and SIM switches triggered by automations are recorded in the audit log — see [Diagnostics](/en/reference/diagnostics/#audit). Managing automations via the API requires `automation:write`; see [API Scopes](/en/reference/api-scopes/).
+
+Device-scoped keys also check the SIMs and devices involved in each action and any other automation referenced by **Reset Timer**.

@@ -25,17 +25,18 @@ Inside **Model Capabilities**, each feature is labeled **Verified**, **Datasheet
 
 ## Hardware Comparison
 
-Modem columns assume the listed connection method. Native Windows works either through WinUSB userspace USB or through an AT COM port paired with a uniquely matched WWAN adapter; native macOS uses experimental userspace USB.
+The table assumes Linux. Windows can detect a Mobile Broadband interface as `mbn` without a COM port, with limited details. Supported modems can also use WinUSB on Windows or IOKit on macOS.
 
 | Hardware Class & Typical Models | Tier | eSIM Management | VoWiFi | Mobile Data / Inbound Proxy | VoLTE & Modem Voice |
 | --- | --- | --- | --- | --- | --- |
 | **USB smart card readers** (SCR Prime, standard USB CCID / PC/SC readers, multi-slot SIM banks) | Verified (VoWiFi) / Experimental (eSIM) | Experimental | Supported with carrier provisioning, no cellular radio | N/A | N/A |
 | **Qualcomm QMI + QMAP modems** (Quectel EC20 / EC25 / EG25 / EM20 / RM500Q / RM520N, SIMCom SIM7600G-H / SIM8200, Sierra in QMI mode) | Verified (EC20) / Generic experimental (others) | Supported | Use in **Airplane Mode** | Supported | EC20 host-side VoLTE and native voice verified, others experimental |
 | **Generic MBIM modems** (Sierra EM7430 / EM7455 / EM7565 / EM9191, Dell DW5821e / DW5930e, Fibocom L850-GL / FM350-GL, Telit LN920) | Generic experimental | Supported | Limited (**does not disable cellular radio**) | Supported | No host-side VoLTE; native voice unsupported or limited |
-| **AT serial + network interface modems** (Quectel EC200 / EC600, SIMCom A7670, AirM2M Air780E, etc.) | Generic experimental | Firmware-dependent | Generic experimental | Limited (binds host NIC; no managed IP rotation) | No host-side VoLTE; native voice unverified |
+| **AT serial + network interface modems** (Quectel EC200 / EC600, SIMCom A7670, AirM2M Air780E, etc.) | Generic experimental | Firmware-dependent | Generic experimental | Managed dialing only for the EC200U combination below | No host-side VoLTE; native voice unverified |
 
 Hard hardware limits to weigh before buying:
 
+- **Linux AT data** requires a Quectel EC200U with USB ID `2c7c:6005`, firmware `EC200UCNAAR02A05M08` and a uniquely matched adapter using `cdc_ether`, `rndis_host` or `cdc_ncm`. Only IPv4 is supported. AT command access alone does not establish data support.
 - Generic MBIM modems on Linux may register on cellular networks during VoWiFi use. Prefer a reader for overseas SIMs or check the [insertion order](/en/guides/devices/prevent-roaming-charges/) first.
 - **Host-side VoLTE requires Qualcomm QMI + QMAP**: Verified on Linux (`qmi_wwan`) and experimental over userspace USB QMI/QMAP on driverless Linux, Windows WinUSB, and macOS. Traditional Windows WWAN (`wmbclass`), MBIM (USB or PCIe MHI), and AT-only modems do not support host-side VoLTE.
 - **Video calls, RCS, real-time text, and EVS**: Implemented in nSIM's host-side protocol stack independent of modem voice hardware; all are currently experimental — see [Feature Maturity](/en/concepts/maturity/).
@@ -111,7 +112,7 @@ The optional host autosuspend rule matches standard CCID interfaces. Check vendo
 | Memory | 512 MiB or more available RAM recommended; not recommended on hosts with 256 MiB or less. |
 | Storage | `data/` must reside on a local POSIX file system (ext4, xfs, btrfs, etc. on Linux; local APFS recommended on macOS) or a local NTFS volume with persistent ACLs on Windows (FAT32, exFAT, NFS, and SMB are not supported). Reserve at least 1 GiB of free space. |
 | Connection & power | USB or PCIe MHI; use an externally powered USB hub when running multiple USB modems. |
-| System drivers & APIs | Linux: `option` / `cdc_acm`, `qmi_wwan` or `cdc_mbim` / MHI, `snd_usb_audio`, or `/dev/bus/usb` userspace USB. Windows: native `WinSCard` (card readers), inbox `WinUSB` (userspace USB modems) or WWAN / MBN + COM serial ports, WASAPI (modem native voice audio). macOS: native PC/SC (card readers), userspace USB (modems), CoreAudio (modem native voice audio). |
+| System drivers & APIs | Linux: `option` / `cdc_acm`, `qmi_wwan` or `cdc_mbim` / MHI, `snd_usb_audio`, or `/dev/bus/usb` userspace USB. Windows: native `WinSCard` (card readers), inbox `WinUSB` (userspace USB modems) or WWAN / MBN, COM serial ports, WASAPI (modem native voice audio). macOS: native PC/SC (card readers), userspace USB (modems), CoreAudio (modem native voice audio). |
 | Ports & bare-metal deps | Web UI defaults to TCP 6746 (Windows and macOS desktop first-run bootstrap binds `127.0.0.1:6746`). Bare-metal Linux kernel QMI recommends `qmi-proxy` from `libqmi` (bundled in Docker) — see [Install qmi-proxy](/en/guides/deploy/install-binary/#install-qmi-proxy). Windows and macOS have zero external runtime dependencies. |
 
 ### Linux CPU Architecture Tiers
@@ -139,4 +140,4 @@ Big-endian architectures as well as `mips`, `mipsle`, `mips64`, and `s390x` are 
 
 | Architectures | Details & Known Limitations |
 | --- | --- |
-| `darwin/arm64` (Apple Silicon), `darwin/amd64` (Intel) | Experimental (Tier-2) standalone executables for macOS 13.0+ with menu bar controls, LaunchAgent login autostart, native PC/SC card readers, non-root userspace USB modems, USB modem audio bridge, automatic `sing-box` and `evs-codec` (`v0.2.3`) downloads, and optional `.app` / `.dmg` packaging scripts; standalone binaries support signed in-app updates, while `*.app` bundles disable in-place self-updates |
+| `darwin/arm64` (Apple Silicon), `darwin/amd64` (Intel) | macOS 13 or later. Apple Silicon tests verified rootless EC20 QMI/QMAP proxy traffic via IOKit, host VoLTE registration, CoreAudio matching and PC/SC detection with an SCR Prime. Current builds are unsigned and unnotarized. Replace `.app` bundles as a whole |

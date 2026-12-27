@@ -5,7 +5,7 @@ sidebar:
   order: 10
 ---
 
-The **Diagnostics** page (found under **More** on mobile) brings together logs, signaling, VoLTE troubleshooting, the audit log, frontend records, flight records, and diagnostic bundle export. **Signaling** and **Frontend Records** appear only after enabling [Developer Options](/en/reference/settings/#developer-options) under **Settings › Developer Options**. To send AT commands, open the **AT Terminal** tab on the **Devices** page; see [Send AT Commands to a Modem](/en/guides/devices/at-command/).
+The **Diagnostics** page (found under **More** on mobile) brings together logs, signaling, VoWiFi and VoLTE troubleshooting, the audit log, frontend records, flight records, and diagnostic bundle export. **Signaling** and **Frontend Records** appear only after enabling [Developer Options](/en/reference/settings/#developer-options) under **Settings › Developer Options**. To send AT commands, open the **AT Terminal** tab on the **Devices** page; see [Send AT Commands to a Modem](/en/guides/devices/at-command/).
 
 ## Logs
 
@@ -37,10 +37,12 @@ Debug domains control whether verbose VoWiFi and VoLTE protocol stack logs are w
 
 ## Diagnostic Bundles and Flight Records
 
+**Create GitHub Issue** appears only when **GitHub Encrypted** produced an encrypted file. For a plaintext result, keep the file local and choose **Regenerate Encrypted GitHub Bundle**. Changing the selection alone leaves the downloaded file unchanged. Without a public key, even a request for encryption can produce plaintext. The bundle and flight record APIs require an `admin` key with no device restrictions.
+
 | Feature | Entry Point | Redacted | Details |
 | --- | --- | --- | --- |
-| **Diagnostic Bundle** | **Settings › Feedback & Logs** or the shortcut on **Diagnostics** | **Redacted automatically** | Packages runtime logs, recent memory logs, saved snapshots, status snapshots, and masked config for the chosen time range and device. Defaults to **GitHub Encrypted** (up to 20 MB, safe for public bug reports); **Local Plaintext** (up to 50 MB) is also available for local inspection. See [Export Diagnostic Bundles and Flight Records](/en/guides/system/diagnostics-bundle/). |
-| **Flight Records** | **Diagnostics › More › Flight Records** | **Unredacted** | Recent in-memory logs saved automatically on errors, reconnect storms, device disconnects, or unexpected exits, or manually via **Save Snapshot Now**. For local troubleshooting only. |
+| **Diagnostic Bundle** | **Settings › Feedback & Logs** | Redaction applied | **GitHub Encrypted** up to 20 MiB, **Local Plaintext** up to 50 MiB. [Check the result before attaching it](/en/guides/system/diagnostics-bundle/). |
+| **Flight Records** | **Diagnostics › Flight Records** (under **⋯** on mobile) | **Unredacted** | Recent in-memory logs saved automatically on errors, reconnect storms, device disconnects, or unexpected exits, or manually via **Save Snapshot Now**. For local troubleshooting only. |
 
 Check the count, size, and notes in the saved records list. Notes can contain up to 500 characters. Keep personal details out.
 
@@ -48,7 +50,11 @@ Check the count, size, and notes in the saved records list. Notes can contain up
 
 Signaling stays empty until you subscribe to a device. Select the device handling the call and check for new messages.
 
-**IMS Signaling** displays live SIP signaling (registration, calls, and SMS) for the selected device over VoWiFi or VoLTE. Filter by method or summary, and click an entry to view or copy the full message.
+Check SIP registration, calls and messages or inspect IKE exchanges for the VoWiFi tunnel. Full signaling messages may contain private information.
+
+## VoWiFi Troubleshooting
+
+For a modem or reader, start with the first failed step in the five-step check. Gray steps were skipped. Reconnecting interrupts VoWiFi calls, so wait until idle before selecting **Reconnect VoWiFi**.
 
 ## VoLTE Troubleshooting
 
@@ -59,7 +65,7 @@ Shows host-side VoLTE bearer setup and registration stage by stage for the selec
 **Audit Log** records every write action with its timestamp, source, actor, action, status code, source IP, IMEI, ICCID, and request ID:
 
 - **Source** is categorized into **Web Sign-in**, **API Key**, **System** (automations, scheduled backups, device recovery, etc.), and **Auth Failed**. Open an entry to see which API key or automation triggered it.
-- Enable **Dangerous Actions Only** to filter down to billed, live-network, or irreversible actions.
+- **Dangerous Actions Only** is on by default. Keyword and failure filters apply to the current page only.
 - If devices have historical ID migrations or renames, **Device ID Renames** appears at the top of the page to map old records to current devices.
 
 Adjust audit log retention under **Settings › Data & Backup**; see [Data Retention](/en/reference/settings/#data-retention) for defaults.
@@ -76,7 +82,7 @@ Before sharing logs or screenshots publicly, distinguish between redacted output
 
 | Category | Contents | Sharing Guidance |
 | --- | --- | --- |
-| Automatically redacted | **Diagnostic Bundle** (**GitHub Encrypted**), **Copy** / **Export** on **Logs**, exported **Frontend Records** | Safe to attach directly to a GitHub Issue or support report |
+| Review before sharing | Summaries, log excerpts and **Frontend Records** | Remove identifiers and addresses. Share only reviewed excerpts and verified encrypted GitHub bundles. |
 | Unredacted raw data | Downloaded **Flight Records**, full **Signaling** messages, **Audit** details, host `logs/app.log`, and `config.yaml` | Local inspection only — export a **Diagnostic Bundle** instead when reporting issues |
 | UI screenshots | Screenshots of Devices, SMS, or eSIM pages | Enable **Hide Numbers and Card IDs** under **Settings › Appearance** before taking screenshots to blur phone numbers and card identifiers |
 

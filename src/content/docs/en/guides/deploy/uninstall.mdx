@@ -10,7 +10,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 When you no longer need nSIM, you can stop the service and remove its local data. If you plan to reuse a Quectel Qualcomm-based modem in another device or app, also follow the steps at the bottom of this page to disable **Boot in Airplane Mode**.
 
 :::danger
-Stopping nSIM interrupts calls and proxies. Removing its directory permanently erases messages, call logs, configuration and the master key. [Export a backup](/en/guides/deploy/backup-restore/) first. For recordings, also save the whole directory while stopped. Uninstalling leaves modem firmware settings in place.
+Stopping nSIM interrupts calls and proxies. Removing its directory permanently erases messages, call logs, configuration and the master key. [Export a backup](/en/guides/deploy/backup-restore/) first. For recordings, also save the whole directory while stopped. Uninstalling leaves modem firmware settings in place, including **Boot in Airplane Mode** and built-in IMS/VoLTE settings.
 :::
 
 ## Stop and Remove the Service
@@ -38,7 +38,7 @@ systemctl daemon-reload
 </TabItem>
 <TabItem label="Windows">
 
-In tray mode, right-click the nSIM icon in the notification area, uncheck **开机自启** (Start at Sign-in) if enabled, and click **退出 nSIM** (Quit nSIM).
+In tray mode, right-click the nSIM icon in the notification area, uncheck **Launch at Login** (Start at Sign-in) if enabled, and click **Quit nSIM**.
 
 If you installed nSIM as a Windows Service, stop and remove it from an elevated PowerShell prompt:
 
@@ -46,6 +46,11 @@ If you installed nSIM as a Windows Service, stop and remove it from an elevated 
 sc.exe stop nSIM
 sc.exe delete nSIM
 ```
+
+</TabItem>
+<TabItem label="macOS">
+
+Choose **Open Data Folder** in the menu bar to verify the location. Disable **Launch at Login**, wait until idle and choose **Quit nSIM**. Remove the binary or the whole `nSIM.app`. Bundles normally store data in `~/Library/Application Support/nSIM`. Standalone builds may use the launch directory. Remove only files belonging to nSIM.
 
 </TabItem>
 </Tabs>

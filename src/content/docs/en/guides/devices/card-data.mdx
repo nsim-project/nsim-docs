@@ -10,6 +10,7 @@ Use the **SIM** tab to control whether nSIM connects through this SIM. [SIM poli
 ## Before You Begin
 
 - The modem holding the SIM is already managed (see [Manage a Modem](/en/guides/devices/adopt-modem/)) and shows **Online**. SIM policy settings are read-only while a device is offline.
+- Linux AT data connections require a [specific EC200U firmware and adapter combination](/en/reference/supported-modems/) and IPv4.
 - On Windows, mobile data works either through a uniquely matched WWAN adapter or through WinUSB userspace USB; on macOS, it uses experimental userspace USB. Under Linux Docker's default `usb.transport_mode: auto`, a read-only `/sys` can still block kernel QMI mode changes on modems bound to host kernel drivers. See the [platform comparison](/en/reference/platform-support/).
 
 ## Turn On Mobile Data
@@ -25,7 +26,7 @@ Turning off **Airplane Mode** immediately stops VoWiFi, may interrupt calls and 
 3. Turn off **Airplane Mode**. Enable **Mobile Data** if it is still off.
 4. **Roaming on Windows**: On a uniquely bound managed Windows WWAN adapter, enabling **Mobile Data** while roaming saves the preference while keeping cellular data blocked by default. After confirming you accept potential high roaming charges, click **Allow Roaming Data** on the device page and confirm to allow roaming data for the current SIM and session only (clears automatically on exit, restart, SIM or eSIM change/removal, turning off **Mobile Data**, or enabling **Airplane Mode**; not yet verified on physical Windows hardware).
 
-Once connected, the **Status** tab shows the carrier name, **Data connected**, and the assigned public IP address.
+Check for **Data connected** on **Status**. A public IP appears only after a successful external address check.
 
 A dual-stack connection may only work over one protocol. Check external connectivity separately for IPv4 and IPv6. After switching SIMs, wait for the new connection before testing. A failed IP rotation alone doesn’t mean the SIM is inactive.
 

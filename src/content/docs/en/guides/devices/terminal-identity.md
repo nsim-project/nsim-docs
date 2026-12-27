@@ -21,6 +21,8 @@ When starting an IMS session, nSIM picks the SIP User-Agent for the active profi
 
 ## Override One Device
 
+Saving in the web UI keeps only one override mode. To pin both a model and a fallback IMEI, use the configuration file or the API.
+
 Open the **Modem** or **Card Reader** tab in device details. Under **External Terminal Identity**, choose an **Identity Mode**.
 
 | Goal | Option |

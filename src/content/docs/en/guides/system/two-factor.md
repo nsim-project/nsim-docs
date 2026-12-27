@@ -5,9 +5,7 @@ sidebar:
   order: 2
 ---
 
-If you expose nSIM to the public internet through a reverse proxy, enable two-factor authentication; if you only access nSIM on your home LAN or a Tailscale/WireGuard network, enabling it is optional.
-
-nSIM offers two second-factor methods that you can use individually or together as backups for each other:
+Set up an authenticator, notification codes or both. With both enabled, either can serve as a backup.
 
 - **Authenticator** (recommended): an offline 6-digit TOTP app on your phone (such as Google Authenticator, Microsoft Authenticator, or 1Password) that needs no external network.
 - **Verification Codes via Notifications**: sends a one-time code through one of your configured notification channels when signing in.
@@ -21,7 +19,7 @@ nSIM offers two second-factor methods that you can use individually or together 
 5. The page displays 10 one-time **Recovery Codes** — **they are shown only once**. Click **Copy**, store them somewhere safe off your phone, and click **I’ve Saved Them**.
 
 :::caution
-Each recovery code works only once. If you lose your phone without saved recovery codes, you cannot sign in through the web UI and will need to reset access on the host; see [Cannot Open the UI or Sign In](/en/troubleshooting/login-and-access/).
+Each recovery code works once. If you lose your phone and have no codes left, choose **Use a Notification Code Instead** if previously configured. Otherwise, see [account recovery](/en/troubleshooting/login-and-access/).
 :::
 
 Once complete, **Status** under **Authenticator** shows **Enabled**. After signing out, signing back in prompts for a 6-digit code (or a recovery code) after your username and password.
@@ -50,6 +48,6 @@ If you enable **only** notification verification codes without an authenticator 
 Both actions are under **Settings › Account & Security › Authenticator** and require your **Current Password** to confirm:
 
 - **Switch phones**: click **Switch Authenticator Device** and scan the new QR code on your new phone. Codes from your old phone remain valid until the new phone is confirmed.
-- **Out of recovery codes or suspected leak**: click **Regenerate Recovery Codes**. All previous recovery codes stop working immediately.
+- **Out of codes or suspected leak**. Regenerating invalidates every old code immediately. Choose **Regenerate Recovery Codes** and store the new set.
 
 Wrong two-factor codes also count toward failed sign-ins — 5 consecutive failures temporarily lock the account. See [Failed Sign-in Lockout](/en/reference/settings/#failed-sign-in-lockout).

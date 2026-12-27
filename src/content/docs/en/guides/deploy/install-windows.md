@@ -5,11 +5,11 @@ sidebar:
   order: 3
 ---
 
-Run nSIM in the Windows tray or as a service. USB card readers use Windows PC/SC, and cellular modems can connect either through Windows' built-in WinUSB driver (userspace USB) or through an AT serial port (COM) paired with a Windows WWAN adapter.
+Run nSIM in the Windows tray or as a service. Readers use Windows PC/SC. Modems can use Windows Mobile Broadband, AT serial ports or supported WinUSB interfaces.
 
 ## Before You Begin
 
-- Use Windows 10, 11 or Windows Server 2016 or later, choosing the native binary that matches your host Windows architecture (`windows_amd64.exe` on 64-bit x64, `windows_arm64.exe` on ARM64, or `windows_386.exe` on 32-bit x86; running a 32-bit build under WOW64 or cross-architecture emulation on 64-bit Windows cannot bind WinUSB drivers). Allow 512 MiB of available memory. WWAN cellular data on Windows Server is unconfirmed.
+- Use Windows 10, 11 or Windows Server 2016 or later, choosing the native binary that matches your host Windows architecture (`windows_amd64.exe` on 64-bit x64, `windows_arm64.exe` on ARM64, or `windows_386.exe` on 32-bit x86; running a 32-bit build under WOW64 or cross-architecture emulation on 64-bit Windows cannot bind WinUSB drivers). Allow 512 MiB of available memory. WWAN cellular data on Windows Server is unconfirmed. The experimental `386` build lacks Feishu support.
 - Both the installation directory and data directory must live on a local **NTFS** volume with persistent ACLs (FAT32, exFAT, and SMB shares are not supported; symlinks and directory junctions are rejected).
 - Download the binary for your architecture and `SHA256SUMS` from [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) (filenames follow the pattern `nsim_<version>_windows_amd64.exe`).
 
@@ -54,7 +54,7 @@ Double-click `%LOCALAPPDATA%\nSIM\nsim.exe` to start nSIM:
 - **Single-instance wake-up**: Launching `nsim.exe` a second time for the same data directory does not start a duplicate process — it notifies the running instance and opens the web UI.
 - **Data location.** With the recommended setup, configuration, database, master key and logs live under the program folder. Keep the entire folder together when moving it.
 
-Right-click the tray icon to open the web UI, data or logs. The menu is in Simplified Chinese only. **开机自启** starts nSIM at sign-in. **自动更新** syncs with **Settings › About › Software Update**. Quitting interrupts calls and proxies. Wait until idle before choosing **退出 nSIM**.
+Right-click the tray icon to open the web UI, data or logs. The tray supports English and Simplified Chinese. **Launch at Login** starts nSIM at sign-in. **Auto-Update** syncs with **Settings › About › Software Update**. Quitting interrupts calls and proxies. Wait until idle before choosing **Quit nSIM**.
 
 Restarting interrupts calls and proxies. For LAN access, finish setup and set the administrator password, then change `server.port` in `config\config.yaml` to `6746` or a specific LAN address. Allow the port through Windows Firewall and restart nSIM when idle.
 
@@ -92,6 +92,7 @@ In-app updates also require permission to query, start and stop the service. If 
 Modems on Windows connect in one of two ways—check which driver owns your modem before inserting an overseas SIM:
 
 :::caution
+- **Mobile Broadband only**. A device without a COM port may appear as `mbn`. Signal and registration are available, but some details and AT commands are unavailable. Keep the working mobile broadband driver.
 - **Inbox WinUSB userspace USB mode (experimental on physical Windows cellular hosts)**: If you bind WinUSB to a modem's QMI interface, managing a recognized Qualcomm-based Quectel modem that also exposes AT access attempts to write **Boot in Airplane Mode** and disable built-in IMS/VoLTE in modem firmware for experimental host-side VoLTE. Successful firmware writes take effect after a modem restart and **are not restored** when you stop managing the modem. **Windows WWAN Guard roaming blocks do not apply to WinUSB userspace USB**—cellular data follows nSIM's saved **SIM Policy** directly.
 - **Traditional Windows WWAN + AT COM mode**: Host-side VoLTE is unsupported on Windows WWAN, so nSIM leaves the modem's existing built-in IMS/VoLTE firmware state untouched and **does not automatically restore** a modem whose built-in IMS/VoLTE was previously disabled. Leaving that state untouched does not guarantee modem native calls will connect—calling still depends on firmware state, carrier voice support, and matching WASAPI audio devices. Prefer VoWiFi for voice calls on Windows.
 :::

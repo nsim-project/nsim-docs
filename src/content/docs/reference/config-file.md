@@ -42,7 +42,7 @@ sidebar:
 | `vowifi.device_profile` | 「设置 › 设备接管 › 默认对外机型」 | 保存内置机型会写回配置文件，并清空原有的 `manufacturer`、`model`、`android_version`、`build` 四项自定义信息 |
 | 单设备终端设置 | 「对外终端身份」 | 单设备内置机型优先，未单设时跟随全局。下次重连或新会话采用 |
 | `sip_gateway` | 「设置 › 语音 › Linphone 接听」 | 立即热生效并写回配置文件 |
-| `backup`（`dir` 除外） | 「设置 › 数据与备份 › 定时备份」 | 立即热生效并存入数据库，不再读取配置文件中的对应键；备份目录 `dir` 仍以配置文件为准 |
+| `backup`（`dir` 除外） | 「设置 › 数据与备份 › 备份计划与加密口令」 | 立即热生效并存入数据库，不再读取配置文件中的对应键；备份目录 `dir` 仍以配置文件为准 |
 | `github_mirror` | 「设置 › GitHub 下载加速」 | 存入数据库，之后不再读取配置文件中的该段 |
 
 下列设置只保存在数据库或浏览器中，配置文件没有对应键。
@@ -104,7 +104,7 @@ macOS 目录规则：显式传入 `-c` 时沿用调用方工作目录；独立�
 | `modem_imei` | 模组 IMEI，用于运行时定位硬件。 | 无 | 手工填写时必填。 |
 | `devices[].terminal_profile` | 模组对外使用的内置终端机型。 | 空 | 留空时跟随全局，填内置机型标识可单独覆盖。 |
 | `devices[].terminal_imei` | 本人设备的备用 IMEI。 | 空 | 仅用于对外协议，不影响本地识别。留空时按机型与卡身份生成，见[机型规则](#vowifi)。 |
-| `device_backend` | 控制面：`at`、`qmi` 或 `mbim`。 | `at` | 建议在界面切换；`qmi` / `mbim` 必须与模组实际驱动匹配。 |
+| `device_backend` | 控制面：`at`、`qmi` 或 `mbim`。Windows 自动识别的 `mbn` 不能填在这里。 | `at` | 建议在界面切换；`qmi` / `mbim` 必须与模组实际驱动匹配。 |
 | `disable_public_ip_redial` | 仅关闭公网探测连续失败后的重拨。 | `false` | 默认连续 8 轮失败才升级为重拨，两次至少隔 30 分钟。无法访问公网的专网卡可设 `true`。 |
 | `operator_selection_mode` | 选网方式：`automatic` 或 `manual`。 | `automatic` | 选网可能断线或漫游，请先核对费用。 |
 | `operator_selection_plmn` | 手动选网时的 PLMN 代码（如 `"46001"`）。 | 空 | 仅 `manual` 时生效，用字符串保留前导零。 |
@@ -120,7 +120,7 @@ macOS 目录规则：显式传入 `-c` 时沿用调用方工作目录；独立�
 | `qmi_use_proxy` | 在 `device_backend: at` 下是否仍经 `qmi-proxy` 打开 QMI 控制口（AT 后端同时管理 eSIM 时建议开启） | `false` |
 | `qmi_proxy_path`、`qmi_proxy_executable` | `qmi-proxy` 套接字名与程序路径（发行版安装位置不同时修改） | 空，各自按默认规则查找 |
 | `mbim_transport` | MBIM 控制口模式：`auto`、`proxy` 或 `direct`，未识别的值按自动处理 | `auto` |
-| `data_plane_mode` | 数据通路：`native` 或 `qmap`（主机侧 VoLTE 需 `qmap`，网卡名会由 `wwan*` 变为 `qmimux*`，系统按卡策略自动切换） | `native` |
+| `data_plane_mode` | `native` 或 `qmap`。Linux 内核驱动下主机侧 VoLTE 需 `qmap`，网卡名由 `wwan*` 变为 `qmimux*`，nSIM 按卡策略自动切换。用户态 QMI 自带 QMAP | `native` |
 | `usb_transport_mode` | `devices[].usb_transport_mode` 只影响这一台模组。空字符串 `""`（跟随全局 `usb.transport_mode`）、`auto`、`kernel` 或 `userspace`。**在 Linux 设为 `userspace` 会分离原有内核驱动并可能中断已有连接，建议空闲时变更** | 空 |
 | `at_sidecar` | QMI / MBIM 模式下额外开启 AT 旁路，供通话音频和厂商命令使用，需有对应串口和后端支持 | `true` |
 | `esim_switch.{use_refresh_true,event_gated_converge,radio_cycle}` | 切卡刷新请求、显式事件门控与额外射频循环。支持事件门控的模组在 `reinit_window_ms` 非负时默认启用有界事件等待；切卡会断线，其余开关一般无需手动开启 | 均为 `false` |
@@ -234,7 +234,7 @@ Linux Docker 示例已挂载 `/sys/devices:/hostsys/devices`。配合下表的 `
 
 减少保留份数会轮删旧包。没有加密口令时暂停备份。管理接口接受 1–720 小时、1–365 份，网页提供预设选项。
 
-定时自动备份。推荐直接在「设置 › 数据与备份 › 定时备份」配置并热生效。界面保存后除 `dir` 外均以数据库为准。详见[备份与恢复](/guides/deploy/backup-restore/)。
+定时自动备份。推荐直接在「设置 › 数据与备份 › 备份计划与加密口令」配置并热生效。界面保存后除 `dir` 外均以数据库为准。详见[备份与恢复](/guides/deploy/backup-restore/)。
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -272,6 +272,8 @@ Linux Docker 示例已挂载 `/sys/devices:/hostsys/devices`。配合下表的 `
 | `sip_port` | SIP 信令端口（UDP/TCP 共用）。 | `5060` | 端口冲突时修改。 |
 | `rtp_port_min`、`rtp_port_max` | UDP 媒体端口范围，均为 0 时取默认值。 | `31000`、`31999` | 有效端口 1–65535，下限小于上限。 |
 | `advertise_host` | 写入 SIP 客户端配置的服务器地址。 | 空（取 `listen` 第一项） | 客户端需经其他地址或域名连入时填写。 |
+
+普通 Linphone 接听只需上面的设置。如需 TLS、PBX 中继、推送唤醒或可在留言时接听的留言机，将环境变量 `NSIM_SIPGW_PBX_CONFIG` 设为独立 JSON 文件的绝对路径，文件中使用 `"version": 1`。引用文件放在同一目录或其子目录内，不要用符号链接。Linux 和 macOS 建议目录权限为 `700`、文件为 `600`。迁移时单独备份这些文件。
 
 ## yellow_pages
 

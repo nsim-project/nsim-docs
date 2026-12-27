@@ -37,7 +37,7 @@ import { Badge } from '@astrojs/starlight/components';
 2. 在「状态」页签（或「卡」页签的「通话」分组）打开「VoWiFi」。读卡器设备没有蜂窝射频，卡策略只有这一个开关。
 3. 在「卡」页签确认「VoWiFi 出口」有可用路线：如果卡的归属国与你在「设置 › 设备接管」里设定的「所在地区」一致，它会显示「自动 · 本国直连」，无需额外节点；其他卡默认只走归属国节点，没有可用节点时会等待而不会直接连接，配置方法见 [为 VoWiFi 配置出口节点](/guides/proxy/vowifi-egress-nodes/)。
 
-连接成功后，状态横幅会显示「VoWiFi · 已建立」及「经读卡器与 VoWiFi 连接」。
+状态横幅显示「VoWiFi · 已建立」后，确认下方提示「读卡器在线，通话已就绪」。
 
 ![读卡器状态示例，图中 WiFi-Calling 对应当前 VoWiFi 连接状态](./images/card-reader/reader-status.png)
 
@@ -69,6 +69,8 @@ import { Badge } from '@astrojs/starlight/components';
 2. 如果整个读卡器都要固定交给其他程序，停止接管后再到「其他设备」里把它设为「忽略」。
 
 ## 驱动模式与挂死自动恢复
+
+Apple Silicon 上已用 SCR Prime 验证 PC/SC 识别。检查卡片是否在位无需连接卡片，正式接管后仍需独占访问。
 
 在 Linux 上，原生 USB CCID 可直连支持的读卡器，能与 PC/SC 并存；Docker 镜像内置 `pcscd` 与 `libccid`（服务选择见 [Docker 环境变量](/reference/config-file/#docker-环境变量)），裸机部署按需安装系统服务。在 Windows 上，nSIM 直接经系统原生 PC/SC（`WinSCard`）访问读卡器并监听热插拔；在 macOS 上同样直接经系统原生 PC/SC 框架访问读卡器，两者均无需安装额外后台服务，见[支持的读卡器](/reference/supported-modems/#usb-智能卡读卡器)。
 

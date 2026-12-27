@@ -9,9 +9,9 @@ VoWiFi carries calls and SMS over the internet when your carrier has no local co
 
 ## Before You Begin
 
-- Your carrier provides VoWiFi and has already enabled it on this SIM (nSIM cannot provision VoWiFi on the carrier side).
+- Your carrier provides VoWiFi and has already enabled it on this SIM (nSIM cannot provision VoWiFi on the carrier side). nSIM blocks VoWiFi for SIMs with a mainland China home network (MCC 460). Changing the exit cannot lift this restriction. Use [VoLTE](/en/guides/calls/enable-volte/) on a compatible modem.
 - Prepare the right network egress for this SIM:
-  - **Host and SIM in the same country** (for example, a domestic host with a domestic SIM): nSIM connects directly over your host network with no proxy node needed. Make sure **Region** is set accurately under **Settings › Managed Devices**.
+  - **Host and voice service in the same country** (for example, a UK host and UK SIM). Automatic mode connects directly. Check **Region** under **Settings › Managed Devices**.
   - **Cross-border SIM**. Automatic mode uses nodes in the voice service’s home country. If the carrier allows direct connections or another region, [choose the route separately](/en/guides/proxy/vowifi-egress-nodes/).
 
 For how egress rules and automatic waiting work, see [Why VoWiFi Cares Where You Connect From](/en/concepts/vowifi-egress/).

@@ -8,20 +8,20 @@ sidebar:
 After connecting an external speech-to-text service, nSIM displays **Live Captions** during active calls and saves the transcript automatically in the call log once you hang up. nSIM does not bundle an on-device speech model and supports two integration modes:
 
 - **Full-Sentence Recognition**: outputs text after each spoken sentence using any standard OpenAI Whisper-compatible endpoint — broadly supported and low cost. This guide sets it up first.
-- **Live Recognition**: streams interim drafts word by word using a WebSocket API such as Deepgram or OpenAI Realtime, and can be layered on top when needed.
+- **Live Recognition** can run independently or alongside sentence recognition. A local streaming service without authentication can use an empty API key.
 
-:::note
-When enabled, audio from both sides of the call is sent to the recognition service you configure (cloud APIs incur usage fees; if privacy is a priority, point to a self-hosted Whisper server on your LAN). Follow local laws regarding call recording and transcription.
+:::caution
+Both sides of the call are sent to the configured service. The other party receives no automatic notice. Obtain consent first. Tests and recognition may incur fees.
 :::
 
 ## Before You Begin
 
-Have an OpenAI `/audio/transcriptions`-compatible speech-to-text service ready and note its endpoint URL, API key, and model name:
+For full-sentence recognition, prepare an OpenAI `/audio/transcriptions`-compatible endpoint and model.
 
 - **Cloud API**: for example, OpenAI (`https://api.openai.com/v1`, model `whisper-1`) or another OpenAI-compatible provider.
 - **Self-hosted on LAN**: run Speaches, `faster-whisper-server`, or a similar service on your NAS or home server (endpoint shaped like `http://<host-ip>:8000/v1`).
 
-Under **Settings › AI Services › Caption Translation**, enter the translation endpoint, API key, and model, then enable the service. This service also powers [SMS translation](/en/guides/sms/translate-sms/). Before enabling automatic translation or translated notifications, make sure you’re comfortable sending messages to that service. SMS translation works without call transcription. Run a test to see sample output and latency. With no target set, captions follow the interface language and SMS set to **Same as AI Service** defaults to Simplified Chinese.
+**Caption Translation** is optional. Configure it under **Settings › AI Services** if you want translated captions. This service also powers [SMS translation](/en/guides/sms/translate-sms/).
 
 ## Configure Full-Sentence Recognition
 
@@ -46,5 +46,5 @@ After hanging up, open the call in **Voice › Call Log** to view the sentence-b
 
 ## Next Steps
 
-- Pause mid-call: turn off **Transcription** inside the **Live Captions** panel.
+- The **Transcription** switch in **Live Captions** persists across calls. Turn it back on when needed. After brief network drops, captions resume and translations catch up.
 - Adjust retention: transcripts are kept for 90 days by default and can be changed under **Settings › Data & Backup › Data Retention**; see [Data Retention](/en/reference/settings/#data-retention).

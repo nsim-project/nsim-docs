@@ -29,8 +29,10 @@ If the page shows "The carrier has no supplementary services configuration for t
 
 Check the current SIM and destination number before making changes. After a SIM switch, wait for the SIM to be ready and read the settings again. If submission stalls during synchronization, check the actual settings before retrying.
 
+Emergency numbers cannot be forwarding destinations.
+
 - **Call forwarding**: find the rule you want under **Forward Always**, **Forward When Busy**, **Forward When Unanswered**, or **Forward When Unreachable** (options unsupported by your carrier are hidden), check **Enable**, and enter the target number (for example, `<recipient-number>`). **Forward When Unanswered** also accepts **Wait (Seconds)** — leave it empty or set `0` to use the network default.
-- **Call waiting**: under **Caller ID & Waiting**, check or uncheck **Call Waiting**. When enabled, a second incoming call pops up a **Call Waiting** banner while the caller hears a waiting tone; when disabled, new callers hear a busy tone immediately.
+- **Call waiting**. Under **Caller ID & Waiting**, enable **Call Waiting** for a second incoming call alert. When disabled, callers may hear a busy tone or be forwarded under the busy rule.
 - **Other options on this page**:
   - **Caller ID Restriction (CLIR)**: hides your number on outgoing calls. **Caller ID (CLIP)** beside it is read-only.
   - **Call Barring**: blocks all outgoing calls, outgoing international calls, all incoming calls, and similar rules depending on carrier support.

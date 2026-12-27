@@ -14,12 +14,12 @@ nSIM samples each device's cellular data interface once per minute and lets you 
 
 ## View Data Usage and Limits
 
-Click **Data Usage and Limits** on the **Devices** page to expand the overview panel:
+Open **All Devices Data Usage** above the device list for a read-only overview.
 
 - **Traffic Analysis** displays download, upload, and total usage across all devices. Switch between **Day**, **Week**, and **Month** to view rolling totals for the past 24 hours, 7 days, and 30 days (counted backward from the current time rather than calendar periods).
-- **Data Limits** shows a read-only summary of all configured SIM limits (usage, limit, billing cycle dates, and percentage). Click any row to jump directly to that SIM's **SIM** tab to edit it. If a SIM is not currently inserted in any device, its row displays **Not in any device**.
+- **Data Limits** shows usage, allowance and cycle dates. When a SIM is in a device, click its row to edit limits on the **SIM** tab.
 
-The overview panel is for viewing and editing existing limits; to add a new limit for a SIM, open the device currently holding that SIM.
+Add or edit limits on the device holding the SIM.
 
 Scroll over the chart to move the page, or hold Ctrl while scrolling to zoom. On mobile, tap for readings and swipe vertically to scroll. You can open quota settings from the chart and return. Details appear newest first. If a new range fails to load, retry within that range.
 
@@ -34,10 +34,10 @@ Data limits are tracked per SIM (ICCID)—if you move the SIM to another modem, 
 1. On the **Devices** page, select the device holding the SIM and open the **SIM** tab.
 2. Under **Data Limit**, click the limit row (shows **Not set** until configured).
 3. Enter **Limit per Billing Cycle (GB)** (enter `0` to track usage without alerts or blocking) and choose **Billing Cycle Start** (months without that date use the last day of the month).
-4. In **Alert Thresholds (%)**, enter comma-separated percentages such as `70, 90, 100`. Each threshold sends one notification per billing cycle.
+4. In **Alert Thresholds (%)**, enter comma-separated percentages such as `70, 90, 100`. Each threshold sends one notification per billing cycle. Use up to eight whole percentages between 1% and 999%.
 5. Check **Stop New Proxy Connections When Used Up** if you want enforcement (leave unchecked for alerts only), then click **Save Limit**.
 
-Once saved, the row displays remaining data and percentage used for the current cycle (**Tracking only** when the limit is `0`, or **Limit reached** once exhausted) and appears in the **Data Usage and Limits** overview. To adjust or remove it later, reopen the same row to edit or click **Delete Limit**.
+Check remaining data under **All Devices Data Usage**. Removing a limit stops its alerts and restrictions. You will need to enter it again to restore them. Choose **Delete Limit** only when ready.
 
 ## What Happens When the Limit Is Reached
 

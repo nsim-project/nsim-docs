@@ -107,7 +107,7 @@ Keep these key settings as shown:
 | `TimeoutStopSec=20`, `KillMode=mixed` | On shutdown, nSIM releases connections for each modem (up to about 12 seconds). Killing it early leaves stale connections on the modem, which eventually require a modem restart to clear. |
 | `LimitNOFILE=65536` | When running proxies across multiple SIMs at once, the default limit of 1024 file descriptors is too low. |
 
-Change `TZ` to your own time zone. Do not set `HTTP_PROXY` or `HTTPS_PROXY` in the unit file, or all per-SIM outbound requests from nSIM will be routed through that single proxy.
+Change `TZ` to your time zone. Per-SIM requests ignore `HTTP_PROXY` and `HTTPS_PROXY`.
 
 ## Start and Open the Console
 
@@ -122,8 +122,8 @@ If the page does not load, check the following:
 
 - Run `systemctl status nsim` and confirm the service is `active (running)`.
 - Run `journalctl -u nsim -f` to follow live logs (the same output is also written daily to `/opt/nsim/logs/app.log`).
-- Run `curl -fsS http://127.0.0.1:6746/ready` on the host; `"status":"ok"` means the service is ready (returning `503` during the first few dozen seconds of startup is normal).
-- To check whether the host detects your modem or card reader, run `/opt/nsim/nsim probe` (a read-only hardware check whose output automatically redacts phone numbers, SIM IDs, and other private data, so it is safe to share when asking for help).
+- Run `curl -fsS http://127.0.0.1:6746/ready` and check for `"status":"ok"`. HTTP 200 alone can also indicate maintenance.
+- Run `/opt/nsim/nsim probe` to check hardware. Review the redacted output before sharing.
 
 For USB card readers, nSIM accesses standard CCID readers directly. Models that need a PC/SC driver only require `pcscd` and `libccid` on the host; see [Manage SIMs with a USB Card Reader](/en/guides/devices/card-reader/).
 

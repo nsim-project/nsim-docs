@@ -38,7 +38,7 @@ On **Devices**, select the modem and open **Status**. A carrier name under **SIM
 
 ## Step 4: Turn Off Airplane Mode to Register
 
-Turning off **Airplane Mode** stops VoWiFi and restores the saved **Mobile Data** setting. First confirm this is a local SIM with **Mobile Data** off. Under **SIM**, turn off **Airplane Mode** and wait for the carrier name in the banner.
+Turning off **Airplane Mode** stops VoWiFi and restores the saved **Mobile Data** setting. First confirm this is a local SIM with **Mobile Data** off. Under **SIM**, turn off **Airplane Mode** and wait for the modem status to confirm network registration.
 
 The [SIM policy](/en/reference/card-policy/) follows the card between modems.
 

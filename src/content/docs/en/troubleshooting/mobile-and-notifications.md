@@ -54,5 +54,6 @@ In landscape, dismiss the keyboard and check the bottom toolbar for actions spec
 - **Cannot find Settings, Automation, or Diagnostics**: the mobile bottom bar cannot fit every tab—those three live under **More** at the far right of the bottom bar.
 - **Layout misaligned, viewport shifted after keyboard opens, or taps unresponsive**:
   1. Open the same URL directly in Safari or Chrome to see whether the glitch happens only in the home screen app.
-  2. Enable **Settings › Developer Options**, then open **Diagnostics › Frontend Records** on the affected phone and tap **Export to File**.
-  3. Note your phone model, OS version, launch mode (browser vs. home screen icon), and active keyboard/IME, then report it following [Collect Information Before Asking for Help](/en/troubleshooting/get-help/).
+  2. Frontend records are separate from diagnostic bundles. Keep the file local and check addresses and request details before sharing an excerpt.
+  3. Enable **Settings › Developer Options**, then open **Diagnostics › Frontend Records** on the affected phone and tap **Export to File**.
+  4. Note your phone model, OS version, launch mode (browser vs. home screen icon), and active keyboard/IME, then report it following [Collect Information Before Asking for Help](/en/troubleshooting/get-help/).

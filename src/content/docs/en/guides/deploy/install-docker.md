@@ -85,7 +85,7 @@ services:
         hard: 65536
 ```
 
-Do not add `HTTP_PROXY` or `HTTPS_PROXY` under `environment`, or all per-SIM outbound requests from nSIM will be routed through that single proxy. See [Configuration Reference](#configuration-reference) at the bottom of this page for what each option does.
+Per-SIM requests ignore `HTTP_PROXY` and `HTTPS_PROXY`. For Compose settings, see [Configuration Reference](#configuration-reference).
 
 ## Create the Config File
 
@@ -126,8 +126,8 @@ If the page does not load, check the following:
   docker compose logs -f
   ```
 
-- Check health status: run `docker ps` and confirm `nsim` becomes `healthy` once startup completes. You can also run `curl -fsS http://127.0.0.1:6746/ready` on the host; `"status":"ok"` means the service is ready (returning `503` during the first few dozen seconds of startup is normal).
-- To verify whether the container detects your modem or card reader, run the read-only hardware probe (its output automatically redacts phone numbers, SIM IDs, and other private data, so it is safe to share when asking for help):
+- Check `docker ps` for `healthy` and `curl -fsS http://127.0.0.1:6746/ready` for `"status":"ok"`. Maintenance can also return HTTP 200.
+- To check hardware, run the read-only probe. Review its redacted output before sharing.
 
   ```bash
   docker exec nsim /app/nsim probe

@@ -12,8 +12,8 @@ Once a blocking rule is active, matching promotional or spam SMS messages **skip
 The list shows the count of enabled rules. For false positives, check active regular expressions first. When reprocessing a message, nSIM checks both the inbox and blocked messages for duplicates. Look in both places for missing messages.
 
 1. Open **SMS › Blocking**:
-   - **Mobile / touch shortcut**: On the **SMS** page, long-press the conversation you want to block and select **Block This Number**. The sender number is prefilled and you can jump straight to step 3.
-   - **Desktop or manual setup**: Desktop has no conversation long-press action. On the **SMS** page, click **⋯** › **Blocking** in the top-right corner (or go to **Settings › SMS › SMS Blocking**), then click **New Rule**.
+   - **From a conversation**. Right-click a thread or use **⋯** on desktop, or long-press on mobile. Choose **Block This Number** to prefill the number, then skip to step 3.
+   - **Manual setup**. Open **⋯ › Blocking** on **SMS**, then choose **New Rule**.
 2. Choose what to match under **Match On**:
    - **Number**: pick **Is**, **Starts with**, or **Regex**, and enter the number (such as `10690`).
    - **Content**: pick **Contains** or **Regex**, and enter a keyword (such as `unsubscribe`).

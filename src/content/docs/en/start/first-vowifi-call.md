@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Use a SIM with Wi-Fi calling enabled to place and answer a call in your browser. Check service eligibility with your carrier first.
+Use a SIM with Wi-Fi calling enabled to place and answer a browser call. nSIM blocks VoWiFi for SIMs with a mainland China home network (MCC 460). Changing the exit cannot lift this restriction. Use [VoLTE](/en/guides/calls/enable-volte/) on a compatible modem.
 
 :::caution
 An overseas SIM in a modem can incur charges at power-on. Generic Linux MBIM modems may stay registered during VoWiFi and Windows may auto-connect. Check [Prevent Roaming Charges](/en/guides/devices/prevent-roaming-charges/) first. If you cannot verify the radio state at boot or the saved SIM policy, use a [USB reader](/en/guides/devices/card-reader/) without a cellular radio. Plan charges still apply to calls and SMS.
@@ -21,8 +21,8 @@ An overseas SIM in a modem can incur charges at power-on. Generic Linux MBIM mod
 
 Open **Devices**, select your device, switch to the **SIM** tab, open **Advanced**, and check the **Carrier Parameters** section header:
 
-- **VoWiFi allowed** means a compatible carrier configuration is available — go back to the **SIM** tab and continue.
-- **VoWiFi blocked** or a message saying no preset matches means this SIM cannot enable VoWiFi through the default setup; try another SIM that supports VoWiFi.
+- **VoWiFi allowed** means the policy permits an attempt. Confirm that your carrier has enabled the service.
+- For **VoWiFi blocked**, check the home network first. If no preset matches, ask the carrier for its ePDG address and requirements.
 
 ## Step 2: Check VoWiFi Egress
 
@@ -51,7 +51,7 @@ If the bar stalls on one stage, the first stage that has not turned green shows 
 
 Test calls may cost money. Use your own regular phone number. nSIM does not support emergency calling. For emergencies use a phone that can reach local emergency services.
 
-Open the **Voice** page (it opens on **Dialer** by default) and choose this SIM under **Calling From**. The call button updates to **Call via VoWiFi**. Enter your mobile phone number, click **Call via VoWiFi**, and allow microphone access when your browser prompts you.
+Open the **Voice** page (it opens on **Dialer** by default) and check the carrier beside its icon and the SIM number under **Calling From**. The call button updates to **Call via VoWiFi**. Enter your mobile phone number, click **Call via VoWiFi**, and allow microphone access when your browser prompts you.
 
 Once you answer on your phone, the interface switches to the active call panel showing call duration, **VoWiFi**, the audio codec, and the other party's number. Confirm audio works both ways, then hang up.
 

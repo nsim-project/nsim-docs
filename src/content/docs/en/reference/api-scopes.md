@@ -15,13 +15,13 @@ There are 19 granular scopes and `admin`, for 20 in total. New keys have every *
 
 | **Permissions** group | Scope | **Read** capabilities | **Write** and other permissions |
 | --- | --- | --- | --- |
-| **Devices** | `device:read` / `device:write` | Device list, hardware, runtime status, individual external identities, SIM PIN/PUK lock status, and Windows WinUSB driver binding candidates | Rename devices, edit phone numbers, rescan USB, ignore or unignore hardware, stop managing modems, restart recovery, redetect SIMs, verify SIM PIN, unblock SIM with PUK, enable/disable or change SIM PIN lock, bind inbox Windows WinUSB drivers, control the locate LED, set supplementary services and individual external identities |
-| **SIMs & eSIM** | `card:read` / `card:write` | SIM cards, eSIM profiles, and SIM policies | Switch, download, disable, or delete eSIM profiles, reset eUICC, switch SIM slot, edit SIM policy, MMS, RCS, voicemail, and SMSC settings, manage card readers |
-| **Network (incl. IP Change)** | `network:read` / `network:write` | Registration status, signal, and network details | Rotate IP, toggle Airplane Mode, change IP type and mobile data network settings, scan and select carrier networks, send USSD, establish or tear down the VoLTE IMS bearer, allow or revoke temporary Windows roaming data |
+| **Devices** | `device:read` / `device:write` | Device list, hardware, registration, signal, network details, runtime status, individual external identities, SIM PIN/PUK lock status, and Windows WinUSB driver binding candidates | Rename devices, edit phone numbers, rescan USB, ignore or unignore hardware, stop managing modems, restart recovery, redetect SIMs, verify SIM PIN, unblock SIM with PUK, enable/disable or change SIM PIN lock, bind inbox Windows WinUSB drivers, control the locate LED, set supplementary services and individual external identities |
+| **SIMs & eSIM** | `card:read` / `card:write` | SIM cards, eSIM profiles, and SIM policies | Switch, download, disable, or delete eSIM profiles, reset eUICC, switch SIM slot, edit SIM policy, MMS, RCS, voicemail, and SMSC settings, manage card readers and ODSA transfers |
+| **Network (incl. IP Change)** | `network:read` / `network:write` | Network selection and IMS bearer status | Rotate IP, toggle Airplane Mode, change IP type and mobile data network settings, scan and select carrier networks, send USSD, establish or tear down the VoLTE IMS bearer, allow or revoke temporary Windows roaming data |
 | **Proxy** | `proxy:read` / `proxy:write` | Inbound proxy instances, traffic, and outbound nodes | Start/stop proxy instances, edit data limits, manage upstream nodes and subscriptions, configure VoWiFi egress |
 | **SMS** | `sms:read` / `sms:write` / `sms:send` | Messages, translations, and translation preferences | `write` can mark messages read, mute or pin threads, manage blocking rules, templates and Yellow Pages labels, download MMS attachments, empty trash, translate individual messages and change translation and push preferences (external fees may apply). `send` covers billed SMS, MMS, RCS, bulk and scheduled sending |
-| **Voice** | `voice:read` / `voice:write` / `voice:call` | Call log, recordings, and transcripts | `write`: toggle recording and transcription, toggle VoWiFi/VoLTE, delete recordings and call content, manage visual voicemail and supplementary services (unbilled); `call`: place calls, answer, hang up, conference calls, real-time text (RTT), control host-side VoLTE sessions (billed) |
-| **Automation** | `automation:read` / `automation:write` | Automation list and run history | Create, edit, delete, restore versions, run manually, and reset timers |
+| **Voice** | `voice:read` / `voice:write` / `voice:call` | Call log, recordings, and transcripts | `write`: toggle recording and transcription, toggle VoWiFi/VoLTE, delete recordings and call content, manage visual voicemail and supplementary services; `call`: place calls, answer, hang up, conference calls, real-time text (RTT), control host-side VoLTE sessions (billed) |
+| **Automation** | `automation:read` / `automation:write` | Automation list, run history and dry runs | Create, edit, delete, restore versions, run manually, and reset timers |
 | **System** | `system:read` / `system:write` / `system:update` | Global profile, system info, metrics, audit log, update status and event stream | `write` covers browser push subscriptions, region, default terminal profile, and developer options. `update` covers update checks, policy changes, skipping, cancellation, installation, and rollback |
 | Full administrative access (unavailable in the UI picker) | `admin` | All read permissions above | All write, billed, and update permissions above plus the administrative operations below |
 
@@ -44,6 +44,8 @@ On deployments that support in-app updates (official Linux, Windows, and standal
 
 Set `device_ids` to up to 256 device IDs when creating an API key. **Omitting it or sending an empty array allows all devices**, including for existing keys without an allowlist. A nonempty list limits REST and MCP to those devices and their SIMs. Collections are filtered. Out-of-scope targets and host-wide operations below return `403` even with the listed scope.
 
+Access follows the SIM’s current device. Moving a SIM outside the allowlist can remove its records from queries and exports. Device-scoped keys cannot access the host-wide SMS and call streams (`/api/sms/events` and `/api/voice/events`), metrics or software updates.
+
 **Never retry a PIN or PUK automatically.** Exhausted PIN attempts require a PUK. Exhausted PUK attempts permanently block the SIM. PINs and PUKs are redacted in logs and audit records.
 
 | Request | Required scope | Purpose |
@@ -59,6 +61,10 @@ Set `device_ids` to up to 256 device IDs when creating an API key. **Omitting it
 | `GET /api/mcp/skills/nsim-control.zip` | Web session or any business read scope | Download the MCP skill and permission reference |
 | `GET /llms.txt` | Public | Static API index at the site root |
 
+### Reconnecting to SSE Streams
+
+Eight streams support limited replay: device overview, logs, RCS, SMS, software updates, voice, VoWiFi signaling and transcription. On reconnect, set `Last-Event-ID` to the complete ID of the last event processed on that same stream. On `resync`, fetch the current state again. SMS events only signal changes. Query the message list to get the text.
+
 ## Operations Requiring Admin Access
 
 The operations below involve account security, notification routing, or low-level hardware and require `admin`. Keys created with grouped permissions cannot call them. **Managing sign-in sessions, clearing sign-in lockouts, and linking or unlinking an authenticator (including recovery codes)** require a web session. Even an `admin` key receives `403` for those operations.
@@ -68,7 +74,7 @@ The operations below involve account security, notification routing, or low-leve
 | Accounts & Keys | Change the login password, manage sessions, clear lockouts, link or unlink an authenticator (the last three require a web session), create, view, or revoke API keys |
 | Notifications & Access URL | Create, edit, or delete notification channels, send test notifications, edit SMS forwarding rules, configure verification codes via notifications, change **Public URL** |
 | Low-Level Hardware Control | Send AT commands, switch control planes, restart modems, modify low-level modem settings (including **Modem Settings Check** writes and USB network mode), manage new modems |
-| Logs & Diagnostics | View live and historical runtime logs, toggle debug domains, toggle full raw signaling capture, edit carrier parameter overrides, save and download flight records, preview and export diagnostic bundles |
+| Logs & Diagnostics | View live and historical runtime logs, toggle debug domains, toggle full raw signaling capture, edit carrier parameter overrides, save and download flight records, preview and export diagnostic bundles. Bundle and flight record operations require an admin key without device restrictions |
 | Backup & Data | Export backups, upload and restore backups, configure scheduled backups, change data retention periods, compact the database |
 | Downloads & Components | Configure GitHub mirrors, download or delete the proxy kernel, enable, disable, or delete the EVS codec |
 | AI Services | Configure and test external services and API keys for call transcription and caption translation |
@@ -80,10 +86,10 @@ Grant only the scopes your script actually needs:
 
 | Common Use Case | Recommended Permissions |
 | --- | --- |
-| Read status, fetch SMS, or pull metrics | Keep the default all **Read** permissions |
+| Check devices or read SMS | `device:read` or `sms:read` respectively |
 | Scheduled IP rotation script | **Write** under **Network (incl. IP Change)** |
 | Periodic keep-alive SMS or automated messaging | **Send SMS (Billed)** under **SMS** |
-| Prometheus metrics scraping | **Read** under **System** only |
+| Prometheus metrics scraping | Only `system:read`, with no device restrictions |
 
 ## Dangerous Actions
 
@@ -113,10 +119,10 @@ If the request times out, check its result first. For retries within 24 hours, r
 Dangerous actions callable via API key include:
 
 - **SMS, MMS, and RCS**: send, resend, bulk-send, or schedule SMS; send MMS; send RCS messages and files; create RCS groups; download MMS attachments; permanently delete messages from Recently Deleted and Blocked Messages; leave or remove members from an RCS group.
-- **Voice calls**: place calls (including test calls, modem native calls, and WebRTC voice/video/RTT calls); answer video or RTT calls; create conferences and add participants; trigger call completion; start or stop host-side VoLTE sessions; toggle VoWiFi/VoLTE; delete recordings or call content; modify call forwarding, call waiting, or call barring; operate visual voicemail (activate, query, delete messages).
+- **Voice calls**: place calls (including test calls, modem native calls, and WebRTC voice/video/RTT calls); answer video or RTT calls; create conferences and add participants; trigger call completion; start or stop host-side VoLTE sessions; toggle VoWiFi/VoLTE; delete call content; modify call forwarding, call waiting, or call barring; operate visual voicemail (activate, query, delete messages).
 - **SIMs and eSIM**: switch, download, disable, or delete eSIM profiles; reset eUICC; change the default SM-DP+; delete eSIM notification records; switch SIM slots; change SIM policy or SMSC; stop managing a card reader; trigger ODSA or RCS auto-configuration.
 - **Devices and network**: rotate IP; toggle Airplane Mode; modify mobile data network settings; allow temporary Windows roaming data (`allowDeviceRoamingData`, requires `network:write` and both headers; revoking via `revokeDeviceRoamingData` requires `network:write` without danger headers); run manual or automatic network selection; send USSD; establish or tear down the VoLTE IMS bearer; stop managing a modem; configure supplementary services.
-- **Proxy and automation**: delete upstream proxy nodes or subscriptions (and force-refresh subscriptions); trigger manual runs, restore versions, or delete automations.
+- **Proxy and automation**. Deleting upstream nodes or subscriptions, starting manual runs, restoring versions or deleting automations require confirmation. Forced subscription refresh may need confirmation depending on the changes.
 - **Software updates** require `installSystemUpdate` to confirm installation and `rollbackSystemUpdate` to confirm rollback.
 
 See **API Docs** for the complete list; every dangerous endpoint documents its required confirmation value and side effects.

@@ -33,6 +33,8 @@ Terms you will encounter across nSIM and this documentation are grouped by area 
 | Activation code | The profile download string issued by a carrier, formatted as `LPA:1$<SM-DP+ address>$<matching ID>`, commonly provided as a QR code |
 | SIM policy | Per-ICCID network and calling switches that govern the radio, mobile data, and calling mode; see [SIM Policy](/en/reference/card-policy/) |
 | Carrier logos | Trademark images fetched and cached on demand alongside carrier settings to distinguish carriers in the UI |
+| PLMN | A mobile network identified by its country and network codes |
+| MBN | Windows Mobile Broadband. A modem without a COM port may appear as `mbn` |
 | Region | The country or region where the nSIM host is located, used to determine roaming status and whether VoWiFi can use local direct connections |
 | ODSA | A [carrier subscription transfer](/en/guides/devices/esim-transfer/) that may deactivate the source SIM on submission |
 | Device recovery | Rebuilds a connection, restarts a modem or restores USB access depending on [host support](/en/reference/platform-support/) |
@@ -47,7 +49,7 @@ Terms you will encounter across nSIM and this documentation are grouped by area 
 | Roaming | A SIM registered on a network other than its home carrier; registering abroad typically incurs roaming charges |
 | Data connection | An internet connection established over the cellular network, controlled by the **Mobile Data** switch in SIM policy |
 | APN | Access Point Name specified by a carrier for establishing mobile data connections |
-| Rotate IP | Disconnecting and redialing the cellular data connection to acquire a new public IP (**Rotate IP** on Devices; **Switch IP** in Automation) |
+| Rotate IP | Disconnect and redial cellular data. The carrier may assign the same address |
 | Data limit | A per-billing-cycle usage cap on a SIM (**Data Limit**) or proxy instance (**Data Quota**) that sends alerts or blocks new proxy connections once reached |
 | USSD | Short carrier service codes such as `*100#`, commonly used to check balance or plan status |
 
@@ -97,7 +99,7 @@ Terms you will encounter across nSIM and this documentation are grouped by area 
 | Recovery codes | Ten one-time backup codes generated when setting up an authenticator, used for emergency sign-in if you lose your phone |
 | Master key | Local key stored at `data/secrets/master.key` used to encrypt sensitive credentials in the database |
 | Notification channel | A delivery target for SMS, calls, and system alerts, such as Telegram, Bark, or Browser Push |
-| API Key | A credential prefixed with `nsk_` for scripts and monitoring tools, scoped by permissions and revocable at any time |
+| API Key | A credential prefixed with `nsk_` for scripts and monitoring tools, scoped by permissions and optionally by device and revocable at any time |
 | API scopes | Permission tokens controlling which endpoints an API key can access (such as `sms:read`); see [API Scopes](/en/reference/api-scopes/) |
 | Dangerous actions | API calls that incur carrier charges, act on live networks, or cannot be undone; they require a confirmation header and an idempotency key |
 | Automation | An automated workflow pairing one trigger with an ordered sequence of actions; see [Automation Triggers and Actions](/en/reference/automation/) |
@@ -106,7 +108,7 @@ Terms you will encounter across nSIM and this documentation are grouped by area 
 | Developer Options | A toggle under **Settings** (off by default) that reveals low-level tools such as the AT Terminal, Signaling, and control plane switching; see [Developer Options](/en/reference/settings/#developer-options) |
 | Backup archive | Mandatory encrypted archive exported from **Settings › Data & Backup**, containing the database, config file, master key, MMS media, and visual voicemail data |
 | Backup password | Password used to encrypt and decrypt backup archives (**Backup Password** / **Decryption Password**); a backup cannot be decrypted if it is lost |
-| Diagnostic bundle | Automatically redacted, encrypted-by-default troubleshooting archive exported from **Settings › Feedback & Logs**, safe to attach to public GitHub Issues |
+| Diagnostic bundle | Troubleshooting archive from **Settings › Feedback & Logs**. Only a verified **GitHub Encrypted** export offers the issue shortcut. Keep plaintext local and regenerate an encrypted bundle. |
 | Flight records | Recent in-memory logs saved automatically on errors or captured manually on the host; they contain unredacted raw data and are strictly for local troubleshooting |
 | Home screen app | Adding nSIM to a phone's home screen so it opens in a standalone window; see [Add nSIM to Your Home Screen](/en/guides/system/notifications/#add-nsim-to-your-home-screen) |
 | Preview | The online demo site running with simulated data in the browser, with no physical hardware or real SIMs attached |

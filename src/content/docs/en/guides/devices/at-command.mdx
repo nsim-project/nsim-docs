@@ -18,7 +18,7 @@ AT commands talk directly to modem hardware, and nSIM does not validate the impa
 
 ## Send a Command
 
-Sending requires an available channel. Leave the timeout blank for the default, press Enter to submit, or press Esc to collapse the input and keep your draft. If a write times out, wait for the serial port to resynchronize and query the result before repeating the write.
+Press Enter to send and ↑ / ↓ to recall commands. The timeout under **Advanced** defaults to 10 seconds if blank. After a timeout, wait for the port to resynchronize and check the result before repeating a write.
 
 1. On the **Devices** page, open the modem and switch to the **AT Terminal** tab.
 2. Type a command into the input box, or pick one from **Command templates** (such as checking signal strength or registration status). For slow commands, increase **Timeout (ms)** first.
@@ -31,6 +31,6 @@ Responses appear in the output log; click **Clear** to clear the current history
 nSIM manages the following settings automatically—changing them manually via AT can conflict with nSIM or surface issues only after the next modem reboot:
 
 - **Radio power**: Use the SIM policy switches instead—see [Enable or Disable Mobile Data for a SIM](/en/guides/devices/card-data/).
-- **SIM Hot-Swap Detection**: Inverting detection polarity prevents the modem from recognizing the SIM on the next boot. To calibrate it, click **Restart to Verify** under **Modem Settings Check** at the top of the **Devices** page so nSIM tests automatically and reverts on failure—see [Device Status and Indicators](/en/reference/device-status/#modem-settings-check).
+- **SIM Hot-Swap Detection**: Inverting detection polarity prevents the modem from recognizing the SIM on the next boot. Verification may restart the modem several times and interrupt calls and data. When idle, click **Restart to Verify** under **Modem Settings Check** at the top of the **Devices** page so nSIM tests automatically and reverts on failure—see [Device Status and Indicators](/en/reference/device-status/#modem-settings-check).
 - **Modem built-in IMS**: nSIM runs its VoLTE stack on the host. Turning on the modem's own IMS competes for SIM authentication and causes conflicts—see [Enable VoLTE](/en/guides/calls/enable-volte/).
 - **USB network mode**: Switching to a mode unsupported by the active control plane prevents the modem from starting. Switch control planes through the UI instead—see [Device Status and Indicators](/en/reference/device-status/#modem-tab).

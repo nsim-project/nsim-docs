@@ -38,59 +38,36 @@ The Docker image includes a built-in health check that reads `/app/config/config
 
 ## Master Key Missing or Permission Error
 
-When a **Master Key** warning appears in the web UI or under **Settings › Data & Backup**, authenticator sign-in, reading notification and AI credentials, and inbound proxies become unavailable.
+Keep any active sign-in and check **Settings › Data & Backup**. If you forgot the login password, use [password recovery](#forgot-your-password).
 
-- **You can recover the original `master.key`** (common when Docker previously mounted only `nsim.db` as a single file, recreating the container lost `master.key`, and you still have an encrypted backup): every encrypted backup includes `data/secrets/master.key`. Extract it with [age](https://age-encryption.org), copy it back to `data/secrets/` on the host, restrict permissions, and restart nSIM:
+1. Check the data directory, mounts, owner and `0600` key permissions first. Use a local filesystem that preserves permissions.
+2. If the original key is missing, [stop and save a copy](#stop-and-save-a-copy). Unpack a matching encrypted backup with [age](https://age-encryption.org) in a separate private directory. Keep a copy of any existing key before restoring the matching `data/secrets/master.key`. If unsure of the match, test a [full restore](/en/guides/deploy/backup-restore/#restore-from-backup) in isolation.
 
-  ```bash
-  age -d nsim-backup-xxxx.tar.gz.age | tar -xzf - data/secrets/master.key
-  chmod 600 data/secrets/master.key
-  docker compose restart                # Binary install: systemctl restart nsim
-  ```
+:::danger
+Only reset secrets if the original key is permanently lost. This removes authenticator enrollment, push keys and subscriptions, clears protected credentials including notifications, AI and outbound nodes, and regenerates proxy and SIP credentials. Reconfigure clients afterward. SMS, call history and SIM policies remain. This cannot recover a forgotten password.
+:::
 
-  To restore the entire backup instead, follow [Restore from Backup](/en/guides/deploy/backup-restore/#restore-from-backup).
-- **Permissions too open or wrong owner** (common when `data/` sits on exFAT, SMB, or another file system that does not preserve POSIX permission bits): check the cause listed under **Settings › Data & Backup › Master Key**, fix ownership and set `0600` permissions, or move `data/` to a local `ext4`, `xfs`, or `btrfs` disk and restart.
-- **The original key is permanently lost**: stop the service and reset secrets offline.
+After stopping nSIM and verifying the complete copy, run only the command for your deployment from the installation directory. Confirm with `reset-secrets` when prompted. Start nSIM only after success.
 
-  :::caution
-  An offline reset clears encrypted credentials that can no longer be decrypted and removes authenticator enrollment (SMS, call history, and SIM policies are kept). After restarting, you must re-enroll your authenticator and re-enter credentials for notifications, AI services, outbound nodes, and proxies. Copy the `data/` directory first as a precaution.
-  :::
-
-  ```bash
-  # Docker install
-  cd /opt/nsim
-  docker compose stop
-  docker compose run --rm --entrypoint /app/nsim nsim -reset-secrets
-  docker compose start
-
-  # Binary install
-  systemctl stop nsim
-  cd /opt/nsim && ./nsim -reset-secrets
-  systemctl start nsim
-  ```
-
-  Type the confirmation word `reset-secrets` when prompted to complete the reset.
+- Docker uses `docker compose run --rm --entrypoint /app/nsim nsim -reset-secrets`.
+- Binary installations use `./nsim -reset-secrets`.
 
 ## Storage Location Warning
 
-When **Settings › Data & Backup** shows a **Storage Location** warning, follow the matching fix:
+:::danger
+If the data directory is unmounted or the key and database use separate mounts, recreating the container could lose the only copy of the key. An empty mount can hide existing data. Stopping nSIM interrupts calls and proxies.
+:::
 
-- **"Data Directory Not Mounted from the Host"**:
+Keep the original container. Stop it and copy the whole configuration and data directories into a private, empty folder. Save any separately mounted files on the host as well.
 
-  :::danger
-  If the container has already been running and holds messages and settings, **do not bind-mount an empty `./data:/app/data` directory and recreate the container**—the empty host directory hides everything inside the container layer, wiping your existing records, settings, and master key.
-  :::
+```bash
+cd /opt/nsim && umask 077 && docker compose stop &&
+saved=$(mktemp -d ./container-copy-XXXXXX) && echo "$saved" &&
+docker cp -a nsim:/app/data "$saved/data" &&
+docker cp -a nsim:/app/config "$saved/config"
+```
 
-  Copy the container's existing data to the host first, then add the `./data:/app/data` mount per [Install with Docker](/en/guides/deploy/install-docker/) and recreate the container:
-
-  ```bash
-  mkdir -p /opt/nsim/data
-  docker cp nsim:/app/data/. /opt/nsim/data/
-  ```
-
-  Confirm `/opt/nsim/data/` contains both `nsim.db` and `secrets/master.key` before editing `docker-compose.yml` and running `docker compose up -d --force-recreate`.
-- **"Master Key and Database on Different Mounts"**: usually happens when Compose mounts `nsim.db` as a single file. Copy the key directory out with `docker cp nsim:/app/data/secrets /opt/nsim/data/`, confirm `nsim.db` and `secrets/master.key` both live under host `./data/`, then change Compose to mount the entire `./data:/app/data` directory and recreate the container.
-- **"Data Directory on a Network File System"**: move `data/` to a local disk. SQLite databases are prone to corruption on NFS or SMB. You can still point `backup.dir` for scheduled backups to a network share separately.
+Stop on any error. Verify the configuration, database, matching side files and `secrets/master.key` against the mounts. Keep a separate copy. Move existing target directories aside before copying the verified set to `./config` and `./data`. Check ownership and permissions, then [mount both directories](/en/guides/deploy/install-docker/) before recreating the container. For network storage warnings, move data to local disk while stopped. Scheduled backups can stay on network storage.
 
 ## Opens Straight to First-Time Setup Without a Sign-In Form
 
@@ -117,33 +94,25 @@ This error comes from two separate protections:
 
 - **Account lockout after consecutive wrong passwords** (locks for 1 minute on the 5th failed attempt, doubling on each further failure up to 30 minutes; even the right password is rejected while locked; restarting does not clear the lockout; resets automatically after 24 hours without failures):
   - If another device is still signed in, open **Settings › Account & Security**, locate **Failed Sign-ins** under **Signed-in Devices**, and click **Unlock**.
-  - If no other device is signed in, wait for the lockout to expire before retrying—attempting to sign in while locked doubles the next lockout window.
+  - Attempts blocked during a lockout do not extend it. A new failure after it expires increases the next lockout.
 - **Per-IP rate limit** (more than 10 attempts in 2 minutes from the same IP; clears on restart), or missing trusted proxy configuration: when accessing nSIM through Nginx, Caddy, or another reverse proxy without setting `server.trusted_proxies`, all clients appear to share the proxy's IP and trip the limit together. Add your reverse proxy IP (such as `127.0.0.1` or a LAN proxy like `<host-ip>`) to `server.trusted_proxies` and restart; see [Configure a Trusted Reverse Proxy](/en/guides/deploy/https-reverse-proxy/#configure-a-trusted-reverse-proxy).
-- **Repeated lockouts when you did not mistype your password**: check whether an old browser tab, mobile app, or script is reconnecting with an outdated password. If not, verify whether nSIM is exposed directly to the public internet. Note that **an HTTPS reverse proxy prevents eavesdropping in transit, not public password guessing**. If public access is unnecessary, move nSIM back to your LAN or a VPN such as Tailscale. If you must expose it publicly, use a strong password, enable two-factor authentication, and add source restrictions or login rate limiting at the reverse proxy.
+- **Repeated lockouts.** Check for scripts or old tabs using a previous password. Failed second-factor codes count too.
+
+## Stop and Save a Copy
+
+Stopping interrupts calls and proxies. Use an active session or backup sign-in method first. Confirm the mounts or address the [storage warning](#storage-location-warning). From `/opt/nsim`, run `docker compose stop` or `systemctl stop nsim`. Once stopped, save a private, unencrypted copy. Include any custom paths separately.
+
+```bash
+cd /opt/nsim && umask 077 && saved=$(mktemp -d /root/nsim-rescue-XXXXXX) &&
+echo "$saved" && cp -a config data "$saved/" &&
+diff -qr config "$saved/config" && diff -qr data "$saved/data"
+```
+
+Verify all files before changing anything. Stop on errors. Start with `docker compose start` or `systemctl start nsim` only after the repair succeeds.
 
 ## Forgot Your Password
 
-nSIM has a single administrator account and no email recovery. Reset the password by editing `config/config.yaml` on the host:
-
-1. Edit `/opt/nsim/config/config.yaml` and set `web.password` to a new plaintext password (at least 8 characters, not `admin`, and not the same as `username`):
-
-   ```yaml
-   web:
-     username: admin
-     password: "<your-new-password>"
-   ```
-
-2. Restart nSIM:
-
-   ```bash
-   docker compose restart                # Binary install: systemctl restart nsim
-   ```
-
-3. Open the web UI and sign in with the new password. Afterward, change your password once more in **Settings › Account & Security** so nSIM writes it back to the config file as an encrypted hash.
-
-:::tip
-To rename the administrator or re-run initial setup as well, remove the `web.password` line and restart nSIM. The web UI returns to the initial setup wizard (existing browser sessions are invalidated, while API keys and authenticator enrollment remain; if the instance is publicly reachable, complete setup right after restarting). If you also lost your authenticator, remove it first using the next section.
-:::
+First try another signed-in session. To reset the password offline, [stop and save a copy](#stop-and-save-a-copy). Edit only `web.password` in `config/config.yaml`. Use at least 8 characters and at most 72 bytes. The password cannot be all whitespace, the default password or the username. Keep the existing account and second-factor settings. Start nSIM and sign in with the new password, then change it in **Settings › Account & Security** to save a password hash.
 
 ## Lost Your Authenticator
 
@@ -151,23 +120,18 @@ Start with the fastest option you still have:
 
 - **You saved your recovery codes**: enter a recovery code in the verification code field (each code works once), then re-enroll under **Settings › Account & Security**; see [Enable Two-Factor Authentication](/en/guides/system/two-factor/).
 - **Notification verification codes are also enabled**: click **Use a Notification Code Instead** on the verification screen to sign in.
-- **No recovery codes and no backup channel**: stop nSIM on the host, back up the database, and clear the `user_totp` table:
+- **No recovery codes or backup channel.** Only consider clearing the authenticator if you have no other way to sign in.
 
-  ```bash
-  cd /opt/nsim
-  docker compose stop                   # Binary install: systemctl stop nsim
-  cp data/nsim.db data/nsim.db.bak
-  sqlite3 data/nsim.db "DELETE FROM user_totp;"
-  docker compose start                  # Binary install: systemctl start nsim
-  ```
+:::danger
+This removes all authenticator enrollments and their recovery codes. Notification verification stays enabled. [Stop and save a copy](#stop-and-save-a-copy), verify the database path and confirm the backup before proceeding.
+:::
 
-  If `sqlite3` is not installed on your NAS or host, install it (for example, `apt install sqlite3` on Debian/Ubuntu) or run the same query with Python:
+```bash
+cd /opt/nsim && test -s data/nsim.db &&
+sqlite3 -bail data/nsim.db 'DELETE FROM user_totp;'
+```
 
-  ```bash
-  python3 -c 'import sqlite3; c=sqlite3.connect("data/nsim.db"); c.execute("DELETE FROM user_totp"); c.commit()'
-  ```
-
-  Once nSIM starts, sign in with your password and re-enroll your authenticator if needed.
+Stop on error. After success, start nSIM, sign in with the remaining verification method and re-enroll.
 
 ## Not Receiving Sign-In Verification Codes
 

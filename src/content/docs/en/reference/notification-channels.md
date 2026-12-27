@@ -32,7 +32,7 @@ The following messages bypass the table above: SMS matching an [SMS forwarding r
 
 ## Channel Fields
 
-In the tables below, **Required** indicates fields needed for normal delivery (some forms still allow saving with empty recipients, such as QQ when first retrieving OpenIDs). Every channel except **Browser Push** (which has its own test panel) provides a **Send Test Notification** button at the bottom of its form after saving. All seven interactive bot channels include a **Bot Options** section with toggles for **Interactive Cards** and **Confirm Dangerous Commands** (see [Confirmation Flow and Safety Boundaries](#confirmation-flow-and-safety-boundaries)).
+In the tables below, **Required** indicates fields needed for normal delivery (some forms still allow saving with empty recipients). Every channel except **Browser Push** (which has its own test panel) provides a **Send Test Notification** button at the bottom of its form after saving. All seven interactive bot channels include a **Bot Options** section with toggles for **Interactive Cards** and **Confirm Dangerous Commands** (see [Confirmation Flow and Safety Boundaries](#confirmation-flow-and-safety-boundaries)).
 
 ### Telegram
 
@@ -65,11 +65,11 @@ In the Feishu Open Platform, enable the **Bot** capability on your app, choose p
 | Field | Required | Details |
 | --- | --- | --- |
 | **App ID**, **App Secret** | Yes | Created in the official QQ Bot console (direct link available under **How to Get These** in the form) |
-| **Group Chats**, **Direct Messages** | At least one for normal delivery (can be left empty initially to retrieve OpenIDs) | Under **Recipients**; enter OpenIDs separated by commas |
+| **Group Chats**, **Direct Messages** | At least one for normal delivery | Under **Recipients**; enter OpenIDs separated by commas |
 | **Admin OpenIDs** | No | Under **Recipients**; admin OpenIDs authorized to run commands in groups, separated by commas (only `/help` works in groups when empty) |
 | **Bot Options** | No | Includes **Interactive Cards**, **Confirm Dangerous Commands**, and **Use Markdown** (off by default, uses plain text; supports numbered menu interaction) |
 
-To find an OpenID, save **App ID** and **App Secret** first, send a message to the bot in QQ, and search for `OpenID` under **Diagnostics › Logs**. If **Recipients** is left empty, the channel neither sends notifications nor replies to commands.
+Enter the group or user OpenID for this bot. With no recipients, the bot delivers no notifications or command replies.
 
 ### WeCom
 

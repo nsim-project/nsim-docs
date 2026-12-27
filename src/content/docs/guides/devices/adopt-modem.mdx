@@ -15,7 +15,7 @@ sidebar:
 境外卡请按[空槽接管、重启验证和核对卡策略的顺序](/guides/devices/prevent-roaming-charges/)操作。已保存的策略可能在识卡后直接开启射频和移动数据。
 :::
 
-- 接好模组后运行 `nsim probe` 检查端口。Windows 传统模式通过可用的 AT 串口（COM）即可接管，受管移动数据、换 IP 和按卡代理另需唯一匹配的 WWAN 网卡；如果受支持模组在 Windows 上缺少驱动（`Code 28`），可直接在「设置 › 设备接管」的「Windows WinUSB 驱动引导」分组绑定系统自带 WinUSB 驱动（实验性，须使用与宿主架构匹配的原生版本）。macOS 原生版免 root 经用户态 USB 接入受支持模组。详见[平台对照](/reference/platform-support/)。
+- 接好模组后运行 `nsim probe` 检查端口。Windows 传统模式通过可用的 AT 串口（COM）即可接管，受管移动数据、换 IP 和按卡代理另需唯一匹配的 WWAN 网卡。只有系统移动宽带接口时也可能显示为 `mbn`，部分详情不可用。如果受支持模组在 Windows 上缺少驱动（`Code 28`），可直接在「设置 › 设备接管」的「Windows WinUSB 驱动引导」分组绑定系统自带 WinUSB 驱动（实验性，须使用与宿主架构匹配的原生版本）。macOS 原生版免 root 经用户态 USB 接入受支持模组。详见[平台对照](/reference/platform-support/)。
 - 使用 Docker 时，按[安装指南](/guides/deploy/install-docker/)挂载整个 `/dev`，再运行 `docker exec nsim /app/nsim probe`。
 
 ## 接管模组

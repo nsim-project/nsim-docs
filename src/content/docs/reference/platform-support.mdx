@@ -45,7 +45,7 @@ import { Badge } from '@astrojs/starlight/components';
 
 直接在 Linux 主机、虚拟机或 OpenWrt 上运行，功能最全。建议预留 512 MiB 可用内存。
 
-- **模组与读卡器**。支持 AT、QMI、MBIM（含 USB 和 PCIe MHI）。按设备选用 `option` 或 `cdc_acm` 串口驱动、`qmi_wwan` 或 `cdc_mbim` 网卡驱动。读卡器可以直连 USB CCID，也可以用 PC/SC（`pcscd` 和 `libccid`）。只有 Linux 直连 CCID 才能在读卡器卡死时自动尝试 USB 复位。
+- **模组与读卡器**。支持 AT、QMI、MBIM（含 USB 和 PCIe MHI）。按设备选用 `option` 或 `cdc_acm` 串口驱动、`qmi_wwan` 或 `cdc_mbim` 网卡驱动。读卡器可以直连 USB CCID，也可以用 PC/SC（`pcscd` 和 `libccid`）。只有 Linux 直连 CCID 才能在读卡器卡死时自动尝试 USB 复位。仅靠 AT 联网时，只支持[特定 EC200U 固件和网卡组合](/reference/supported-modems/)。
 - **通话**。[主机侧 VoLTE](/guides/calls/enable-volte/) 需要兼容的高通 QMI 模组，模组和驱动都要支持 QMAP 多路数据。模组原生通话另用 ALSA 的 USB 声卡（`snd_usb_audio`）。
 - **虚拟机**。USB 端口恢复和外接集线器低速提醒取决于 Linux 实际能看到的控制器、集线器和端口。KVM 透传整块 PCIe USB 控制器可以保留这些信息，只透传单个设备时可能看不到物理端口。
 - **更新**。用 `systemd` 或 OpenWrt 的 `procd` 托管可在空闲时自动安装。直接从终端启动时，空闲自动安装停用，能否在网页手动安装仍看目录权限和环境检查。新版在 120 秒内未通过健康检查会自动回退。通过后仍可[手动回退](/guides/deploy/upgrade/)到上一版，最长保留 7 天，提前更新则以那次更新为限。
@@ -94,7 +94,7 @@ Windows 传统 WWAN 蜂窝数据依赖移动宽带服务（`WwanSvc`）。nSIM �
 ### 按硬件判断可用功能
 
 - **读卡器**用系统 PC/SC（WinSCard），支持热插拔。没有 Linux 直连 CCID 的卡死自动复位。
-- **接管模组**：传统模式需要可用的 AT 串口（COM），支持扫描和手动选网；端口被占用时需先关闭串口工具或厂商软件。缺少驱动的受支持模组可按上文经 WinUSB 用户态接入（实验性）。
+- **接管模组**。只有系统移动宽带接口、没有 COM 口的设备也可能显示为 `mbn`，可查信号和驻网状态。发送 AT 命令需要可用的 AT 通道。缺少驱动时可尝试 WinUSB。
 - **移动数据、换 IP 和按卡代理**：传统模式需要唯一匹配的 Windows WWAN 网卡；WinUSB 用户态模式直接走内置用户态网络栈。**模组原生通话**通过 WASAPI 单独匹配该模组的录音和播放设备，并结合 USB 复合父节点关联多台同型号模组（可用 `nsim.exe probe` 核对探测结果，输出不含隐私信息）。多台模组时，无法唯一匹配的网卡或音频设备会被跳过，音频不会改用电脑默认麦克风或扬声器。
 - **控制与排障**：传统 COM 模式无法切到 QMI / MBIM 控制面，也无法读取模组 IMS 注册状态或精细控制 QMI 驻网；WinUSB 用户态模式可按硬件能力提供 QMI / MBIM（实验性）。SIM PIN / PUK 解锁、开关锁与改 PIN 现已支持在网页界面跨 AT / QMI / MBIM 直接操作。没有独立蜂窝彩信下载通道，通知和已验证型号的 AT 文字彩信发送另算。
 - **USB 故障**。可以重建连接或经 AT 软重启，无法像 Linux 那样复位 USB 设备、停用再启用集线器端口、防止自动休眠或提醒外接集线器降速。
@@ -107,7 +107,7 @@ Windows 传统 WWAN 蜂窝数据依赖移动宽带服务（`WwanSvc`）。nSIM �
 
 推荐本地 NTFS，保留持久访问权限（ACL）。避开 FAT32、exFAT、SMB、符号链接和目录联接。应用内更新取决于实际写权限、ACL 和服务账号查询、启停自身服务的权限。与 Linux 一样，试运行健康检查限时 120 秒，失败自动回退。手动回退到上一版最长 7 天，下一次更新会提前结束这个期限。
 
-未指定 `-c` 且工作目录没有 `config\config.yaml` 时，若安装目录只读，桌面版改用 `%LOCALAPPDATA%\nSIM`，服务版改用 `%ProgramData%\nSIM` 保存数据，应用内更新停用。托盘菜单仅有简体中文。`windows/386` 没有飞书通知，近期诊断日志缓存仍为 32 MiB。
+未指定 `-c` 且工作目录没有 `config\config.yaml` 时，若安装目录只读，桌面版改用 `%LOCALAPPDATA%\nSIM`，服务版改用 `%ProgramData%\nSIM` 保存数据，应用内更新停用。托盘菜单支持简体中文和英文。`windows/386` 没有飞书通知，近期诊断日志缓存仍为 32 MiB。
 
 ## Windows WSL2
 
@@ -133,7 +133,9 @@ USB/IP 虚拟总线看不到物理集线器端口，端口恢复和低速提醒�
 
 ## macOS 原生 <Badge text="实验性" variant="caution" />
 
-支持 macOS 13 及以上，提供 Apple Silicon（`darwin/arm64`）与 Intel（`darwin/amd64`）纯 Go 原生二进制（源码仓另提供 `.app` / `.dmg` 本地打包与签名脚本），安装见[在 macOS 上安装与运行](/guides/deploy/try-on-mac/)。当前处于实验性阶段，已完成交叉编译、结构校验与单元测试，物理模组长跑（尤其是 Intel 实机与 CoreAudio USB 声卡通话）仍在推进中。
+[原生程序](/guides/deploy/try-on-mac/)支持 macOS 13 及以上的 Apple Silicon 和 Intel Mac。当前发行程序尚未使用 Developer ID 签名，也未经 Apple 公证。
+
+Apple Silicon 上已用移远 EC20 实测免 root 通过 IOKit 使用 QMI/QMAP 按卡代理、主机侧 VoLTE 注册和 CoreAudio 声卡识别，也用 SCR Prime 验证了 PC/SC 读卡器识别。Intel Mac 和实际 USB 语音通话仍需更多验证。
 
 - **读卡器与模组**：USB 读卡器直接经系统原生 PC/SC 访问，无需额外后台服务（不支持 Linux 直连 CCID 的卡死自动 USB 复位）。受支持蜂窝模组免 root 通过用户态 USB（IOKit）接入，支持移动数据、按卡代理与实验性主机侧 VoLTE。通过用户态 USB QMI 接入已识别的移远高通模组且 AT 通道可用时，nSIM 还会尝试关闭模组内置 IMS/VoLTE（写入成功后需重启模组生效，停止接管不会还原）。
 - **通话与外置组件**：模组原生语音通过 CoreAudio 访问模组 USB 声卡，首次使用需在系统设置中授予 nSIM 麦克风权限。`sing-box` 代理内核与 `evs-codec`（v0.2.3 起）均支持在 macOS 双架构自动下载。

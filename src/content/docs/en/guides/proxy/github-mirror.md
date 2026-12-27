@@ -1,11 +1,11 @@
 ---
 title: Speed Up GitHub Downloads
-description: Benchmark and select the fastest public GitHub mirror proxies to speed up proxy kernel and Yellow Pages directory downloads.
+description: Test GitHub download routes for the proxy kernel, Yellow Pages and software updates.
 sidebar:
   order: 5
 ---
 
-nSIM downloads two kinds of files from GitHub: the **proxy kernel (sing-box)** and the **Yellow Pages business directory** (carrier configs and EVS codec downloads from official domains do not use GitHub mirrors). When direct connections to GitHub are slow or time out on your network, you can benchmark and enable mirror proxies here. Every downloaded file is verified against its checksum, so a mirror cannot tamper with the contents.
+If GitHub downloads are slow, test the mirrors used for the proxy kernel, Yellow Pages and software updates.
 
 ## Run a Speed Test and Pick the Fastest Mirror
 
@@ -16,7 +16,7 @@ nSIM downloads two kinds of files from GitHub: the **proxy kernel (sing-box)** a
 
 ![Speed test results showing four mirror proxies labeled available with timings, slower than direct, or Unavailable: Timed out, alongside the Direct to GitHub timing](../../../guides/proxy/images/github-mirror/mirror-speedtest.png)
 
-If the speed test shows **Direct to GitHub** is already fastest, uncheck **Enable** and click **Save** to connect directly instead.
+If **Direct to GitHub** wins, clear **Enable** and save. This removes the mirror prefix. Downloads may still use a configured proxy node.
 
 Changes take effect immediately—go back to **Settings › Proxy Kernel** or **Settings › Yellow Pages** and start the download again.
 

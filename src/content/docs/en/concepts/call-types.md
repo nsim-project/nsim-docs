@@ -11,7 +11,7 @@ When you place a call in nSIM, you speak through your browser or a SIP client, b
 
 | | VoWiFi | VoLTE | Modem Native Call |
 | --- | --- | --- | --- |
-| How it reaches the carrier | Over the internet to the carrier's VoWiFi gateway (ePDG) | Over the 4G network the modem is registered on | Over the modem's legacy 2G/3G cellular voice |
+| How it reaches the carrier | Over the internet to the carrier's VoWiFi gateway (ePDG) | Over the 4G network the modem is registered on | Via the modem's own voice service |
 | Cellular radio | None on readers, modem behavior depends on hardware | On, registered | On, registered |
 | What handles the call | nSIM on the host | nSIM on the host | The modem itself |
 | Audio quality | HD voice (optional EVS) | HD voice (optional EVS) | Standard narrowband audio (via modem USB audio) |
@@ -30,7 +30,7 @@ When dialing, you only choose which SIM to call from. nSIM picks the path automa
 2. **VoLTE** comes next if voice is ready, the modem responds and the SIM is usable.
 3. When neither is ready, a registered modem with working audio may be able to place a **native call**.
 
-The third path is a best-effort fallback: many regions have shut down 2G/3G networks, so calls fail where the carrier no longer supports 2G/3G voice fallback. Where 2G/3G voice coverage still exists, it can still get a call through.
+Native calls depend on local voice coverage and the modem’s built-in VoLTE setting. Airplane Mode excludes this path even if the modem stays registered.
 
 ## One Active Path per SIM at a Time
 
@@ -38,7 +38,7 @@ On modems with radio control, VoWiFi takes effect only in **Airplane Mode**. Lea
 
 Generic MBIM modems on Linux may remain registered during VoWiFi. A modem may also roam before nSIM takes control at boot. Readers avoid cellular registration, but your plan may still charge for calls and SMS.
 
-Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP support for multiple data channels—verified on Linux with `qmi_wwan`, and available experimentally via userspace USB QMI/QMAP on driverless Linux hosts, Windows (with WinUSB bound), and macOS. Traditional Windows WWAN (`wmbclass`), MBIM, and AT-only modems lack this support. See the [platform comparison](/en/reference/platform-support/).
+Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP support for multiple data channels—verified on Linux with `qmi_wwan`, and available experimentally via userspace USB QMI/QMAP on driverless Linux hosts, Windows (with WinUSB bound), and macOS. Traditional Windows WWAN (`wmbclass`), MBIM, and AT-only modems lack this support. See the [platform comparison](/en/reference/platform-support/). Host-side VoLTE registration was verified on Apple Silicon with a Quectel EC20. Other Mac and modem combinations still need testing.
 
 ## Reading the Readiness Progress Bar
 

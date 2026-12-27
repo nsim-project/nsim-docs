@@ -11,25 +11,31 @@ When VoWiFi drops, call audio goes silent, or a device misbehaves and you need t
 
 If you want to capture detailed in-memory communication logs right after reproducing an issue, [save a snapshot manually](#save-a-snapshot-manually) first, then export the bundle.
 
+Without a public key, nSIM defaults to **Local Plaintext** and may produce a plaintext file even if you request encryption. Keep plaintext, raw snapshots and verification keys on your device.
+
 1. Open **Settings › Feedback & Logs** (you can also click **Diagnostic Bundle** on the **Diagnostics** page, or **Export Diagnostic Bundle** under **Settings › About**).
 2. Under **Export Settings**, choose a **Time Range** matching the incident (**Last 24 Hours** by default; options run from **Last 1 Hour** to **Last 7 Days**, or **Custom**). If only one device is affected, select it under **Device**; otherwise leave **All Devices**.
 3. Choose an **Export Mode**:
-   - **GitHub Encrypted** (default, up to 20 MB): intended for public GitHub Issues. Official releases encrypt the redacted archive with [age](https://age-encryption.org), leaving only an info file and a summary containing no private data outside the encrypted layer.
-   - **Local Plaintext** (up to 50 MB): outputs a redacted plaintext zip for your own local inspection. Do not upload it directly to public pages.
-4. Optional: add a brief note under **Problem Description** (for example, "No audio on either side after call connects"); this text is redacted on export as well.
-5. Check **Export Summary** (click into **Package Contents** to inspect included file categories and estimated redaction counts), then click **Generate and Download Bundle**. Generation can take over ten seconds and keeps running even if you leave the page; your browser downloads the zip automatically when ready.
+   - **GitHub Encrypted** (up to 20 MiB) for issue reports. Verify the result before attaching it.
+   - **Local Plaintext** (up to 50 MiB) for local inspection only.
+4. Describe the symptoms under **Problem Description**. Leave out numbers, addresses and credentials.
+5. Select **Estimated Size** under **Export Summary** to review **Package Contents**, then choose **Generate and Download Bundle**. The browser downloads the zip when ready.
 
-The estimate samples live data, saved records, and logs. The actual size can vary. Cancel a slow preview and shorten the time range. The bundle excludes update rollback snapshots.
+The estimated size may differ from the actual download. Shorten the time range if previews are slow. Bundles exclude rollback snapshots.
 
 ## After Exporting
 
-When **Export Result** appears, click **Copy Safe Summary**, then click **Create GitHub Issue**. Paste the summary into the issue body and attach the encrypted diagnostic bundle you downloaded.
+**Create GitHub Issue** appears only when **GitHub Encrypted** produced an encrypted file. For a plaintext result, keep the file local and choose **Regenerate Encrypted GitHub Bundle**. Changing the selection alone leaves the downloaded file unchanged.
+
+1. Choose **Copy Safe Summary** and review the description, device names and addresses locally. Check the `Mode` line for `age X25519 encrypted`.
+2. Open the outer zip. Check that `triage-summary.json` shows `encrypted` as `true`, that `bundle.zip.age` is present and that there are no plaintext logs. Review the visible summary and `README.txt`. **If in doubt, leave the file off the issue.**
+3. Opening **Create GitHub Issue** sends the original summary to GitHub in the URL. If it needs editing, open a [blank issue](https://github.com/nsim-project/nsim-release/issues/new/choose) and paste your revised text. Attach only a verified encrypted bundle, by hand.
 
 ## What the Diagnostic Bundle Redacts
 
-During export, nSIM applies redaction rules to every line with no raw-export option:
+nSIM applies redaction rules during export. Review any visible details before sharing.
 
-- **All credentials masked**: auth headers, cookies, API keys, passwords, private keys, proxy and subscription credentials, and notification secrets are replaced with `***`.
+- **Credentials**. Redaction covers recognized passwords, keys, cookies and authorization headers.
 - **Identifiers replaced with aliases**: IMSIs, IMEIs, ICCIDs, EIDs, phone numbers, and card-reader card IDs are hashed with a per-bundle random salt into consistent short aliases — you can correlate the same SIM within one bundle, but aliases cannot be reversed or matched across bundles.
 - **Message payloads reduced to lengths**: SMS text, USSD text, and DTMF digits keep only placeholders and character lengths, never the actual content.
 - **Troubleshooting context preserved**: device names, device IDs, network and gateway IPs, ports, and SIP/IKE status codes.
@@ -42,7 +48,7 @@ Redaction covers numeric terminal identifiers and folded SIP headers. Keep notes
 
 nSIM keeps recent detailed communication logs in memory and dumps them to disk automatically when errors or process faults occur. If something misbehaves without logging an error (such as two-way silent audio after connecting), capture a snapshot manually:
 
-1. Open **Diagnostics** and click **More › Flight Records**.
+1. Open **Diagnostics › Flight Records**. On a phone, look in the **⋯** menu.
 2. Under **Save Snapshot**, select a **Device** (or leave **All Devices**) and optionally add a **Note**.
 3. Click **Save Snapshot Now**.
 
@@ -54,16 +60,19 @@ Clicking **Download** directly in **Saved Snapshots** downloads **unredacted raw
 
 ## Optional: Inspect an Encrypted Archive Locally
 
-To verify what is inside an encrypted archive before attaching it to an issue, expand **Verify Encrypted Archive** under **Export Result** and click **Download** to save the **One-Time Verification Key** (`nsim-diag-verify-key.txt`). With the open-source `age` tool installed locally, run the **Verify Command** shown on the page:
+To verify what is inside an encrypted archive before attaching it to an issue, expand **Verify Encrypted Archive** under **Export Result** and click **Download** to save the **One-Time Verification Key** (`nsim-diag-verify-key.txt`). With the open-source `age` tool installed locally, use Bash and replace `bundle.zip` with the downloaded filename. Keep the decrypted files and key local.
 
 ```bash
-unzip -p <bundle-filename>.zip bundle.zip.age | age -d -i nsim-diag-verify-key.txt > verified.zip
+set -o pipefail
+umask 077 && out=$(mktemp -d) &&
+unzip -p 'bundle.zip' bundle.zip.age | age -d -i 'nsim-diag-verify-key.txt' > "$out/verified.zip" &&
+echo "$out/verified.zip"
 ```
 
-Leaving the page or clicking **Clear Verification Key** removes the key download link from your browser. A key file you already downloaded continues to decrypt that specific bundle — **never upload it alongside the bundle to GitHub**, and delete it once you finish checking.
+Refreshing, signing out or clicking **Clear Verification Key** removes the key download link from your browser. A key file you already downloaded continues to decrypt that specific bundle — **never upload it alongside the bundle to GitHub**, and delete it once you finish checking.
 
 :::note
-Use the web console for diagnostic bundles and flight records. API keys created with grouped permissions cannot export them.
+The bundle and flight record APIs require an `admin` key with no device restrictions.
 :::
 
 ## Related Pages

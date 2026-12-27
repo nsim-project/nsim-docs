@@ -26,7 +26,7 @@ sidebar:
 
 ## 限定设备
 
-用管理员权限调用 `POST /api/system/api-keys`，在请求体的 `device_ids` 中填入从 `GET /api/devices` 查到的设备 `id`（最多 256 个）。先准备好保存位置，创建响应中的 `secret` 只返回一次。
+用管理员权限调用 `POST /api/system/api-keys`，在请求体的 `device_ids` 中填入从 `GET /api/devices` 查到的设备 `id`（最多 256 个）。先准备好保存位置，创建响应中的 `data.secret` 只返回一次。
 
 例如，只让脚本读取一台设备的短信，把下面的占位符换成该设备的 ID。
 
@@ -34,7 +34,7 @@ sidebar:
 {"name":"sms-reader","scopes":["sms:read"],"device_ids":["<device-id>"]}
 ```
 
-**省略 `device_ids` 或传 `[]` 都表示不限设备。** 非空白名单对 REST 和 MCP 同时生效，只覆盖所列设备和所属 SIM 卡。用新 Key 查询短信列表核对范围。整机短信事件流 `GET /api/sms/events` 不可用，访问未授权设备也会返回 `403`。
+**省略 `device_ids` 或传 `[]` 都表示不限设备。** 非空名单对 REST 和 MCP 同时生效。访问时会核对卡当前所在的设备。卡移到未授权设备后，原 Key 的查询和导出可能看不到该卡的记录。受限 Key 不能订阅整机短信流 `/api/sms/events` 或通话流 `/api/voice/events`，也不能抓取监控指标或访问软件更新接口。创建后用新 Key 查询短信列表，核对范围。
 
 ## 调用接口
 
@@ -97,7 +97,7 @@ HTTP 客户端连接 `POST /api/mcp`。默认按权限选档，无法归入单�
 
 填入 `credentials` 后，`prometheus.yml` 会保存明文密钥。请限制文件读取权限，分享配置前先删掉密钥。
 
-1. 按上面的步骤建一把 Key，只勾选「系统」里的「读取」。
+1. 创建一把不限设备的 Key，只勾选「系统」里的「读取」。
 2. 打开「设置 › API 与监控」，在「监控指标」里点「复制 prometheus.yml」，把 `credentials` 里的占位值换成刚建的 Key，加入 Prometheus 配置后重载即可：
 
    ```yaml

@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-When you plug a cellular modem into your host, nSIM leaves it alone so it will not interfere with other software using hardware on the same machine. Only after you explicitly add it under **Settings › Managed Devices** does the modem appear in your device list and stay tracked by its IMEI (see [How nSIM Identifies Devices and SIMs](/en/concepts/devices-and-cards/)).
+Scanning reads hardware identifiers. To manage a modem continuously, add it under **Settings › Managed Devices**. See [How nSIM Identifies Devices and SIMs](/en/concepts/devices-and-cards/).
 
 ## Before You Begin
 
@@ -15,7 +15,7 @@ When you plug a cellular modem into your host, nSIM leaves it alone so it will n
 For overseas SIMs, [add the empty modem, verify it after restart and check the SIM policy](/en/guides/devices/prevent-roaming-charges/). A saved policy can activate the radio and mobile data as soon as the SIM is recognized.
 :::
 
-- Connect the modem and run `nsim probe` (`nsim.exe probe` on Windows, `./nsim probe` on macOS) to check ports. On Windows, modems can connect either through Windows' built-in WinUSB driver (userspace USB) or through an AT COM port paired with a uniquely matched WWAN adapter. See the [platform comparison](/en/reference/platform-support/).
+- Run `nsim probe` (`nsim.exe probe` on Windows, `./nsim probe` on macOS). A Windows AT COM port is enough for serial control. Managed data and proxies also need a uniquely matched WWAN adapter in this mode. A Mobile Broadband interface alone may appear as `mbn` with limited details. See [platform support](/en/reference/platform-support/).
 - In Docker, mount all of `/dev` as in the [installation guide](/en/guides/deploy/install-docker/) and run `docker exec nsim /app/nsim probe`.
 
 ## Manage a Modem

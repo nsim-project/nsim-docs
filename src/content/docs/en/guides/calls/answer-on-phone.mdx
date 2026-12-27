@@ -28,7 +28,7 @@ Pick the approach that fits how you want to answer calls:
     2. Launch nSIM from the Home Screen icon and sign in (iOS only delivers web push to Home Screen web apps).
     3. Subscribe to Browser Push inside that window. See [Receive Notifications](/en/guides/system/notifications/).
 
-    When an incoming or missed call notification arrives, tap it to open nSIM and answer from the banner. Locking the screen or switching apps causes iOS to suspend browser audio and the microphone, so keep the page in the foreground while talking. The iOS Home Screen app may also ask for microphone permission again each time you reopen it to answer — tap **Allow** when prompted.
+    Tap the notification while the call is ringing to answer from the banner. For a missed call, call back from **Call Log**. Locking the phone can suspend browser audio.
   </TabItem>
   <TabItem label="Android">
     1. Open nSIM in Chrome and sign in.
@@ -41,11 +41,11 @@ Pick the approach that fits how you want to answer calls:
   <TabItem label="HarmonyOS NEXT">
     The HarmonyOS NEXT browser does not support web push yet, and adding a page to the home screen creates a plain shortcut that receives no background alerts once closed.
 
-    Enable a channel such as Telegram, Feishu, QQ, or Email on the **Notifications** page (see [Receive Notifications](/en/guides/system/notifications/)). Those channels send incoming and missed call alerts; when one arrives, open nSIM in the browser to answer.
+    Enable a [notification channel](/en/guides/system/notifications/) such as Telegram or Email. You can answer in the browser while the call is still ringing. Return missed calls from **Call Log**.
   </TabItem>
 </Tabs>
 
-Regardless of which phone you use, third-party channels enabled on the **Notifications** page also receive incoming and missed call alerts and work alongside Browser Push.
+Third-party alerts depend on channel subscriptions and matching rules.
 
 ## Answering and Taking Over Calls Across Devices
 
@@ -53,4 +53,4 @@ With nSIM in the foreground on your phone, the incoming-call banner displays the
 
 ![Incoming call banner on mobile showing Decline and Answer buttons](../../../guides/calls/images/answer-on-phone/incoming-mobile.png)
 
-With nSIM open on both your computer and phone, incoming calls appear on both. If you answered on the computer, tap **Answer Here** in the **On a call on …** banner on your phone. Audio moves to the phone and stops on the computer. Captions and recording continue with the same call.
+Moving audio may interrupt it briefly. With nSIM open on both your computer and phone, incoming calls appear on both. If you answered on the computer, tap **Answer Here** in the **On a call on …** banner on your phone. Audio moves to the phone and stops on the computer. Captions and recording continue with the same call.

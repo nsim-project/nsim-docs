@@ -100,12 +100,12 @@ If you only want to allow access through a local reverse proxy and block direct 
 After changing `port` to `"127.0.0.1:6746"` and restarting, direct access over your LAN IP (such as `http://<host-ip>:6746`) stops working immediately; you can reach nSIM only through the reverse proxy. Keep `port: 6746` if you want direct LAN access or use Tailscale only.
 :::
 
-Restart nSIM after editing the config file for the changes to take effect.
+Restarting interrupts calls and proxies. Wait until idle before restarting nSIM to apply changes.
 
 ## Verify It Works
 
 1. Open your `https://` address in a browser and sign in; the "This Connection Isn’t Using HTTPS" notice should no longer appear.
-2. Open **Diagnostics** and watch the logs; new lines should stream in automatically without refreshing. If status never updates or incoming call popups do not appear, response buffering is likely still enabled on the proxy.
+2. Open **Diagnostics › Logs** and watch the logs; new lines should stream in automatically without refreshing. If status never updates or incoming call popups do not appear, response buffering is likely still enabled on the proxy.
 3. Update **Public URL** under **Settings › Managed Devices** to this `https://` address so links inside notifications open over HTTPS directly.
 
 If the event stream frequently reconnects through the proxy, also check the read timeout. A brief 503 during maintenance may clear once the service is ready. See [Login and Access Troubleshooting](/en/troubleshooting/login-and-access/).

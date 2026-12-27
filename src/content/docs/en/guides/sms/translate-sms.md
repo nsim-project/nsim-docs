@@ -28,7 +28,7 @@ nSIM replaces verification codes, amounts, links, and email addresses with place
 Under **SMS Translation**, enable **Translate Incoming SMS** and confirm. This applies only to new arrivals. You can still translate older messages individually. nSIM stores translations alongside originals and deletes them when you permanently delete the message.
 
 ## Choose What Notifications Include
-
+Choose **Settings › SMS › SMS Push Language**. The [notification channels](/en/guides/system/notifications/) view edits the same preference with shorter labels (**Original**, **Chinese**, **English**, **Original + Translation**). Inbox translation is independent.
 Find **SMS Push Language** under [notification channels](/en/guides/system/notifications/). It works independently of automatic translation in the inbox.
 
 | Option | Notification |

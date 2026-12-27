@@ -5,6 +5,57 @@ sidebar:
   order: 12
 ---
 
+## v0.1.0
+
+发布日期和安装包以 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 为准。
+
+Mac 上已实测用移远 EC20 做按卡代理和注册 VoLTE。电脑和手机都从设备列表进入单台设备，也能查看「全部设备流量」，或在「连接稳定性」里回看 VoWiFi 掉线的时间。
+
+### 升级前必读
+
+:::caution
+升级会重启服务，中断通话、短信处理和代理连接。请先在「设置 › 数据与备份」[导出加密备份](/guides/deploy/backup-restore/)，保存好备份口令。需要离线副本时，先停机再复制 `config` 和整个 `data` 目录，包括 `data/secrets/master.key`。
+:::
+
+从 v0.0.9 升级可沿用配置和数据库（结构号 `92`），无需重新接受许可。退回 v0.0.9 可以沿用当前库。**从 v0.0.8 或更早版本直升会执行中间的数据库迁移**，请先看下方各版的回退要求。
+
+受管原生实例可在「设置 › 关于 › 软件更新」安装。Docker 请在发布后改用 `ghcr.io/nsim-project/nsim:0.1.0`。手动换程序或镜像不会生成应用内回退点，详见[升级与回退](/guides/deploy/upgrade/)。
+
+### 设备与通话
+
+- **[原生 macOS 版](/guides/deploy/try-on-mac/)**。在 Apple Silicon 上，EC20 免 root 通过 IOKit 使用 QMI/QMAP 代理，已验证主动探测、主机侧 VoLTE 注册和 CoreAudio 声卡匹配。SCR Prime 已验证 PC/SC 识别。当前发行程序未经 Developer ID 签名或 Apple 公证。`.app` 只能检查更新，需手动替换整个应用。
+- **[语音拨号](/guides/calls/call-in-browser/)**。运营商名称常显在图标旁，长名称会换行。中国大陆四大运营商的名称随界面语言切换。nSIM 根据卡的归属网络和完整别名识别运营商，不会把虚拟运营商或漫游卡改名为当前驻网的运营商。
+- **语音注册**。修复了 VoLTE 核心网探测可能无法启动的问题。独立 IMS 协议栈计划更新至 v0.6 系列，最终版本以发行包为准。
+
+### 反馈与日常操作
+
+- **[诊断包](/guides/system/diagnostics-bundle/)**。在「设置 › 诊断与反馈」选「GitHub 加密包」。只有本次确实生成了加密包，才会显示「在 GitHub 创建 Issue」。明文仅留本机，按提示重新生成加密包后再手动附加。
+- **手机操作**。回复短信时输入第一个字不再跳动。ODSA 改进了号码遮罩和横屏扫码显示，代理页的导航在窄屏更好点选，修改自动化参数时也更少误触相邻行。
+
+## v0.0.9
+
+这次更新改善了 SIP 来电接听和重启后的短信接收。把卡换到另一台设备后，使用受限 API Key 的脚本可能需要调整设备范围。
+
+### 升级前必读
+
+:::caution
+- **先备份再升级**。重启会中断通话、短信处理和代理连接。请[导出加密备份](/guides/deploy/backup-restore/)并保存备份口令，离线复制前先停机。
+- **数据库自动迁移 `90 → 92`**。v0.0.8 无法打开迁移后的数据库。要回退，请同时恢复旧程序或镜像和升级前的备份。新增短信、话单和收件记录不会合并，回退前请另存。
+:::
+
+现有配置和许可继续有效。可在「设置 › 关于 › 软件更新」安装，Docker 可换到 `ghcr.io/nsim-project/nsim:0.0.9`。升级后核对设备、SIP 和 VoWiFi 注册，再试收短信。
+
+### 通话、短信与 eSIM
+
+- 修复 SIP 客户端通过 TCP 注册后随即来电可能漏接的问题。需要 TLS、PBX 中继、推送唤醒或可接管的留言机时，用 `NSIM_SIPGW_PBX_CONFIG` 指定[高级配置文件](/reference/config-file/#sip_gateway)。
+- VoLTE 和 VoWiFi 收件时先保存短信分段。重启后会核对原卡和设备，再继续处理未完成的收件。[发送彩信](/guides/sms/send-sms/)前会检查格式、清理可识别的隐私元数据并压缩图片，仍超限时停止发送，不会自动拆成多条。
+- 下载 eSIM 时切换设备仍能跟踪原任务。断线后先回原设备刷新 Profile 列表，再决定是否重试。同槽换卡会清空已输入的 PIN。
+
+### 平台和接口
+
+- Linux 仅对[特定 EC200U 固件和网卡组合](/reference/supported-modems/)开放 AT 联网。Windows 只有系统移动宽带接口的模组也可被识别为 `mbn`，部分详情不可用。
+- [受设备限制的 API Key](/reference/api-scopes/) 会按卡的当前归属核对访问范围。8 条 SSE 流可用 `Last-Event-ID` 有限回放，收到 `resync` 时重新查询当前状态。代理日志可能合并多次连接，统计时累加 `conn_count`，缺失按 1 次计。
+
 ## v0.0.8
 
 发布日期和可用安装包以 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 为准。

@@ -19,7 +19,7 @@ WeCom, DingTalk, Discord, Slack, and interactive cards can already be inspected 
 
 | Channel | Direct in Mainland China | Bot Commands | Best For |
 | --- | --- | --- | --- |
-| Bark | Yes | No | **Best for iPhone OTPs**: lets iOS autofill SMS verification codes above the keyboard and supports continuous ringing for incoming calls |
+| Bark | Yes | No | Copy recognized verification codes from iPhone notifications and receive persistent ringing for calls |
 | Feishu | Yes | Yes | Low-effort choice for NAS setups in China; uses a persistent connection with no public URL required (not available on 32-bit platforms) |
 | QQ | Yes | Yes | Receive alerts and send commands in groups or direct messages via an official QQ bot |
 | WeCom <Badge text="Experimental" variant="caution" /> | Yes | Yes | Persistent outbound connection via a WeCom AI bot (API mode), no public URL needed; not recommended as your primary 2FA channel yet |
@@ -139,7 +139,7 @@ A successful test confirms that the channel receives test messages. Receive an S
 
 Each channel receives all 10 event categories by default (see [Which Events Send Notifications](/en/reference/notification-channels/#which-events-send-notifications)). If you configure multiple channels and want to avoid duplicate pings, split the categories across them.
 
-For example, an iPhone user might send **only verification code SMS to Bark** (for iOS keyboard autofill) and **everything else to a primary channel** (such as Feishu, Telegram, or Browser Push):
+For example, an iPhone user might send **only verification code SMS to Bark** (to copy codes from notifications) and **everything else to a primary channel** (such as Feishu, Telegram, or Browser Push):
 
 1. Open **Bark** under **Notifications**, go to **Notification Content**, turn off **All Messages**, and **keep only Verification Code SMS enabled** (turn off the other 9 categories).
 2. Return to the list, open your other primary channel, go to **Notification Content**, turn off **All Messages**, and turn off **Verification Code SMS** (leaving the other 9 categories enabled).
@@ -184,7 +184,7 @@ Feature differences when launched from the Home Screen:
 | **Copy Code** button on OTP notifications | Not supported | Supported | Not supported |
 | Native full-screen incoming call UI and persistent ringtone | Not supported | Not supported | Not supported |
 
-- **iPhone OTP autofill**: iOS keyboard autofill does not read Browser Push notifications; use **Bark** for verification code SMS instead.
+- For iPhone verification codes, use Bark and copy the code from the notification after checking the original message.
 - **Answering calls on a locked iPhone**: locking the screen or switching apps suspends browser call audio and microphone access in the Home Screen app. For native-style lock-screen ringing, see [Answer Calls on Your Phone](/en/guides/calls/answer-on-phone/).
 
 ## Next Steps

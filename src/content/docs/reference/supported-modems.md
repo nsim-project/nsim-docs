@@ -25,17 +25,18 @@ sidebar:
 
 ## 硬件形态与能力对比
 
-模组各列按 Linux 下对应的连接方式列出。Windows 传统模式用 AT 串口接管模组、由唯一匹配的 WWAN 网卡提供移动数据；缺少驱动的受支持模组在 Windows（经 WinUSB 驱动引导）与 macOS（经 IOKit）上也可走用户态 USB 接入（实验性）。
+下表按 Linux 下的连接方式列出。Windows 使用系统移动宽带接口时，即使没有 COM 口也可识别为 `mbn`，部分详情不可用。受支持的模组还可经 Windows WinUSB 或 macOS IOKit 接入。
 
 | 硬件形态与典型型号 | 分级 | eSIM 管理 | VoWiFi | 移动数据 / 入站代理 | VoLTE 与模组语音 |
 | --- | --- | --- | --- | --- | --- |
 | **USB 智能卡读卡器**（SCR Prime、常见 USB CCID / PC/SC 读卡器、多槽卡池） | 官方真机验证（VoWiFi）/ 实验性（eSIM） | 支持（实验性） | 支持（无射频、需已开通服务） | 不适用 | 不适用 |
 | **高通 QMI + QMAP 模组**（移远 EC20 / EC25 / EG25 / EM20 / RM500Q / RM520N、芯讯通 SIM7600G-H / SIM8200、Sierra QMI 模式） | 官方真机验证（EC20）/ 通用实验（其余） | 支持 | 在「飞行模式」下使用 | 支持 | EC20 主机侧 VoLTE 与原生语音均已验证，其余为通用实验 |
 | **通用 MBIM 模组**（Sierra EM7430 / EM7455 / EM7565 / EM9191、Dell DW5821e / DW5930e、广和通 L850-GL / FM350-GL、Telit LN920） | 通用实验 | 支持 | 受限（**不关闭蜂窝射频**） | 支持 | 不支持主机侧 VoLTE；原生语音不支持或受限 |
-| **纯 AT 串口 + 网卡模组**（移远 EC200 / EC600、芯讯通 A7670、合宙 Air780E 等） | 通用实验 | 视固件支持 | 通用实验 | 受限（绑定系统网卡，无受管换 IP） | 不支持主机侧 VoLTE；原生语音未验证 |
+| **纯 AT 串口 + 网卡模组**（移远 EC200 / EC600、芯讯通 A7670、合宙 Air780E 等） | 通用实验 | 视固件支持 | 通用实验 | 仅下方 EC200U 组合可由 nSIM 拨号 | 不支持主机侧 VoLTE；原生语音未验证 |
 
 选型前需要注意的几条硬边界：
 
+- **Linux AT 联网**仅支持移远 EC200U，USB 标识为 `2c7c:6005`，固件为 `EC200UCNAAR02A05M08`。必须能唯一匹配系统网卡，驱动为 `cdc_ether`、`rndis_host` 或 `cdc_ncm`，仅支持 IPv4。其他型号能发 AT 命令也不代表能由 nSIM 拨号。
 - Linux 通用 MBIM 模组使用 VoWiFi 时仍可能驻网。境外卡优先选读卡器，使用模组前先核对[插卡顺序](/guides/devices/prevent-roaming-charges/)。
 - **主机侧 VoLTE 需兼容的高通 QMI + QMAP**：Linux 原生内核驱动已验证；无内核驱动的 Linux 容器、绑定 WinUSB 后的 Windows 与原生 macOS 经用户态 USB QMI 支持（实验性）。Windows 传统 COM + WWAN、MBIM（无论 USB 还是 PCIe MHI）和纯 AT 模组不支持主机侧 VoLTE。
 - **视频通话、RCS、实时文字与 EVS**：由 nSIM 主机侧协议栈实现，与模组自带能力无关，目前均属实验性功能，见[功能成熟度](/concepts/maturity/)。
@@ -111,7 +112,7 @@ nSIM 综合固件版本前缀、型号名与 USB VID/PID 识别型号；未收�
 | 内存 | 建议 512 MiB 及以上可用内存，不建议在 256 MiB 及以下设备运行。 |
 | 存储 | Linux 上 `data/` 必须位于本地 POSIX 文件系统（ext4、xfs、btrfs 等），Windows 上必须位于本地 NTFS 分区，macOS 上必须位于本地 APFS / POSIX 分区（均不支持 FAT32、exFAT、NFS、SMB），建议预留至少 1 GiB 空间。 |
 | 连接与供电 | 经 USB 或 PCIe MHI 接入；多台 USB 模组请使用带独立供电的 USB hub。 |
-| 系统驱动与接口 | Linux：`option` / `cdc_acm`（AT 串口）、`qmi_wwan` 或 `cdc_mbim` / MHI（控制口与网卡）、`snd_usb_audio`（原生语音声卡），未绑定驱动的受支持模组可经用户态 USB 接入。Windows：系统原生 `WinSCard`（读卡器）、WWAN / MBN 与 COM 串口或系统内置 WinUSB（模组）、WASAPI（模组原生语音）。macOS：系统原生 PC/SC（读卡器）、免 root 用户态 IOKit（模组）、CoreAudio（模组原生语音）。 |
+| 系统驱动与接口 | Linux：`option` / `cdc_acm`（AT 串口）、`qmi_wwan` 或 `cdc_mbim` / MHI（控制口与网卡）、`snd_usb_audio`（原生语音声卡），未绑定驱动的受支持模组可经用户态 USB 接入。Windows：系统原生 `WinSCard`（读卡器）、WWAN / MBN、COM 串口或系统内置 WinUSB（模组）、WASAPI（模组原生语音）。macOS：系统原生 PC/SC（读卡器）、免 root 用户态 IOKit（模组）、CoreAudio（模组原生语音）。 |
 | 端口与裸机依赖 | 管理界面默认 TCP 6746（Windows 与 macOS 首次自举默认绑定 `127.0.0.1:6746`）。Linux 裸机使用 QMI 推荐安装 libqmi 的 `qmi-proxy`（Docker 已自带）；Windows 与 macOS 无额外运行库依赖。 |
 
 ### Linux CPU 架构支持分级
@@ -141,4 +142,4 @@ nSIM 综合固件版本前缀、型号名与 USB VID/PID 识别型号；未收�
 
 | 架构 | 说明与已知限制 |
 | --- | --- |
-| `darwin/arm64`（Apple Silicon）、`darwin/amd64`（Intel） | 纯 Go 静态单文件（macOS 13 及以上，源码仓另附 `.app` / `.dmg` 打包脚本），支持顶部菜单栏、系统原生 PC/SC 读卡器、免 root 用户态 IOKit 模组接入与实验性主机侧 VoLTE、CoreAudio USB 声卡语音，以及 `sing-box` 与 `evs-codec` 自动下载；不含 Linux `sysfs` / `usbfs` 硬件复位，物理模组长跑仍在推进中 |
+| `darwin/arm64`（Apple Silicon）、`darwin/amd64`（Intel） | macOS 13 及以上。Apple Silicon 已验证 EC20 免 root 经 IOKit 使用 QMI/QMAP 代理、主机侧 VoLTE 注册和 CoreAudio 声卡匹配，以及 SCR Prime 的 PC/SC 识别。当前发行程序未签名或公证，`.app` 需整体替换 |

@@ -41,8 +41,8 @@ Because VoWiFi tunnels run over UDP, nodes must support UDP forwarding — TCP-o
 
 ## What Neither Proxy Is
 
-- **Not a system proxy for nSIM itself**: Do not set `HTTP_PROXY` or `HTTPS_PROXY` in nSIM's environment or container config. nSIM picks the appropriate route for each kind of request on its own; setting global proxy variables disrupts routing and causes confusing failures during kernel downloads or subscription refreshes. If your host has trouble reaching overseas services directly, configure each destination in the UI: use **Settings › GitHub Mirrors** for GitHub downloads, and set **Custom API URL** or **HTTP Proxy** under **Network** in your Telegram notification channel.
-- **Not GitHub Mirrors**: **Settings › GitHub Mirrors** is a separate setting used only to speed up downloads of the proxy kernel and the Yellow Pages business directory.
+- Per-SIM requests use their assigned route and ignore `HTTP_PROXY` and `HTTPS_PROXY`.
+- **Settings › GitHub Mirrors** provides download prefixes for the proxy kernel, Yellow Pages and software updates.
 
 ## Related Pages
 

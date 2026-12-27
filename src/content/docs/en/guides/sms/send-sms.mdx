@@ -7,6 +7,8 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
+SMS charges may apply per segment and per recipient. Check the number of segments and the recipients before sending.
+
 From the **SMS** page you can send single, scheduled, bulk, or MMS messages. To reply in an existing conversation, type in the box at the bottom of the thread and click **Send** — it sends from that conversation's SIM automatically. If you have not sent your first message yet, start with [Plug In a Modem and Send Your First SMS](/en/start/first-sms/).
 
 Filter conversations by **Unread** or use full-text search to jump to a matching message. Right-click a thread or bubble on desktop, or press and hold on mobile. [Translating a message](/en/guides/sms/translate-sms/) sends its text to the configured AI service and leaves your outgoing message unchanged.
@@ -71,12 +73,14 @@ Saved templates are available in **New Message** and **Bulk SMS**; inside a conv
 ## Send MMS <Badge text="Experimental" variant="caution" />
 
 :::caution
-The two MMS channels currently differ in capabilities and verification status:
+Sending, receiving and downloading MMS may incur messaging or data charges. Check roaming rates first.
 - **Via Modem** (verified only on EC20): **text-only MMS**, up to 6 recipients, and requires entering the MMSC URL manually.
-- **Via VoWiFi** (not yet verified on real hardware): supports image, video, or contact card attachments (messages over 1 MB total may be rejected by the carrier), up to 20 recipients, and looks up the MMSC from carrier settings automatically if left empty.
+- **Via VoWiFi** (experimental) supports images, video and contact cards for up to 20 recipients. Leave MMSC blank to use carrier settings.
 
 Receiving MMS and sending/receiving MMS over VoWiFi have not been verified on live hardware — do not rely on them for important messages. When a carrier is known not to support MMS, the MMS entry is hidden from the UI.
 :::
+
+The entire encoded VoWiFi MMS must fit within 1 MB. Carriers may set a lower limit or allow only one recipient. nSIM checks formats, removes recognized private metadata and adjusts image size and quality. If the message is still too large, sending stops without splitting it. Remove attachments or shrink the images before retrying.
 
 1. On the **SMS** page, click **⋯** › **Send MMS**.
 2. Confirm **Send From**. The **Route** row states whether the message will go over **VoWiFi** or **Modem**, along with the attachment and recipient limits.
@@ -88,4 +92,4 @@ Sent MMS appears in the corresponding conversation. For incoming MMS, open the s
 
 ## Recover Deleted Messages
 
-Manually deleted messages are not purged immediately — they stay under **SMS** › **⋯** › **Recently Deleted** for **60 days**, during which you can recover them at any time.
+Manually deleted messages are not purged immediately — they stay under **SMS** › **⋯** › **Recently Deleted** for **60 days**, during which you can recover them at any time. Automatic cleanup bypasses **Recently Deleted**.

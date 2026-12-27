@@ -15,7 +15,7 @@ nSIM has a single administrator account whose username and password live in the 
 
 | Setting | Description |
 | --- | --- |
-| **Password** | New passwords must be at least 8 characters and cannot be the default password or identical to the username. Saving writes an encrypted hash back to `config.yaml`, signs out all other browser sessions immediately, and keeps the current device signed in |
+| **Password** | New passwords must be at least 8 characters and at most 72 bytes and cannot be the default password or identical to the username. Saving writes an encrypted hash back to `config.yaml`, signs out all other browser sessions immediately, and keeps the current device signed in |
 | **Authenticator** | Standard 6-digit TOTP (30-second interval) with 10 one-time recovery codes generated on setup. Setting up, switching devices, regenerating recovery codes, or removing requires your current password; see [Enable Two-Factor Authentication](/en/guides/system/two-factor/) |
 | **Verification Codes via Notifications** | Sends a one-time sign-in code to an enabled notification channel. **Valid For (Seconds)**: 30–1800 (default 300); **Max Attempts**: 1–10 (default 5). Saved to `config.yaml` |
 | **Signed-in Devices** | Lists active sessions (browser/OS, source IP, last active time) and lets you click **Sign Out** on other devices. Sessions expire after 30 days of inactivity and extend automatically with use |
@@ -99,11 +99,11 @@ Testing uses **Save & Test** for **Live Recognition** and **Save & Test (Billed)
 | --- | --- |
 | **API Keys** | Prefixed with `nsk_`; **Valid For (Days)** accepts 1–3650 (leave empty for no expiry). Revoked keys move under **Revoked**. See [API Scopes](/en/reference/api-scopes/) |
 | **API Docs** | Interactive docs at `/api/docs`, with OpenAPI specs at `/api/openapi.yaml` and `/api/openapi.json` |
-| **Metrics** | Prometheus scrape endpoint at `/api/system/metrics` (requires an API key with `system:read`); click **View** to inspect raw metrics |
+| **Metrics** | Prometheus uses `/api/system/metrics` with a `system:read` key with no device restrictions. Choose **View Current Metrics** or **Copy prometheus.yml**. |
 
 ## GitHub Mirrors
 
-Configures public mirror prefixes for downloading the proxy kernel and Yellow Pages directory; see [Accelerate GitHub Downloads](/en/guides/proxy/github-mirror/).
+Mirror prefixes can speed up GitHub downloads for the proxy kernel, Yellow Pages and software updates. See [Accelerate GitHub Downloads](/en/guides/proxy/github-mirror/).
 
 - Moving or deleting a URL changes only the draft until you save.
 - Accepts `https://` URLs only, up to 8 entries, with no `?` or `#`, no duplicates, and no loopback or LAN targets.
@@ -113,19 +113,19 @@ Configures public mirror prefixes for downloading the proxy kernel and Yellow Pa
 
 ### Backup, Restore & Scheduled Backup
 
-For step-by-step instructions, see [Backup and Restore](/en/guides/deploy/backup-restore/). Backup archives include all operational data and credentials and are always encrypted — keep your **Backup Password** safe, as a lost password cannot be recovered to decrypt the archive.
+Restoring restarts nSIM, interrupts calls and replaces the database. Configuration, keys and attachments may also change. Restored policies can trigger roaming charges. [Back up first](/en/guides/deploy/backup-restore/) and save recordings separately.
 
 | Setting | Description |
 | --- | --- |
 | **Master Key** / **Storage Location** | Shown only when the master key is missing or has permission issues, or when the data directory is improperly mounted (not mounted from the host, single-file mount, or network file system), along with cause and fix |
-| **Backup** | Enter the required **Backup Password** on the **Export Backup** row and click **Export** to download an encrypted `nsim-backup-….tar.gz.age` archive (database snapshot, `config.yaml`, master key, MMS attachments, and visual voicemail data) |
+| **Backup** | **Backup Password** applies only to this export. The encrypted package contains a database snapshot. Check the manifest for configuration, master key, MMS attachments and Visual Voicemail files. Save recordings separately |
 | **Restore from Backup** | After clicking **Choose File**, enter the **Decryption Password**. **Upload and Verify** checks the archive without modifying live data; once verified, choose **Restore and Restart** or **Discard This Backup** |
-| **Scheduled Backup** | Enable or pause automatic backups live: frequency every 6 hours, 12 hours, daily, every 3 days, or weekly; keep 1–365 archives; **Encryption Password** required |
+| **Backup Schedule and Passphrase** | Enable or pause automatic backups live: frequency every 6 hours, 12 hours, daily, every 3 days, or weekly; keep 1–365 archives; **Encryption Password** required |
 | **Database** | Shows **Database Size** and compaction status; displays **Manual Compaction Required** past the automatic threshold with a **Compact Database** action to reclaim space |
 
 ### Data Retention
 
-Data older than its retention window is pruned automatically. Valid values are 0–3650 days, where `0` means forever; when non-zero, **Audit Log** requires at least 30 days. Shortening any period lists the affected items in a confirmation dialog before permanently deleting older records on save.
+Data older than its retention window is pruned automatically. Valid values are 0–3650 days, where `0` means forever; when non-zero, **Audit Log** requires at least 30 days. Shortening any period lists the affected items in a confirmation dialog before permanently deleting older records on save. Recordings also have a separate size cap of 2 GiB by default. When it is exceeded, older files are removed even if no age limit is set.
 
 | Group | Items | Default |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ Data older than its retention window is pruned automatically. Valid values are 0
 
 ## Feedback & Logs
 
-Exports automatically redacted, encrypted-by-default diagnostic bundles scoped by time range and device, with quick actions to copy a safe summary and open a GitHub Issue. See [Export a Diagnostic Bundle and Capture Flight Records](/en/guides/system/diagnostics-bundle/).
+[Export a diagnostic bundle](/en/guides/system/diagnostics-bundle/) under **Settings › Feedback & Logs**. **Create GitHub Issue** appears only when **GitHub Encrypted** produced an encrypted file. For a plaintext result, keep the file local and choose **Regenerate Encrypted GitHub Bundle**. Changing the selection alone leaves the downloaded file unchanged. The shortcut prefills a summary. Attach the verified file manually. The bundle and flight record APIs require an `admin` key with no device restrictions.
 
 ## About
 
@@ -144,7 +144,7 @@ Exports automatically redacted, encrypted-by-default diagnostic bundles scoped b
 | --- | --- |
 | **Version** and **Build Time** | At the top of the page. You can copy the running version |
 | **Updates & Support** | Opens **Software Update**, **Back Up Data**, and **Export Diagnostic Bundle**. Find **Upgrade and Rollback Guide** under **Software Update › Update Options** |
-| **Config Path** | Configured path to the loaded `config.yaml` (shown as a relative path when `-c` is omitted; on Windows or macOS desktop sessions, use **打开数据目录** in the tray or menu bar to open the active data folder) |
+| **Config Path** | Configured path to the loaded `config.yaml` (shown as a relative path when `-c` is omitted; on Windows or macOS desktop sessions, use **Open Data Folder** in the tray or menu bar to open the active data folder) |
 | **Community**, **Channel** | User group and announcement channel links |
 | **Host Environment & Self-Healing** | Shows whether the host supports automatic modem restart, USB reset, and USB port reconnect, plus kernel, runtime environment, USB hub, and QMI status |
 | **License Terms**, **Third-Party Notices** | Current license agreement acceptance record, plus font, carrier logo, and open-source notices |
@@ -164,6 +164,8 @@ Success notifications default to off, while failures and automatic rollbacks alw
 | **Update Channel** | **Stable** by default, with **Beta** available |
 
 Windows updates check actual NTFS write permissions and ACLs. Services must also be able to query, start and stop themselves. See [Recommended Installation Directory](/en/guides/deploy/install-windows/#recommended-installation-directory).
+
+**Auto-Restored** means the restored version is running. The failure notice names the attempted update.
 
 **Version Rollback** appears only while a rollback point is available. After the health check, the previous version is retained for up to 7 days or until the next update. Rollback restarts nSIM, interrupts calls and proxies and may restore earlier configuration. Back up first. See [Roll Back to the Previous Version](/en/guides/deploy/upgrade/#roll-back-to-the-previous-version).
 

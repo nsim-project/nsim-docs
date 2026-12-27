@@ -61,7 +61,7 @@ If no valid egress is available, nSIM refuses to force VoWiFi up — it will not
 
 Avoiding silent fallbacks protects against side effects: an overseas direct attempt can be rejected, switching countries alters the declared location, and turning on the cellular radio could trigger roaming charges.
 
-When all nodes in the target country (or the pinned node) are unavailable, nSIM pauses at the egress stage waiting for recovery — showing `"Nodes in <country> are unavailable, waiting for recovery"` or `"Pinned node is unavailable, waiting for recovery"` — without repeatedly polling the SIM or card reader, and with the cellular radio still off. Meanwhile, nSIM probes unavailable nodes automatically every 5 minutes. As soon as a node recovers, or you adjust the egress rule or add working nodes, waiting SIMs wake up and establish VoWiFi automatically without a manual restart.
+While waiting for an exit, nSIM checks unavailable nodes every five minutes. When an exit becomes available it tries registration again. Generic MBIM modems may stay on a cellular network during this wait, with possible roaming charges.
 
 **A working exit does not guarantee registration.** A pending retry means registration is still recovering. nSIM lists carrier restrictions separately and excludes those SIMs from the count of SIMs missing nodes. Adding nodes cannot lift a carrier restriction.
 

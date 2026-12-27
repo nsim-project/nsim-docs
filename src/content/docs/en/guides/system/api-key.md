@@ -18,13 +18,13 @@ Grant only the scopes you need. Reading a device may expose its external IMEI. T
 1. Open **Settings › API & Monitoring** and click **New API Key**.
 2. Enter a recognizable **Name** (for example, `sms-bot` — the audit log uses this name to identify which key ran each action) and optionally set **Valid For (Days)** (leave empty to never expire).
 3. Expand the groups you need under **Permissions** and select the required scopes. All **Read** permissions are selected by default; uncheck any you do not need. For the endpoints covered by each scope, see [API Scopes](/en/reference/api-scopes/).
-4. Click **Create**. The page displays the plaintext key starting with `nsk_` — **it is shown only once**. Click **Copy** and store it safely before clicking **Saved**. If you lose it, revoke the key and create a new one.
+4. Click **Create**. The page displays the plaintext key starting with `nsk_` — **it is shown only once**. Click **Copy** and store it safely before clicking **Done**. If you lose it, revoke the key and create a new one.
 
 The new key appears in the **API Keys** list with its prefix, permission summary, last-used time, and expiration.
 
 ## Limit access to devices
 
-With admin access, call `POST /api/system/api-keys` and set `device_ids` to the device `id` values returned by `GET /api/devices` (up to 256). Prepare a place to save the `secret` first. It appears only in the creation response.
+With admin access, call `POST /api/system/api-keys` and set `device_ids` to the device `id` values returned by `GET /api/devices` (up to 256). Prepare a place to save the `data.secret` first. It appears only in the creation response.
 
 For a script that should only read SMS on one device, replace the placeholder with its ID.
 
@@ -32,7 +32,7 @@ For a script that should only read SMS on one device, replace the placeholder wi
 {"name":"sms-reader","scopes":["sms:read"],"device_ids":["<device-id>"]}
 ```
 
-**Omitting `device_ids` or passing `[]` allows all devices.** A nonempty list restricts both REST and MCP to those devices and their SIMs. Check the returned SMS list with the new key. The host-wide `GET /api/sms/events` stream is unavailable, and accessing other devices also returns `403`.
+**Omitting `device_ids` or passing `[]` allows all devices.** A nonempty list applies to REST and MCP. Access follows the SIM’s current device. Moving a SIM outside the allowlist can remove its records from queries and exports. Device-scoped keys cannot access the host-wide SMS and call streams (`/api/sms/events` and `/api/voice/events`), metrics or software updates. Check the SMS list with the new key.
 
 ## Calling Endpoints
 
@@ -52,7 +52,7 @@ curl -fsS -H 'X-API-Key: <api-key>.xxxxxxxx' \
      'http://nsim.example.com:6746/api/sms/search?limit=10'
 ```
 
-Endpoints return JSON with response payloads under `data` and failure details under `error`. Insufficient permissions return `403` and name the missing scope.
+Read the top-level `devices` for the device list, `data.messages` for SMS searches and the top-level `status` for outgoing SMS. Check `error` on failure. Missing permissions return `403`.
 
 To browse all endpoints, parameters, and required scopes, click **API Docs** under **Settings › API & Monitoring** (served at `/api/docs`). For AI tools or code generators, fetch the machine-readable OpenAPI specification at `/api/openapi.json` or `/api/openapi.yaml` (requires `system:read`).
 
@@ -65,24 +65,24 @@ Actions such as sending SMS, placing calls, switching eSIM profiles, or rotating
 - `X-NSIM-Confirm`: the identifier of the target being acted on. Use `<device-id>` for device-scoped paths, or the action name (such as `sendSms`) when the path has no device ID. Omitting it or passing the wrong value returns `409` with the expected value in `confirm_with`.
 - `Idempotency-Key`: a fresh unique string per operation (at least 8 characters, such as `uuidgen`). Repeating the same request with the same key within 24 hours returns the original response without executing the action again.
 
-Send an SMS (requires `sms:send`; specify `device_id` or `imsi` in the body when multiple devices are connected):
+Sending an SMS can incur charges. Check the recipient first. For this operation (`sms:send`), run `sms_id=$(uuidgen)` once and save its value. On timeout, check sent messages before retrying with the same key and body.
 
 ```bash
 curl -fsS -X POST http://nsim.example.com:6746/api/sms/send \
      -H 'X-API-Key: <api-key>.xxxxxxxx' \
      -H 'Content-Type: application/json' \
      -H 'X-NSIM-Confirm: sendSms' \
-     -H "Idempotency-Key: $(uuidgen)" \
+     -H "Idempotency-Key: ${sms_id:?}" \
      -d '{"device_id":"<device-id>","phone":"<recipient-number>","message":"Test SMS"}'
 ```
 
-Rotate the mobile data IP on a device (requires `network:write`; get `<device-id>` from `/api/devices`):
+Rotating the IP disconnects active proxy sessions. Wait until idle and run `rotate_id=$(uuidgen)` once for this operation. Save the value for retries. This requires `network:write` and the device ID from `/api/devices`.
 
 ```bash
 curl -fsS -X POST 'http://nsim.example.com:6746/api/devices/<device-id>/actions/rotate-ip' \
      -H 'X-API-Key: <api-key>.xxxxxxxx' \
      -H 'X-NSIM-Confirm: <device-id>' \
-     -H "Idempotency-Key: $(uuidgen)"
+     -H "Idempotency-Key: ${rotate_id:?}"
 ```
 
 For the full list of endpoints requiring these headers and error code details, see [Dangerous Actions](/en/reference/api-scopes/#dangerous-actions).
@@ -95,8 +95,8 @@ For standalone `nsim-mcp`, configure `NSIM_BASE_URL` (site URL without `/api`), 
 
 ## Connect Prometheus Monitoring
 
-1. Create an API key following the steps above, checking only **Read** under **System**.
-2. Open **Settings › API & Monitoring**, expand the generated `prometheus.yml` snippet under **Metrics**, replace the placeholder under `credentials` with your new key, add it to Prometheus, and reload:
+1. Create a key with no device restrictions and only **Read** under **System**.
+2. Open **Settings › API & Monitoring**, choose **Copy prometheus.yml** under **Metrics**, replace the placeholder under `credentials` with your new key, add it to Prometheus, and reload:
 
    ```yaml
    scrape_configs:
@@ -110,8 +110,8 @@ For standalone `nsim-mcp`, configure `NSIM_BASE_URL` (site URL without `/api`), 
          - targets: ['nsim.example.com:6746']
    ```
 
-Once reloaded, `nsim` appears as `UP` on Prometheus's Targets page. To preview available metrics beforehand, click **View** on the **Current Metrics** row under **Metrics**.
+After reloading, look for `nsim` with status `UP` in Prometheus. To preview metrics in nSIM, choose **View Current Metrics**.
 
 ## Revoke an API Key
 
-When a key is no longer needed or may have leaked, click the delete button on its row in **API Keys**, confirm by entering its name, and click **Revoke API Key**. The key stops working immediately; create a new key if you need access again later.
+Revocation immediately stops access for every client using the key. Replace it in any scripts first. In **API Keys**, select the delete button, enter the key name and choose **Revoke API Key**.

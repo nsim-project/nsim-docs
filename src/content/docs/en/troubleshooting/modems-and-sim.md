@@ -11,7 +11,7 @@ For a missing modem, reader or SIM, start with the device list and power supply,
 
 1. Under **Settings › Managed Devices**, check **Ignored Devices**. If no other app needs the modem, select **Stop Ignoring** and rescan.
 2. Unplugging interrupts calls and data. Wait until idle, then check power, USB cable and fit. Try a direct port.
-3. **On Windows**, check **Settings › Managed Devices** for **Windows WinUSB Driver Setup**: if a supported modem's interfaces report Code 28 in Windows Device Manager (**Code 28 · Missing driver** in nSIM), make sure you are running the native binary matching your Windows OS architecture (32-bit WOW64 cannot bind drivers), select **Bind Inbox WinUSB Driver**, approve the UAC prompt, and select **Rescan** if **Driver Bound; Rescan Incomplete** appears (or restart Windows if **Restart Required** appears). For AT serial mode, check the COM port with `nsim.exe probe` and close any serial utility or vendor app holding it.
+3. **On Windows**, check **Settings › Managed Devices** for **Windows WinUSB Driver Setup**: if a supported modem's interfaces report Code 28 in Windows Device Manager (**Code 28 · Missing driver** in nSIM), make sure you are running the native binary matching your Windows OS architecture (32-bit WOW64 cannot bind drivers), select **Bind Inbox WinUSB Driver**, approve the UAC prompt, and select **Rescan** if **Driver Bound; Rescan Incomplete** appears (or restart Windows if **Restart Required** appears). For AT serial mode, check the COM port with `nsim.exe probe` and close any serial utility or vendor app holding it. Windows may detect a Mobile Broadband interface as `mbn` without a COM port. Some details will be unavailable. Keep the working driver.
 4. **On Linux or macOS**, run `nsim probe` (`lsusb` and `nsim probe` on Linux; `./nsim probe` on macOS). On WSL2, check USB attachment first and then kernel modules. See the [platform comparison](/en/reference/platform-support/).
 5. For Docker, compare the host results with `docker exec nsim /app/nsim probe`. If only the container misses the device, check the [mounts](/en/guides/deploy/install-docker/).
 
@@ -75,7 +75,7 @@ After a slot switch or power cycle, let the old session close and match the dete
 Reseating or redetecting a SIM can interrupt service. Phones and modems may register automatically, so check [roaming risks](/en/guides/devices/prevent-roaming-charges/) first. Wait until idle.
 
 1. **Wrong orientation, loose contact, or automatic resets exhausted (most common)**: remove the SIM, verify orientation, wipe the contacts, and reinsert firmly (try another USB port or hub if power noise is suspected). Then open the device's **Status** tab and click **Redetect SIM** under **SIM Card** to clear the retry counter and reread immediately.
-2. **SIM PIN or PUK lock is active**: if the banner shows **SIM Locked** (**PIN or PUK Required**), unlock the SIM directly in nSIM:
+2. **SIM PIN or PUK lock is active**: if the banner shows **SIM Locked** (**PIN or PUK Required**), unlock the SIM directly in nSIM: Swapping SIMs in the same slot clears any entered PIN. Check the active SIM before typing again.
 
    :::danger
    Never guess a PIN or PUK—even when the modem does not report remaining attempts. Exhausting PIN attempts locks the card until you enter the 8-digit PUK from your carrier, and **exhausting PUK attempts permanently blocks the physical SIM card** (**SIM Permanently Blocked**), requiring a replacement SIM.

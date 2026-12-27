@@ -36,7 +36,7 @@ nSIM 不提供紧急呼叫。离线也有基础号码表，还会结合已知的
 
 先打开设备「状态」页签，看顶部横幅和「VoWiFi 通话就绪」五段进度（「SIM」「接入」「隧道」「IMS」「注册」），**第一个没变绿的段就是卡住的地方**：
 
-- **运营商限制**。先向运营商确认这张卡的业务资格，补节点不能解除限制。
+- **运营商限制**。先向运营商确认这张卡的业务资格，补节点不能解除限制。nSIM 对归属中国大陆（MCC 460）的卡不启用 VoWiFi，换出口也无法解除限制。请用兼容模组走 [VoLTE](/guides/calls/enable-volte/)。
 - **横幅显示「VoWiFi 未建立」（出口不可用）**：找不到可用的出站节点、固定节点失效或缺少代理内核（无可用出口时 nSIM 不会自动改走直连）。点横幅旁的「设置出口」处理，各类出口报错的逐条修法见[VoWiFi 未建立，原因是没有可用出口](/troubleshooting/proxy/#vowifi-未建立原因是没有可用出口)。如果主机就在这张卡的归属国却报缺节点，先到「设置 › 设备接管」把「所在地区」选对。
 - **卡在「SIM」**：SIM 卡没就绪，先按[模组不出现或不识卡](/troubleshooting/modems-and-sim/)排查。
 - **对外终端身份不可用**。先确认已识别到卡，再核对[对外终端身份](/guides/devices/terminal-identity/)中的生效机型、备用值和全局机型。手填 IMEI 无效或缺少型号代码时见[机型规则](/reference/config-file/#vowifi)。
@@ -50,11 +50,12 @@ nSIM 不提供紧急呼叫。离线也有基础号码表，还会结合已知的
 先看设备「状态」页签里的「VoLTE 通话就绪」（五段依次是「SIM」「蜂窝」「承载」「注册」「语音」），再到「诊断 › VoLTE 排查」选择这台设备看具体状态：
 
 - **正在使用 VoWiFi**。关闭「飞行模式」会停止 VoWiFi 并恢复保存的「移动数据」设置。确认资费和开关后，再按[开启 VoLTE](/guides/calls/enable-volte/)操作。
-- **「VoLTE 缺少前提条件」**。主机侧 VoLTE 需要支持 QMAP 多路数据的兼容高通 QMI 模组：Linux 原生内核驱动已验证；无内核驱动的 Linux 容器、绑定 WinUSB 后的 Windows 与原生 macOS 也可经用户态 USB QMI 路径使用（实验性）。Windows 传统 COM + WWAN、MBIM 和纯 AT 模组不支持。Linux Docker 下已绑定内核驱动时，默认只读的 `/sys` 仍会挡住 QMAP（USB 恢复挂载无效），建议[直接在 Linux 上运行](/reference/platform-support/)。
+- **「VoLTE 缺少前提条件」**。主机侧 VoLTE 需要支持 QMAP 多路数据的兼容高通 QMI 模组：Linux 原生内核驱动已验证；无内核驱动的 Linux 容器、绑定 WinUSB 后的 Windows 与原生 macOS 也可经用户态 USB QMI 路径使用（实验性）。Windows 传统 COM + WWAN、MBIM 和纯 AT 模组不支持。Linux Docker 下已绑定内核驱动时，默认只读的 `/sys` 仍会挡住 QMAP（USB 恢复挂载无效），建议[直接在 Linux 上运行](/reference/platform-support/)。Apple Silicon 搭配移远 EC20 已实测主机侧 VoLTE 注册，其他 Mac 和模组组合仍需验证。
 - **注册成功却拨不出**。分别检查「语音」和「短信」，等「语音」显示「可用」。重连会中断通话，等空闲再点「重连」。
 - **「VoLTE 需要处理」**：运营商拒绝建立通话通道或注册（页面会给出原因码与自动重试时间）。持续被拒时联系运营商确认套餐已开通 VoLTE。
 - **「VoLTE 无蜂窝服务」**：模组还没驻上蜂窝网络，先按[有信号但不能上网](/troubleshooting/data-connection/)解决信号与驻网。
 - **卡在漫游状态下起不来**：漫游时是否提供 VoLTE 取决于归属运营商和当地网络协议，多数卡漫游时不开放 VoLTE，建议直接改用 [VoWiFi](/guides/calls/enable-vowifi/)。
+- **承载阶段失败**。漫游时探测可能计费。核对资费后可在「诊断 › VoLTE 排查」运行「核心网探测」。它会临时连接并查询运营商 IMS 服务器地址，结束后释放连接。探测成功后仍要看语音是否就绪。
 
 为避免模组和主机同时注册争抢来电，接管已识别的移远高通模组时，如果 AT 通道可用，nSIM 在 Linux 上，以及通过用户态 USB QMI 接入的 Windows 和 macOS 上，还会尝试关闭模组内置 IMS/VoLTE。Windows 传统 AT 串口与 WWAN 网卡模式会保留原有设置（不自动关闭也不自动恢复）。写入成功后需重启模组才能生效，停止接管不会还原。使用主机侧 VoLTE 时，请勿用 AT 命令手动打开内置 IMS；Windows 传统模式保留既有状态也不保证模组原生通话一定可用，请结合固件状态、运营商语音支持与 WASAPI 声卡排查。
 
@@ -75,7 +76,7 @@ EVS 仍属实验性。Linux（`amd64`、`arm64`、`armv7`）、Windows（`amd64`
 3. **手机切后台或锁屏**：手机浏览器退到后台或锁屏后，系统会挂起网页音频。用网页通话请保持 nSIM 在前台；需要后台和锁屏通话改用 Linphone。
 4. **仅模组原生通话无声**。
    - Windows 需要 WASAPI 唯一匹配模组的录音和播放设备。检查这两项，匹配失败时不会改用电脑默认麦克风或扬声器。
-   - macOS 需要已在「系统设置 › 隐私与安全性 › 麦克风」中允许 nSIM 使用麦克风，且模组已开启 USB 声卡。
+   - macOS 需要已在「系统设置 › 隐私与安全性 › 麦克风」中允许 nSIM 使用麦克风，且模组已开启 USB 声卡。用 `./nsim probe` 检查 USB 声卡。CoreAudio 无法唯一匹配时不会自动选择。
    - Linux 检查 USB 声卡和访问权限。Docker 对照[安装模板](/guides/deploy/install-docker/)核对 `/dev:/dev`，在现有规则里补缺少的 `c 116:* rwm`。
    - 写入固件不会因停止接管而还原。重启模组或重建容器会中断通话和代理，等空闲后再按声卡提示写入并重启。改挂载或权限后才需要重建容器。
 

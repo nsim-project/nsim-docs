@@ -9,18 +9,20 @@ Every call placed or answered through nSIM is logged under **Voice › Call Log*
 
 ## Enable Call Recording
 
-1. Open **Settings › Voice** (or go to **Voice** and click **More › Voice Settings**).
-2. Turn on **Call Recording**.
+Recording applies to new calls on all devices and SIMs. The other party receives no automatic notice. Obtain consent before enabling it.
 
-This switch applies to all devices and SIMs. Recording plays no notice or beep to the other party, so check local recording laws before turning it on. Turning the switch off does not delete existing recordings. To generate call transcripts automatically as well, see [Transcribe Calls with AI](/en/guides/system/ai-transcription/).
+1. Open **Settings › Voice** (or go to **Voice** and click **More › Voice Settings**).
+2. Under **Call Recording**, enable **Automatic Recording**.
+
+Turning recording off keeps existing files. For separate transcription settings, see [Transcribe Calls with AI](/en/guides/system/ai-transcription/).
 
 ## Search and Filter Calls
 
 In **Voice › Call Log**, calls are listed newest first, with trailing icons indicating whether a call has recordings or a transcript.
 
-![Call Log list with Filter by number input, All/Missed/Outgoing/Incoming filters, and recording and transcript icons on the first row](../../../guides/calls/images/call-records/records-list.png)
+![Call Log list with Filter by other party input, All/Missed/Outgoing/Incoming filters, and recording and transcript icons on the first row](../../../guides/calls/images/call-records/records-list.png)
 
-- **Search by number**: enter any fragment of a number (such as the last four digits) in **Filter by number** (on mobile, tap **Search by Number** first).
+- **Search by number**: enter any fragment of a number (such as the last four digits) in **Filter by other party** (on mobile, tap **Search by Number** first).
 - **Filter by type**: switch between **All**, **Missed**, **Outgoing**, and **Incoming**.
 - **Unread missed calls and Mark All Read**: new incoming missed calls show an unread dot and contribute to the **Voice** navigation badge and home-screen app badge. Opening a missed call marks it as read automatically, or click **Mark All Read** in the desktop header (**Mark All as Read** in the mobile bottom **More** menu) to clear all unread missed calls at once.
 - **Single-number history**: open any call's details and click **Show Only This Number** to list every call with that contact.
@@ -52,10 +54,10 @@ Deleting recordings and transcripts for a call **cannot be undone**, while the c
 1. Open the call details and click **Delete Recording and Transcript** (shown only when recordings or a transcript exist).
 2. Click **Delete** in the confirmation dialog.
 
-To remove only one side's WAV file, open **Settings › Voice › Call Recording**, expand **Recording Files**, and delete the specific file.
+**Settings › Voice › Call Recording › Recording Files** groups recordings by call. **Deleting a group permanently removes both sides of the call.** Download any track you want to keep first.
 
 ## Retention and Disk Usage
 
-- Call history and call recordings are kept indefinitely by default, while transcripts have a default retention period. Adjust all three under **Settings › Data & Backup › Data Retention**; see [Data Retention](/en/reference/settings/#data-retention).
+- Call history and call recordings are kept indefinitely by default, while transcripts are retained for 90 days by default. Adjust all three under **Settings › Data & Backup › Data Retention**; see [Data Retention](/en/reference/settings/#data-retention).
 - Call recordings also have a total storage cap (default `2 GiB`). Once exceeded, the oldest recording files are deleted automatically without interrupting any call currently being recorded.
 - Manual configuration backups exclude call recordings; to include them, see [Back Up Call Recordings Together](/en/guides/deploy/backup-restore/#back-up-call-recordings-together).

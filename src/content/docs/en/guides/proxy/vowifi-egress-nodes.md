@@ -40,7 +40,7 @@ For a carrier restriction, check eligibility first. For an automatic retry, chec
 
 Without any custom rules, nSIM automatically selects the healthiest node in each overseas SIM's home-country group and keeps the connection steady. For most setups, adding your nodes is all you need.
 
-When the host and SIM are in the same country, the **Auto** mode displays **Auto · Local direct** and connects straight out over the host network. If you still want that SIM to route through a proxy node, change its egress mode to **Nodes in a chosen country** and select its home country from the list.
+When the voice service’s home country matches the host’s **Region**, **Auto · Local direct** uses the host network. To use a node instead, choose **Nodes in a chosen country** and select its country.
 
 To override default routing, rules apply in three tiers—**SIM > Country > Default**—where higher tiers override lower ones. Per-SIM rules stay tied to the SIM even if you move it to another device or switch back to an eSIM profile later.
 
@@ -79,7 +79,7 @@ Under **Proxy › Outbound Proxies**, you can view every SIM's VoWiFi state and 
 | **Specific node** | Pins traffic to one chosen node (the node must have a detected exit country) |
 | **Direct** | Forces direct connections through the host network regardless of **Region** |
 
-When a target country has no available nodes or all nodes go down, nSIM stays waiting—it will never fall back silently to direct connections, borrow nodes from another country, or power on the cellular radio. It checks node health periodically in the background and brings VoWiFi up automatically once a node recovers.
+If all matching nodes are down, nSIM waits for a working exit and retries registration when one recovers. A generic MBIM modem may remain registered on a cellular network during the wait. Check roaming costs.
 
 ## Supported Node Protocols
 

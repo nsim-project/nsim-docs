@@ -7,7 +7,7 @@ sidebar:
 
 import { Badge } from '@astrojs/starlight/components';
 
-网页无法实现锁屏响铃。想在手机上像普通电话一样接听 nSIM 里的来电，可以启用 nSIM 内置的 SIP 网关，在手机上用免费的 SIP 客户端 Linphone 接入。每张卡会自动分配一个独立的 SIP 账号，来电时 Linphone 与打开着的网页同时响铃。
+手机锁屏后网页可能无法持续响铃。用 Linphone 接入 nSIM 的 SIP 网关，来电时手机和打开的网页都能响铃。每台模组有一个 SIP 账号，换卡或切换 eSIM 后沿用该账号。
 
 ## 开始之前
 
@@ -24,7 +24,7 @@ import { Badge } from '@astrojs/starlight/components';
 4. 点「保存网络配置」，并在主机防火墙上放行「SIP 端口」（UDP 与 TCP）和「媒体端口范围」（UDP）。
 5. 打开「启用 SIP 网关」开关，网关随即启动，下方出现「手机配置」「推送唤醒」「账号」「手机」等分组。
 
-你也可以在配置文件的 `sip_gateway` 段预设这些参数，见[配置文件](/reference/config-file/#sip_gateway)。
+普通接听用网页设置即可。对接 PBX 或配置 TLS、推送唤醒和可接管的留言机时，可用 `NSIM_SIPGW_PBX_CONFIG` 指定[独立配置文件](/reference/config-file/#sip_gateway)。
 
 账号较多时，尚未连接手机的账号会收在一起，展开后按对应的卡找账号。
 

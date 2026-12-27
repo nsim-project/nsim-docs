@@ -37,7 +37,7 @@ To give this SIM its own profile or backup IMEI, open [External Terminal Identit
 2. Turn on **VoWiFi** on the **Status** tab (or under **Calls** on the **SIM** tab). Because a card reader has no cellular radio, this is the only SIM policy switch.
 3. On the **SIM** tab, confirm **VoWiFi Egress** has an available route. If the SIM's home country matches the **Region** configured in **Settings › Managed Devices**, it shows **Auto · Local direct** and needs no proxy node. Other SIMs default to nodes in their home country and wait without connecting directly if none are available—see [Configure VoWiFi Egress Nodes](/en/guides/proxy/vowifi-egress-nodes/).
 
-Once connected, the status banner displays **VoWiFi · Connected** and **Connected via card reader and VoWiFi**.
+Check for **VoWiFi · Connected** and **Card reader online and ready for calls**.
 
 ![Card reader Status tab showing the VoWiFi · Connected banner above the SIM info, VoWiFi toggle, and VoWiFi Egress row](../../../guides/devices/images/card-reader/reader-status.png)
 
@@ -67,6 +67,8 @@ Stopping management **immediately disconnects** VoWiFi on this card.
 2. If you want to dedicate the entire card reader to another program, locate it under **Other Devices** afterward and click **Ignore**.
 
 ## Driver Modes and Automatic Hang Recovery
+
+PC/SC detection was verified with an SCR Prime on Apple Silicon. Checking for a card does not open it. Managing the card still requires exclusive access.
 
 On Linux, standard CCID USB card readers work directly with nSIM out of the box, and the Docker image bundles current versions of `pcscd` and `libccid` for models that need PC/SC drivers (for bare-metal Linux installs using a PC/SC-dependent reader, install the system `pcscd` and `libccid` packages). On Windows and macOS, nSIM accesses readers directly through native system PC/SC (`WinSCard` on Windows, built-in PC/SC on macOS) with hot-plug monitoring, multi-reader support, and no extra daemon to install; see [Supported Modems and Hosts](/en/reference/supported-modems/#usb-smart-card-readers). During large eSIM profile downloads, nSIM automatically extends reader command timeouts so slow flash writes do not prematurely reset a shared reader or drop active VoWiFi on another slot.
 

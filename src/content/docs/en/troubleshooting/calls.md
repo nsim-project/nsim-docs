@@ -28,9 +28,11 @@ On VoWiFi or VoLTE, the carrier can send early media (IMS `183`) before answer. 
 
 ## Blocked from Calling an Emergency Number
 
-To prevent accidental dials and avoid relying on an unstable modem or network path in an emergency, nSIM blocks emergency numbers worldwide. This restriction cannot be disabled—always place emergency calls from a regular phone.
+nSIM does not provide emergency calling. It blocks recognized emergency numbers but cannot cover every region. Use a regular phone in an emergency.
 
 ## VoWiFi Will Not Connect
+
+nSIM blocks VoWiFi for SIMs with a mainland China home network (MCC 460). Changing the exit cannot lift this restriction. Use [VoLTE](/en/guides/calls/enable-volte/) on a compatible modem.
 
 In **VoWiFi Troubleshooting**, check the **5-Step Diagnostic Chain**. For the first two steps check the exit and DNS, for the third check UDP ports 500 and 4500, and for the last two check SIM authentication and carrier registration. Reconnecting interrupts calls on this SIM. Wait until idle before choosing **Reconnect VoWiFi**.
 
@@ -50,11 +52,12 @@ VoWiFi over AT alone depends on firmware that can authenticate the SIM in **Airp
 Check the five stages of **VoLTE Call Readiness** (**SIM**, **Cellular**, **Bearer**, **Register**, **Voice**) on the device's **Status** tab, then select the device under **Diagnostics › VoLTE Troubleshooting** for details:
 
 - **VoLTE Unavailable · VoWiFi in Use**. Disabling **Airplane Mode** stops VoWiFi and restores the saved **Mobile Data** setting. Check data and roaming charges before [enabling VoLTE](/en/guides/calls/enable-volte/).
-- **VoLTE: Requirements Not Met**. Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP data channels—verified on Linux (`qmi_wwan`), and available experimentally via userspace USB QMI/QMAP on driverless Linux hosts, Windows (with WinUSB bound), and macOS. Traditional Windows WWAN (`wmbclass`), MBIM, and AT-only modems lack support. Under Linux Docker's default `usb.transport_mode: auto`, a read-only `/sys` can still block QMAP on modems bound to host kernel drivers (the USB recovery mount cannot fix this); prefer [native Linux](/en/reference/platform-support/).
+- **VoLTE: Requirements Not Met**. Host-side VoLTE requires a compatible Qualcomm QMI modem with QMAP data channels—verified on Linux (`qmi_wwan`), and available experimentally via userspace USB QMI/QMAP on driverless Linux hosts, Windows (with WinUSB bound), and macOS. Traditional Windows WWAN (`wmbclass`), MBIM, and AT-only modems lack support. Under Linux Docker's default `usb.transport_mode: auto`, a read-only `/sys` can still block QMAP on modems bound to host kernel drivers (the USB recovery mount cannot fix this); prefer [native Linux](/en/reference/platform-support/). Host-side VoLTE registration was verified on Apple Silicon with a Quectel EC20. Other Mac and modem combinations still need testing.
 - **Registered but cannot call.** Check **Voice** and **SMS** separately. Wait for **Voice** to show **Available**. Reconnecting interrupts calls, so wait until idle before choosing **Reconnect**.
 - **VoLTE Needs Attention**: the carrier refused the voice bearer or registration (the page displays the cause code and automatic retry time). If rejections persist, confirm VoLTE is provisioned on your plan with the carrier.
 - **VoLTE: No Cellular Service**: the modem is not registered on a cellular network yet; fix signal and registration under [Signal Present but No Mobile Data](/en/troubleshooting/data-connection/).
 - **Stuck while roaming**: VoLTE roaming depends on agreements between your home carrier and the visited network, and most SIMs do not get VoLTE while roaming. Switch to [VoWiFi](/en/guides/calls/enable-vowifi/) instead.
+- **Bearer setup stalls.** The probe can incur roaming charges. Check rates before running **Core Network Probe** in **Diagnostics › VoLTE Troubleshooting**. It opens a temporary connection, queries the carrier’s IMS server addresses and releases the connection. Check voice readiness separately.
 
 Simultaneous IMS registrations can compete for incoming calls: when managing a recognized Qualcomm-based Quectel modem with an available AT channel, nSIM on Linux—and on Windows and macOS connected via userspace USB QMI—tries to disable built-in IMS/VoLTE in firmware (successful writes take effect after a modem restart and persist after management ends), so avoid enabling built-in IMS manually when using host-side VoLTE. Traditional Windows AT serial and WWAN adapter mode does not support host-side VoLTE, so nSIM leaves built-in IMS/VoLTE untouched and does not automatically restore a previously disabled modem; leaving that state untouched does not guarantee modem native calls will work—check firmware state, carrier voice support, and WASAPI audio devices.
 
@@ -75,7 +78,7 @@ Check the most common causes from top to bottom:
 3. **Phone browser backgrounded or screen locked**: mobile operating systems suspend web audio when the browser leaves the foreground or the screen locks. Keep nSIM in the foreground for web calls, or switch to Linphone for background and lock-screen calling.
 4. **Only native modem calls are silent.**
    - Windows requires WASAPI to uniquely match the modem’s recording and playback devices. Check both. nSIM will not substitute the PC’s microphone or speakers.
-   - On macOS, confirm **Microphone** permission is granted for nSIM (`System Settings › Privacy & Security › Microphone`) and check `./nsim probe` for the modem's USB audio device.
+   - On macOS, confirm **Microphone** permission is granted for nSIM (`System Settings › Privacy & Security › Microphone`) and check `./nsim probe` for the modem's USB audio device. CoreAudio skips ambiguous device matches.
    - On Linux check USB audio detection and permissions. In Docker, verify `/dev:/dev` and add `c 116:* rwm` to the existing rules if missing. See the [installation example](/en/guides/deploy/install-docker/).
    - Firmware changes persist after management ends. Restarting the modem or recreating the container interrupts calls and proxies. Wait until idle before applying any audio change that requests a restart. Recreate the container only after mount or permission changes.
 
@@ -89,5 +92,5 @@ Check whether the problem occurs in the browser dialer or an external SIP client
 
 - **No nSIM tab is open in the foreground, or your phone is locked**: a web page cannot ring continuously on a locked phone screen, so closing the tab or locking the phone stops web ringing. Add a notification channel if you only need alerts, or switch to [Linphone](/en/guides/calls/linphone/) for native lock-screen ringing and answering (see [Answer Calls on Your Phone](/en/guides/calls/answer-on-phone/) for a comparison).
 - **Phone OS killed Linphone in the background**: open **Settings › Voice › Answer with Linphone**, confirm your phone is listed as online, and click **Test Push** to make sure push wake-up reaches it.
-- **Already on a call while Call Waiting is turned off**: the second caller hears a busy tone and you receive no alert. Read **Supplementary Services** on the device page and turn on **Call Waiting**; see [Configure Call Forwarding and Call Waiting](/en/guides/calls/call-forwarding/).
+- **Call Waiting is off during another call.** The caller may hear a busy tone or reach the busy forwarding destination. Check [call waiting and forwarding](/en/guides/calls/call-forwarding/).
 - **Forward Always or Bar All Incoming is enabled on the SIM**: calls are forwarded or rejected at the carrier before ever reaching nSIM, leaving no ring and no log entry. Check and disable those settings under **Supplementary Services**.

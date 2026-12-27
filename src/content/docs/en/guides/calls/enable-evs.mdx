@@ -13,7 +13,7 @@ import { Badge } from '@astrojs/starlight/components';
 
 ## Before You Begin
 
-- Automatic downloads of `evs-codec v0.2.3` cover Linux (`amd64`, `arm64`, `armv7`), Windows (`amd64`, `arm64`, `386`), and macOS (`arm64`, `amd64`). Both Mac builds match Linux byte for byte across 141 codec tests. On other Linux architectures supply a compatible binary yourself.
+- Automatic downloads of `evs-codec v0.2.3` cover Linux (`amd64`, `arm64`, `armv7`), Windows (`amd64`, `arm64`, `386`), and macOS (`arm64`, `amd64`). On other Linux architectures supply a compatible binary yourself.
 - The filesystem storing `data/` allows running binaries (not mounted `noexec` on Linux), or the downloaded component will fail to execute.
 
 You can also opt in during initial setup on the license terms step; see [Accept the License Terms](/en/guides/deploy/first-login/#accept-the-license-terms).
@@ -49,7 +49,7 @@ If your host has no internet access, or you want to use your own `evs-codec` bin
      evs_codec_path: /app/data/bin/evs-codec   # Linux bare metal: /opt/nsim/bin/evs-codec; macOS: /usr/local/lib/nsim/evs-codec; Windows: C:\ProgramData\nSIM\evs-codec.exe
    ```
 
-3. Restart nSIM, then still enable **EVS Codec** and confirm the prompt under **Settings › Voice › EVS Codec**.
+3. Restarting interrupts calls and proxies. Wait until idle, restart nSIM, then enable **EVS Codec** under **Settings › Voice**.
 
 When `evs_codec_path` is set, nSIM uses only that file without downloading anything, and **Source** shows **Config file**. If the file is missing, not executable, or built for the wrong architecture, **Status** shows **Unavailable**; fix the file and click **Check Again**.
 

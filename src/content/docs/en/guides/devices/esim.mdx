@@ -47,7 +47,7 @@ nSIM sizes writes automatically. QMI, MBIM and standard PC/SC normally use 240-b
 
 If the card rejects a larger chunk (`SW=6700`) before the profile package arrives, nSIM tries to cancel the session and retry once at 120 bytes. After fetching the package, it splits the same copy into smaller chunks in memory without requesting it again.
 
-**Wait before rescanning a single-use code if the result is unclear.** Refresh the list and check the transaction and **SM-DP+ Notifications** first. Retry only after confirming that installation failed and the code remains valid. See [Profile Download Fails](/en/troubleshooting/esim/#profile-download-fails).
+Switching devices on **Devices** keeps tracking the original download. Return to the original device after a disconnect. **Wait before rescanning a single-use code if the result is unclear.** Refresh the list and check the transaction and **SM-DP+ Notifications** first. Retry only after confirming that installation failed and the code remains valid. See [Profile Download Fails](/en/troubleshooting/esim/#profile-download-fails).
 
 A newly downloaded profile starts as **Not Enabled** and does not become active automatically.
 
@@ -75,6 +75,8 @@ Only disabled profiles that the carrier allows you to delete are eligible. If di
 :::
 
 Refresh to confirm the same SIM is selected and the target profile is disabled. If you just switched and the status is unclear, wait for the SIM to be ready again.
+
+**Memory Reset** can erase even the active profile and disconnect service. It is irreversible. Check reissue options, the selected scope and the last four digits of the chip EID. For a single profile, use the ICCID instead.
 
 1. Open the details of the profile you want to remove.
 2. Click **Delete Profile**.

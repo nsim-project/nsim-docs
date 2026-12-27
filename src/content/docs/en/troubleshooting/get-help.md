@@ -9,16 +9,15 @@ Gather the details below before opening a GitHub Issue or posting in the communi
 
 ## Export a Diagnostic Bundle First
 
-For almost all runtime problems (VoWiFi, VoLTE, calls, SMS, proxies, or device recovery), exporting a redacted diagnostic bundle is enough—you do not need to dig through logs or redact lines by hand:
+Keep raw logs, frontend records, command output and plaintext bundles local. Check the summary and any attachments before sharing.
 
 1. Open **Settings › Feedback & Logs** (or click **Diagnostic Bundle** on the **Diagnostics** page).
 2. Choose a **Time Range** covering when the issue happened, select the affected **Device**, and set **Export Mode** to **GitHub Encrypted**.
 3. Write a brief summary in **Problem Description**, then click **Generate and Download Bundle**.
-4. Once generated, click **Copy Safe Summary**, then click **Create GitHub Issue**. Paste the summary into the issue body and attach the downloaded bundle.
+4. **Create GitHub Issue** appears only when **GitHub Encrypted** produced an encrypted file. For a plaintext result, keep the file local and choose **Regenerate Encrypted GitHub Bundle**. Changing the selection alone leaves the downloaded file unchanged.
+5. Choose **Copy Safe Summary** and review the text locally. Check the outer zip for `bundle.zip.age`, `encrypted: true` in `triage-summary.json` and no plaintext logs. Review the visible summary and `README.txt` before manually attaching a verified encrypted bundle.
 
-:::note[GitHub Issue or Telegram group?]
-**GitHub Encrypted** bundles can only be decrypted by the maintainers—other users in the Telegram group cannot open them. Attach the encrypted bundle to a GitHub Issue; when asking in the Telegram group, paste the output from **Copy Safe Summary** along with masked screenshots.
-:::
+Opening **Create GitHub Issue** sends the original summary to GitHub in the URL. For edits, paste your revised text into a [blank issue](https://github.com/nsim-project/nsim-release/issues/new/choose). In a group chat, share a reviewed summary and masked screenshots.
 
 For details and instructions on inspecting an encrypted bundle yourself with the **One-Time Verification Key**, see [Export Diagnostic Bundles and Save Snapshots](/en/guides/system/diagnostics-bundle/).
 
@@ -26,10 +25,10 @@ For details and instructions on inspecting an encrypted bundle yourself with the
 
 | Problem | Include Alongside the Diagnostic Bundle |
 | --- | --- |
-| New modem compatibility, driver detection, or USB device missing | Run the hardware probe command `nsim probe --active --json` (Docker: `docker exec nsim /app/nsim probe --active --json`)—it contains no private data, outputting only model and driver info with no phone numbers or card IDs—and attach the JSON output; see [Detecting Hardware with `nsim probe`](/en/reference/supported-modems/#detecting-hardware-with-nsim-probe). |
-| UI bug or mobile display misalignment | Enable **Settings › Developer Options**, open **Diagnostics › Frontend Records** on the affected device, click **Export to File**, and include your phone model, OS version, launch mode, and keyboard/IME. |
-| Web UI will not open or startup failure | Output of `docker compose logs --tail 200` (binary install: `journalctl -u nsim -n 200`) and `curl -i http://127.0.0.1:6746/ready`. |
-| Unexpected behavior with no error message | Open **Diagnostics › More › Flight Records**, click **Save Snapshot Now**, then export a diagnostic bundle covering that timestamp. |
+| New modem, driver or USB detection | Start with `nsim probe --json` (Docker uses `docker exec nsim /app/nsim probe --json`). Review the [redacted report](/en/reference/supported-modems/#detecting-hardware-with-nsim-probe) and share only relevant model and driver details. |
+| Mobile or web UI | Open **Diagnostics › Frontend Records** with **Developer Options** enabled. Share a redacted excerpt with the phone model, OS and keyboard. |
+| Startup or access failure | Check `docker compose logs --tail 200` or `journalctl -u nsim -n 200` locally and report the error and `/ready` status without identifiers. |
+| Unexpected behavior with no error message | Open **Diagnostics › Flight Records**, click **Save Snapshot Now**, then export a diagnostic bundle covering that timestamp. |
 
 ## Describe the Symptoms Clearly
 
@@ -39,7 +38,7 @@ Include as many of these details as you can:
 
 - The **Version** line from **Settings › About** (already included in the safe summary).
 - What you did, what you expected, what actually happened, and any UI message copied verbatim.
-- Which device was affected (use the device ID shown in the web UI, not volatile interface names like `wwan0`).
+- A device nickname in place of its identifier.
 - Approximate time the issue occurred and whether it reproduces consistently.
 - The SIM's home country, carrier, and whether it is currently roaming.
 
@@ -58,7 +57,7 @@ Prefer the automatically redacted diagnostic bundle. Before taking screenshots, 
 
 ## Where to Get Help
 
-- Bug reports and modem compatibility feedback (recommended): generate a bundle under **Settings › Feedback & Logs** and click **Create GitHub Issue**, or go directly to [GitHub Issues](https://github.com/nsim-project/nsim-release/issues/new/choose).
+- For bug reports and compatibility feedback, use [GitHub Issues](https://github.com/nsim-project/nsim-release/issues/new/choose).
 - Private security vulnerability reports: submit via [GitHub Private Vulnerability Reporting](https://github.com/nsim-project/nsim-release/security/advisories/new)—do not disclose security details in public issues.
 - Releases and documentation source: [nsim-release](https://github.com/nsim-project/nsim-release) · [nsim-docs](https://github.com/nsim-project/nsim-docs).
 - Community group and announcements: Telegram group [t.me/nSIMGroup](https://t.me/nSIMGroup) and announcement channel [t.me/nSIMcc](https://t.me/nSIMcc) (also linked under **Settings › About** in the web UI).

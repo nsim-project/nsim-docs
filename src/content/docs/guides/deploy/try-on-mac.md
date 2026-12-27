@@ -5,12 +5,14 @@ sidebar:
   order: 4
 ---
 
-nSIM 现已提供原生 macOS 程序（实验性，支持 Apple Silicon 与 Intel，要求 macOS 13 及以上），免 root 直接使用 USB 读卡器与受支持蜂窝模组。如果需要 Linux 内核驱动或完整的 Linux 容器环境，仍可选用下方的 OrbStack 备选方案。
+macOS 13 及以上可直接运行 nSIM，支持 Apple Silicon 和 Intel。需要 Linux 内核驱动或容器时，可用下方的 OrbStack 方案。
 
 ## 原生 macOS 版（实验性）
 
+Apple Silicon 上已用移远 EC20 实测免 root 通过 IOKit 使用 QMI/QMAP 按卡代理、主机侧 VoLTE 注册和 CoreAudio 声卡识别，也用 SCR Prime 验证了 PC/SC 读卡器识别。Intel Mac 和实际 USB 语音通话仍需更多验证。
+
 :::caution
-Apple Silicon（`darwin/arm64`）和 Intel（`darwin/amd64`）均有原生程序。模组长时间运行和 CoreAudio USB 声卡通话仍在实测，尤其是 Intel Mac。
+当前发行程序尚未使用 Developer ID 签名，也未经 Apple 公证。
 
 用 USB QMI 接管已识别的移远高通模组时，如果 AT 通道可用，nSIM 会尝试写入「开机即飞行」并关闭模组内置 IMS/VoLTE（写入成功后需重启模组才能生效，停止接管不会还原）。境外卡请先按[防止漫游产生费用](/guides/devices/prevent-roaming-charges/)核对插卡顺序。
 :::
@@ -55,7 +57,7 @@ cd ~/nsim
 - **读卡器与模组**：USB 读卡器直连系统原生 PC/SC（不支持卡死自动 USB 复位）；受支持蜂窝模组免 root 经用户态 USB（IOKit，`auto` 或 `userspace`）接入；模组原生语音使用 CoreAudio 访问 USB 声卡，首次通话需在「系统设置 › 隐私与安全性 › 麦克风」允许 nSIM 使用麦克风。
 - **外置组件**：`sing-box` 代理内核与 `evs-codec`（v0.2.3 起）均支持在 macOS 双架构自动下载。
 - **休眠唤醒**：Mac 从完整休眠唤醒后，nSIM 会立即扫描到期的保号等定时自动化任务（忽略暗唤醒）；但合盖或休眠期间通话、VoWiFi、VoLTE 与代理仍会中断，需要持续在线请让 Mac 保持唤醒。
-- **应用内更新**：运行在 `.app` 应用包内时自动关闭原地更新以保护应用签名与系统麦克风授权，仅可验签检查新版本并按[手动升级](/guides/deploy/upgrade/#手动升级)从新版 `.dmg` 替换整个应用（`macos_app_bundle`）；独立程序通过目录与文件权限检查后支持验签应用内更新（由 LaunchAgent 托管时支持空闲自动安装，普通终端启动仅支持网页手动安装）。
+- **更新**。`.app` 只能检查更新，需[手动替换整个应用](/guides/deploy/upgrade/#手动升级)。独立程序通过权限检查后，可从网页安装更新。由 LaunchAgent 托管时，还能在空闲时自动安装。
 
 ## 用 OrbStack 运行 Linux 环境
 

@@ -24,7 +24,7 @@ Most home-LAN and self-hosted setups only need a handful of keys:
 
 | Item | Details |
 | --- | --- |
-| Path | In Docker deployments, `config/config.yaml` under your Compose directory (`/app/config/config.yaml` inside the container). In binary deployments, set by `-c` (defaults to `config/config.yaml` in the working directory; on Windows read-only folders, falls back to `%LOCALAPPDATA%\nSIM` or `%ProgramData%\nSIM`; on macOS without `-c`, uses the working directory when non-root and writable or already containing `config/config.yaml`, and otherwise defaults to `~/Library/Application Support/nSIM` for LaunchAgent, `/`, read-only folder, or `*.app` launches). Check **Config Path** under **Settings › About** for the configured path (relative when `-c` is omitted; on Windows or macOS desktop sessions, choose **打开数据目录** in the tray or menu bar to open the active data folder directly). |
+| Path | In Docker deployments, `config/config.yaml` under your Compose directory (`/app/config/config.yaml` inside the container). In binary deployments, set by `-c` (defaults to `config/config.yaml` in the working directory; on Windows read-only folders, falls back to `%LOCALAPPDATA%\nSIM` or `%ProgramData%\nSIM`; on macOS without `-c`, uses the working directory when non-root and writable or already containing `config/config.yaml`, and otherwise defaults to `~/Library/Application Support/nSIM` for LaunchAgent, `/`, read-only folder, or `*.app` launches). Check **Config Path** under **Settings › About** for the configured path (relative when `-c` is omitted; on Windows or macOS desktop sessions, choose **Open Data Folder** in the tray or menu bar to open the active data folder directly). |
 | Format and reload | YAML format; omitted keys take default values. Manual edits take effect after restarting nSIM (except items that support live updates from the UI). |
 | Unknown keys | Misspelled or unrecognized keys are logged with their full path to stderr and `logs/app.log` at startup without blocking startup. |
 | Permissions | Contains your login password and backup password. Restrict access to the user running nSIM (e.g., `600`), while keeping both the file and its parent directory writable by the nSIM process (creating the admin account, changing passwords, managing devices, and configuring the SIP gateway write back to this file). |
@@ -39,7 +39,7 @@ The following settings take their initial values from the configuration file. **
 | `devices`, `readers`, `ignored_*` | **Settings › Managed Devices**, the **Modem** or **Card Reader** tab in device details, network selection | Written back to the configuration file |
 | `vowifi.device_profile` | **Settings › Managed Devices › Default Terminal Profile** | Saving a built-in profile writes it to the file and clears `manufacturer`, `model`, `android_version`, and `build` |
 | `sip_gateway` | **Settings › Voice › Answer with Linphone** | Applies immediately without restart and writes back to `config.yaml` |
-| `backup` (except `dir`) | **Settings › Data & Backup › Scheduled Backup** | Applies immediately and saves to the database; matching keys in `config.yaml` are no longer read. `backup.dir` always comes from `config.yaml` |
+| `backup` (except `dir`) | **Settings › Data & Backup › Backup Schedule and Passphrase** | Applies immediately and saves to the database; matching keys in `config.yaml` are no longer read. `backup.dir` always comes from `config.yaml` |
 | `github_mirror` | **Settings › GitHub Mirrors** | Saves to the database; the `github_mirror` section in `config.yaml` is no longer read |
 
 The following settings live only in the database or browser and have no configuration keys.
@@ -99,7 +99,7 @@ Modem firmware changes made during management persist after you stop managing it
 | `modem_imei` | Modem IMEI used to identify the hardware at runtime. | None | Required when adding manually. |
 | `terminal_profile` | External profile for this modem. | Empty | Inherits the global default unless you specify a built-in profile ID. |
 | `terminal_imei` | Your own backup IMEI. | Empty | Used only for external protocols. Local device identification stays the same. |
-| `device_backend` | Control plane: `at`, `qmi`, or `mbim`. | `at` | Prefer switching in the UI; `qmi` / `mbim` must match the modem's actual driver. |
+| `device_backend` | Control plane: `at`, `qmi`, or `mbim`. Windows may detect `mbn` automatically. It is not a valid setting here. | `at` | Prefer switching in the UI; `qmi` / `mbim` must match the modem's actual driver. |
 | `disable_public_ip_redial` | Disable automatic redial recovery after consecutive public IP probe failures. | `false` | **Set to `true` for private-APN or zero-rated SIMs** that cannot reach the public internet, preventing a redial every 30 minutes. |
 | `operator_selection_mode` | Network selection mode: `automatic` or `manual`. | `automatic` | Prefer editing on the device's status page. |
 | `operator_selection_plmn` | PLMN code for manual selection (e.g., `"46001"`). | Empty | Applies only when `manual`. |
@@ -231,7 +231,7 @@ The Linux Docker example already mounts `/sys/devices:/hostsys/devices`. Pairing
 
 ## backup
 
-Automatic scheduled backups. Configure directly in **Settings › Data & Backup › Scheduled Backup** for live updates; once saved in the UI, all fields except `dir` are read from the database. See [Backup and Restore](/en/guides/deploy/backup-restore/).
+Automatic scheduled backups. Configure directly in **Settings › Data & Backup › Backup Schedule and Passphrase** for live updates; once saved in the UI, all fields except `dir` are read from the database. See [Backup and Restore](/en/guides/deploy/backup-restore/).
 
 | Key | Purpose | Default | Notes |
 | --- | --- | --- | --- |
@@ -270,6 +270,8 @@ Allows Linphone and other SIP clients to connect. Configure live under **Setting
 | `rtp_port_min`, `rtp_port_max` | Voice media port range. | `31000`, `31999` | Adjust for port conflicts or firewall rules. |
 | `advertise_host` | Server address written into SIP client provisioning configs. | Empty (first entry in `listen`) | Set if clients connect through a different IP or hostname. |
 
+For TLS, PBX trunks, push wake-up or voicemail with live pickup, set the environment variable `NSIM_SIPGW_PBX_CONFIG` to the absolute path of a separate JSON file with `"version": 1`. Ordinary Linphone setup needs no extra file. Keep referenced files under the same directory tree without symlinks. On Linux and macOS use `700` for directories and `600` for files. Save these files separately when migrating.
+
 ## yellow_pages
 
 Business directory for identifying incoming calls and SMS. All lookups happen locally; downloading the directory never uploads phone numbers.
@@ -303,7 +305,7 @@ Downloads carrier parameters and carrier logos on demand (sends only public netw
 
 Official Linux, Windows, and standalone macOS releases embed both official Ed25519 verification keys (`rel-2026-01` and `ch-2026-01`) and check GitHub Releases (`nsim-project/nsim-release`) out of the box. This section controls whether this deployment can update itself, where it checks, and how it starts the new binary. Change these keys only in `config.yaml` and restart. Neither the web console nor the API can edit them.
 
-The database stores **Check Automatically**, **Download Automatically**, **Install Automatically When Idle**, **Install Window**, **Update Channel**, and **Notify After Automatic Update**. Adjust them in [Settings › About › Software Update](/en/reference/settings/#software-update) (or toggle **自动更新** in the Windows system tray or macOS menu bar menu). On supported supervised hosts (`systemd`, `procd`, Windows tray, Windows Service, and macOS LaunchAgent `cc.nsim.agent`), all three automatic switches default to on once initial setup and the license terms are completed. Turn off **Install Automatically When Idle** anytime to control restarts manually. Windows always uses the `flat` layout and enforces NTFS ACL checks; macOS `*.app` bundles disable in-place self-updates (`macos_app_bundle`) while standalone macOS binaries check ownership and `0022` write permissions; see [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
+The database stores **Check Automatically**, **Download Automatically**, **Install Automatically When Idle**, **Install Window**, **Update Channel**, and **Notify After Automatic Update**. Adjust them in [Settings › About › Software Update](/en/reference/settings/#software-update) (or toggle **Auto-Update** in the Windows system tray or macOS menu bar menu). On supported supervised hosts (`systemd`, `procd`, Windows tray, Windows Service, and macOS LaunchAgent `cc.nsim.agent`), all three automatic switches default to on once initial setup and the license terms are completed. Turn off **Install Automatically When Idle** anytime to control restarts manually. Windows always uses the `flat` layout and enforces NTFS ACL checks; macOS `*.app` bundles disable in-place self-updates while standalone macOS binaries check ownership and `0022` write permissions; see [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
 
 | Key | Default | Effect |
 | --- | --- | --- |
