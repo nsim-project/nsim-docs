@@ -25,7 +25,8 @@ Managed native installations can update under **Settings › About › Software 
 
 - **[Native macOS](/en/guides/deploy/try-on-mac/)**. Testing on Apple Silicon with an EC20 covered rootless QMI/QMAP proxy traffic over IOKit, active probing, host-side VoLTE registration and CoreAudio device matching. PC/SC detection was verified with an SCR Prime. Current releases lack a Developer ID signature and Apple notarization. A `.app` bundle can check for updates but requires manual replacement of the whole app.
 - **[Dialer](/en/guides/calls/call-in-browser/)**. Carrier names stay visible beside their icons and wrap when needed. The four major mainland Chinese carriers now use localized names based on the SIM's home network and full aliases. A virtual operator or roaming SIM keeps its brand even when connected to a different network.
-- **Voice registration**. Fixed a problem starting the VoLTE core network probe. An update to the standalone IMS stack is planned for the v0.6 series, subject to the final release.
+- **Voice registration and call setup**. Fixed a problem starting the VoLTE core network probe. The standalone IMS stack `imsue` is now at v0.6.2. If sending a response to PRACK fails during call setup, the stack releases the sequence number first so it no longer treats a retransmission as a conflicting request (`491`).
+- **VoWiFi reconnection**. nSIM counts each connection failure only once. If the carrier asks nSIM to wait before retrying, the delay still applies when the same SIM reconnects. Switching SIMs does not carry the delay over to the new SIM.
 
 ### Feedback and Everyday Use
 

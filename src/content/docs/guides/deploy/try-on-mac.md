@@ -35,8 +35,6 @@ mkdir -p ~/nsim &&
 install -m 0755 "$bin" ~/nsim/nsim
 ```
 
-如需同时支持两种芯片的 Universal `nSIM.app` 和 `.dmg`，可参考源码仓的 `deploy/macos/README.md` 与 `package-app-dmg.sh` 自行组装。
-
 ### 启动、数据目录与菜单栏
 
 在专用目录中启动 nSIM：
