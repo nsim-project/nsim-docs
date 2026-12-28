@@ -9,29 +9,22 @@ sidebar:
 
 See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for availability and downloads.
 
-A Quectel EC20 on a Mac has been tested for per-SIM proxy traffic and VoLTE registration. On desktop and mobile, open a device from the list, compare **All Devices Data Usage** or check **Connection Stability** to see when VoWiFi dropped.
+### New & Platform Support
 
-### Before You Upgrade
+- **[Native macOS](/en/guides/deploy/try-on-mac/) hardware support**: Verified live Quectel EC20 modem and PC/SC reader support on Apple Silicon, including device detection, automatic USB audio matching, data proxy, and VoLTE registration, plus a fix for macOS DMG packaging. (macOS builds are not yet Apple-signed or notarized.)
 
-:::caution
-Restarting interrupts calls, SMS processing and proxy connections. [Export an encrypted backup](/en/guides/deploy/backup-restore/) under **Settings › Data & Backup** and keep its passphrase. For an offline copy, stop nSIM first and save `config` and all of `data`, including `data/secrets/master.key`.
-:::
+### UI & Experience Improvements
 
-Upgrading from v0.0.9 preserves the configuration, license acceptance and database schema (`92`). You can return to v0.0.9 with the current database. **A direct upgrade from v0.0.8 or earlier runs intervening migrations.** Read the rollback requirements below before upgrading.
+- **Simpler Devices page**: Removed the multi-modem Fleet Matrix view so desktop and mobile consistently default to the clean device list, while keeping All-Device Traffic and Connection Stability views intact.
+- **Polished [Voice Dialer](/en/guides/calls/call-in-browser/)**: Always displays carrier names in the device selector and fixes input vertical alignment, cursor glitches, and typing jump.
+- **Consistent carrier names**: Mainland China's four major carriers now follow the active Chinese or English UI language cleanly without affecting roaming or MVNO SIM labels.
+- **70+ visual & interaction fixes**: Refined layouts, touch targets, modals, and contrast across desktop, tablet, and mobile—including SMS reply first-character jump, landscape QR overflow, and narrow-screen clipping.
 
-Managed native installations can update under **Settings › About › Software Update**. Once released, Docker users can switch to `ghcr.io/nsim-project/nsim:0.1.0`. Manual binary and image replacements create no in-app rollback point. See [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
+### Voice, VoWiFi & Diagnostics Fixes
 
-### Devices and Calls
-
-- **[Native macOS](/en/guides/deploy/try-on-mac/)**. Testing on Apple Silicon with an EC20 covered rootless QMI/QMAP proxy traffic over IOKit, active probing, host-side VoLTE registration and CoreAudio device matching. PC/SC detection was verified with an SCR Prime. Current releases lack a Developer ID signature and Apple notarization. A `.app` bundle can check for updates but requires manual replacement of the whole app.
-- **[Dialer](/en/guides/calls/call-in-browser/)**. Carrier names stay visible beside their icons and wrap when needed. The four major mainland Chinese carriers now use localized names based on the SIM's home network and full aliases. A virtual operator or roaming SIM keeps its brand even when connected to a different network.
-- **Voice registration and call setup**. Fixed a problem starting the VoLTE core network probe. The standalone IMS stack `imsue` is now at v0.6.2. If sending a response to PRACK fails during call setup, the stack releases the sequence number first so it no longer treats a retransmission as a conflicting request (`491`).
-- **VoWiFi reconnection**. nSIM counts each connection failure only once. If the carrier asks nSIM to wait before retrying, the delay still applies when the same SIM reconnects. Switching SIMs does not carry the delay over to the new SIM.
-
-### Feedback and Everyday Use
-
-- **[Diagnostic bundles](/en/guides/system/diagnostics-bundle/)**. Choose **GitHub Encrypted** under **Settings › Feedback & Logs**. **Create GitHub Issue** appears only after a successful encrypted GitHub export. Keep plaintext local and regenerate an encrypted bundle before attaching it manually.
-- **Mobile controls**. The SMS reply field stays in place as you type the first character. ODSA improves number masking and landscape QR scanning. Proxy navigation fits narrow screens and editing automation parameters is less likely to select an adjacent row.
+- **More reliable calling & VoWiFi**: Upgraded the built-in IMS voice stack for smoother call setup and reconnection, isolated per-SIM VoWiFi retry waits across SIM swaps, and improved E911 provider suggestions.
+- **Fixed VoLTE diagnostics**: Resolved an error that prevented VoLTE diagnostic probes from starting.
+- **Safer [diagnostic bundle](/en/guides/system/diagnostics-bundle/) sharing**: Under **Settings › Feedback & Logs**, the GitHub issue shortcut now appears only when an encrypted bundle was actually generated, preventing accidental plaintext uploads and adding one-click encrypted regeneration.
 
 ## v0.0.9
 
