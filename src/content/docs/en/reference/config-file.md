@@ -186,6 +186,8 @@ Controls routing between OS kernel modem drivers and nSIM's built-in userspace U
 | --- | --- | --- | --- |
 | `transport_mode` | Global USB transport mode: `auto`, `kernel`, or `userspace`. | `auto` | `auto` keeps already-bound Linux kernel drivers (`qmi_wwan`, `cdc_mbim`, `option`) and uses userspace USB only for unbound Linux modems or supported vendor interfaces on Windows (WinUSB) and macOS (never touching USB audio interfaces). `kernel` forces OS kernel drivers only as an immediate fallback. `userspace` prefers userspace USB AT/QMI/QMAP/MBIM. Can be overridden per modem via `devices[].usb_transport_mode`. |
 | `qmap_version` | Userspace USB QMAP multiplexing version: `auto`, `v1`, or `v5`. | `auto` | `auto` defaults to `v1` and can negotiate `v5` when needed. If firmware rejects `v5`, nSIM retries `v1`. |
+| `winusb_auto_suspend` | WinUSB selective suspend on managed Windows modems (`v0.1.1+`) | `system` | `system` leaves the driver policy alone. `enabled` allows idle suspend and `disabled` asks the driver to prevent it. Windows may ignore the request. |
+| `winusb_suspend_delay_ms` | Idle delay in milliseconds (`v0.1.1+`) | `0` | Zero keeps the driver’s delay. Only `enabled` accepts a nonzero value. |
 
 ## usb_recovery and recovery
 
@@ -323,7 +325,7 @@ Applies only to uniquely bound managed Windows WWAN interfaces on native Windows
 
 | Key | Purpose | Default | Notes |
 | --- | --- | --- | --- |
-| `experimental_disable_default_routes` | When running with Administrator privileges, disables default routes on the single managed WWAN interface and restores the previous value on disconnect or normal shutdown. | `false` | Experimental and not yet verified on physical Windows hardware (including compatibility with card-bound egress). Cannot auto-restore after forced process termination or power loss. |
+| `experimental_disable_default_routes` | When running with Administrator privileges, disables default routes on the single managed WWAN interface and restores the previous value on disconnect or normal shutdown. | `false` | Experimental and not yet verified on physical Windows hardware (including compatibility with card-bound egress). From the upcoming `v0.1.1` release, after an unexpected exit nSIM rechecks the SIM, adapter and settings on startup and only undoes changes it can verify as its own. |
 
 ## Command-Line Flags and Subcommands
 

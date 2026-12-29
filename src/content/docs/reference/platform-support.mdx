@@ -1,158 +1,246 @@
 ---
 title: 平台支持与功能限制
-description: 对比 Linux、Windows、WSL2、Docker 和 Mac 上的读卡器、模组联网、通话、USB 恢复与更新方式。
+description: 按功能查 Linux、Windows 和 macOS 的最低 nSIM 版本，比较原生程序、Docker、NAS、OpenWrt、WSL2 和 OrbStack 的硬件要求与更新方式。
 sidebar:
   order: 2.5
 ---
 
 import { Badge } from '@astrojs/starlight/components';
 
-## 怎么选平台
-
-- **只用 VoWiFi 收短信、打电话**，优先选 USB 读卡器，配现有的 Linux NAS、[Windows 电脑](/guides/deploy/install-windows/)或 [Mac](/guides/deploy/try-on-mac/)。读卡器没有蜂窝射频，不会驻网。通话和短信仍可能按套餐收费。
-- **需要主机侧 VoLTE、QMI 联网或长期无人值守**，优先在常开的 Linux 主机上[直接运行二进制文件](/guides/deploy/install-binary/)。先核对[模组型号](/reference/supported-modems/)和驱动。
-- **已有 Linux Docker 环境**，可用 [Compose](/guides/deploy/install-docker/) 管理版本。只有 Mac 时，可先试[原生 macOS 版](/guides/deploy/try-on-mac/)（实验性），需要 Linux 内核驱动时再改用 OrbStack。
-- **只有 Windows 电脑**，优先用 `nsim.exe`。需要 Linux 驱动时先试 WSL2 默认内核，核对缺少的模块后再考虑自定义内核。
+只想让已开通 VoWiFi 的海外卡收短信、接电话，三种系统都可以配 [USB 读卡器](/guides/devices/card-reader/)。要用卡里的流量、接入蜂窝网络或打模组原生电话，必须换成[兼容模组](/reference/supported-modems/)。
 
 ## 平台速查
 
-表中「支持」以硬件兼容为前提。「有条件」需另核对驱动或权限。「实验性」表示尚缺完整的真机验证。最后一列指在 nSIM 内安装更新和回退。
-
-| 运行环境 | USB 读卡器 | 模组联网与代理 | 主机侧 VoLTE | 应用内更新与回退 |
-| --- | --- | --- | --- | --- |
-| Linux 原生 | 支持 | 支持 | 有条件，需 QMAP | 支持 |
-| Linux Docker | 支持 | 有条件，检查 QMI 模式或用户态 USB | 有条件，受 `/sys` 限制或用户态 USB | 不支持 |
-| Windows 原生 | 支持 | 有条件，需 WWAN 或 WinUSB（实验性） | 经 WinUSB QMI <Badge text="实验性" variant="caution" /> | 支持 |
-| macOS 原生 <Badge text="实验性" variant="caution" /> | 支持 | 经用户态 USB（实验性） | 经用户态 USB QMI <Badge text="实验性" variant="caution" /> | 独立二进制支持；`.app` 仅检查 |
-| Windows WSL2（默认内核） | 需透传 | 看内核模块 | 需驱动和 QMAP | 同 Linux 原生 |
-| Windows WSL2（自定义内核） | 需透传 | 需匹配模块 | 需实测 QMAP | 同 Linux 原生 |
-| Windows Docker Desktop | 需透传 | 不推荐 | <Badge text="实验性" variant="caution" /> | 不支持 |
-| macOS（OrbStack 虚拟机 / Docker） | 需透传 | 看驱动与容器权限 | 需 QMAP 和写权限 | 仅虚拟机内直接运行时支持 |
-
-主机侧 VoLTE 需要支持 QMAP 多路数据的兼容高通 QMI 模组：Linux 原生内核路径已验证；无内核驱动的 Linux 容器、绑定 WinUSB 后的 Windows 与原生 macOS 也可经用户态 USB QMI 路径使用（实验性）。表中的「需透传」指 Linux 必须能实际访问由宿主机转交的 USB 设备。
-
-## 13 个发布目标
-
-| 平台 | Tier-1 主力支持 | Tier-2 实验性 |
+| 你想做什么 | 推荐方案 | 容易忽略的限制 |
 | --- | --- | --- |
-| Linux | `amd64`、`arm64` | `armv7`、`armv6`、`386`、`riscv64`、`ppc64le`、`loong64` |
-| Windows | `amd64`、`arm64` | `386` |
-| macOS | — | `darwin/arm64`、`darwin/amd64` |
+| 长期使用主机侧 VoLTE | Linux 原生程序配高通 QMI 模组 | 还要支持 QMAP 多路数据，只有 AT 串口或 MBIM 不够 |
+| 用 NAS 共享卡的流量 | Linux Docker 或 Compose | 先确认容器能找到模组。读卡器没有蜂窝无线电，不能提供流量 |
+| 在 Windows 上用已有模组 | 已有可用驱动时用串口和系统移动宽带（WWAN） | 缺驱动的兼容接口可试 WinUSB。只有 USB 声卡时还不能拨号 |
+| 在 Mac 上按卡开代理 | 原生程序通过 USB 直接收发数据 † | 不会给 macOS 添加蜂窝网卡。需要 Linux 网卡驱动可用 OrbStack |
+| 让程序空闲时自己升级 | Linux 服务、Windows 托盘或服务、Mac 独立程序配 LaunchAgent | Docker 换镜像，Mac 的 `.app` 换整个应用包 |
 
-容器镜像覆盖除 `loong64` 外的 7 种 Linux 架构。`linux/arm64` 二进制跳过 UPX 压缩，适配 4 KB、16 KB 和 64 KB 内存页。
+各平台列出的版本号是该功能的**最低 nSIM 版本**。— 表示这条路径不可用，† 表示[实验性或仍待更多真机验证](/concepts/maturity/)，默认关闭的功能另有说明。**`v0.1.1+` 是待发布版本**，下载前请核对[版本更新日志](/reference/release-notes/)和[发行包](https://github.com/nsim-project/nsim-release/releases)。
 
-## Linux 原生
+功能表按运行 nSIM 的系统划分。WSL2、OrbStack 和 Linux 容器都看 Linux 列，再叠加 USB 透传、驱动和容器权限限制。在手机或另一台电脑上打开网页不会改变这些条件。
 
-直接在 Linux 主机、虚拟机或 OpenWrt 上运行，功能最全。建议预留 512 MiB 可用内存。
+## 部署方式与架构
 
-- **模组与读卡器**。支持 AT、QMI、MBIM（含 USB 和 PCIe MHI）。按设备选用 `option` 或 `cdc_acm` 串口驱动、`qmi_wwan` 或 `cdc_mbim` 网卡驱动。读卡器可以直连 USB CCID，也可以用 PC/SC（`pcscd` 和 `libccid`）。只有 Linux 直连 CCID 才能在读卡器卡死时自动尝试 USB 复位。仅靠 AT 联网时，只支持[特定 EC200U 固件和网卡组合](/reference/supported-modems/)。
-- **通话**。[主机侧 VoLTE](/guides/calls/enable-volte/) 需要兼容的高通 QMI 模组，模组和驱动都要支持 QMAP 多路数据。模组原生通话另用 ALSA 的 USB 声卡（`snd_usb_audio`）。
-- **虚拟机**。USB 端口恢复和外接集线器低速提醒取决于 Linux 实际能看到的控制器、集线器和端口。KVM 透传整块 PCIe USB 控制器可以保留这些信息，只透传单个设备时可能看不到物理端口。
-- **更新**。用 `systemd` 或 OpenWrt 的 `procd` 托管可在空闲时自动安装。直接从终端启动时，空闲自动安装停用，能否在网页手动安装仍看目录权限和环境检查。新版在 120 秒内未通过健康检查会自动回退。通过后仍可[手动回退](/guides/deploy/upgrade/)到上一版，最长保留 7 天，提前更新则以那次更新为限。
+| 平台 | 主力架构 | 其他架构 † | 最低版本 |
+| --- | --- | --- | --- |
+| Linux 单文件（8 种） | `amd64`、`arm64` | `armv7`、`armv6`、`386`、`riscv64`、`ppc64le`、`loong64` | `v0.0.1+` |
+| Linux 镜像（7 种） | `amd64`、`arm64` | 同上，去掉 `loong64` | `v0.0.1+` |
+| Windows 单文件（3 种） | `amd64`、`arm64` | `386` | `v0.0.3+` |
+| macOS 13 及以上（2 种） | — | Apple Silicon 用 `arm64`，Intel 用 `amd64` | `v0.0.8+` |
 
-### 蜂窝彩信下载 <Badge text="实验性" variant="caution" />
+### Linux 主机、软路由与 NAS
 
-独立下载通道还需要 Linux、QMI、QMAP 和运营商的彩信 APN。没有这条通道时，仍可能经 VoWiFi 或短信收到彩信通知。通过 AT 发送文字彩信是另一项能力，只在移远 EC20 等部分型号上验证过。
+建议预留 512 MiB 可用内存。`v0.0.8+` 的 Linux `arm64` 程序适配 4 KB、16 KB 和 64 KB 内存页。`loong64` 只有独立程序，尚缺真机验证。`riscv64` 实体模组、`ppc64le` 原生声卡通话也待验证。没有 `mips`、`mipsle` 或大端版本。
 
-### 架构与组件
+| 部署方式 | 最低版本 | 适合谁 | 硬件访问与维护 |
+| --- | --- | --- | --- |
+| [直接运行单文件](/guides/deploy/install-binary/) | `v0.0.1+` | 先试设备或需要完整 Linux 驱动 | 8 种架构，直接访问串口、控制口、网卡和声卡。终端运行时不自动安装更新 |
+| systemd 服务 | `v0.0.1+` | 常开小主机 | 同一程序，服务账号要能打开设备并写入数据目录。支持开机启动 |
+| OpenWrt / procd | `v0.0.1+` | USB 口和存储空间充足的软路由 | 按 CPU 选 Linux 程序，核对固件里的 USB 和网卡驱动。只读系统分区不适合原地更新 |
+| Docker 单容器 | `v0.0.1+` | 习惯用 `docker run` 或 NAS 面板 | 7 种镜像架构，需自行配置设备权限、主机网络和数据挂载 |
+| [Docker Compose](/guides/deploy/install-docker/) | `v0.0.1+` | 多设备、经常重建容器 | 同一镜像，便于保留设备规则和挂载。PCIe MHI 可能还需单独授权 |
+| 飞牛、群晖、Unraid 等 Linux NAS | `v0.0.1+` | 想沿用现有容器环境 | 按上两行选镜像。关键是面板能否放行 USB、热插拔和主机网络，具体机型需实测 |
 
-提供 `amd64`、`arm64`、`armv7`、`armv6`、`386`、`riscv64`、`loong64` 和 `ppc64le` 程序。不支持 `mips`、`mipsle`、`mips64`、`s390x` 和大端架构。
+**容器能看到设备，却连不上网**时，先看宿主机是否已加载 `qmi_wwan` 或 `cdc_mbim`。默认 `auto` 保留已绑定的驱动。Docker 的只读 `/sys` 可能挡住 QMI 模式切换或 QMAP 配置，此时优先用 Linux 原生程序。没有绑定驱动时，兼容模组可试用户态 USB。
 
-- `armv6`、`armv7` 和 `386` 不含飞书通知。前两者的近期诊断日志内存上限为 16 MiB，`386` 和其他架构为 32 MiB。
-- 只有 `amd64`、`arm64` 和 `armv7` 可自动下载 `evs-codec`。其他 Linux 架构如需 EVS，要自行准备兼容组件。
+- 保留 `/dev:/dev`、`./data:/app/data` 和示例中的设备规则。仅映射一个串口，重插后端口名可能改变。数据盘要支持本地文件权限和执行程序，`noexec` 会挡住 `sing-box` 和 `evs-codec`。
+- Compose 的 `/sys/devices:/hostsys/devices` 挂载配合 [`usb_recovery.sysfs_write_root`](/reference/config-file/#usb_recovery-与-recovery) 设为 `/hostsys`，只用于端口恢复和自动休眠控制，不能解决 QMI 写入问题。
+- `v0.0.8+` 在容器内存限额至少为 64 MiB 时，默认取限额的 75% 作为程序内存软上限。手动指定的 `GOMEMLIMIT` 优先。
 
-#### 待验证的硬件组合 <Badge text="实验性" variant="caution" />
+### Windows 电脑与服务
 
-`loong64` 只有二进制文件，未做真机验证。`riscv64` 尚未实测实体模组，`ppc64le` 的原生声卡通话也待实测。长期使用前先验证所需功能。
+[Windows 原生程序](/guides/deploy/install-windows/)适用于 Windows 10 或 Windows Server 2016 及以上。优先选 Windows 10 / 11，Server 上的[系统移动宽带支持](https://learn.microsoft.com/en-us/windows/win32/api/mbnapi/nn-mbnapi-imbninterfacemanager)尚不确定。三种架构使用同一套运行方式。
 
-## Linux Docker
+| 运行方式 | 最低版本 | 适用场景 | 设备与更新 |
+| --- | --- | --- | --- |
+| `nsim.exe` 单文件 | `v0.0.3+` | 临时运行、命令行排查 | 用 `nsim.exe probe` 核对端口和声卡。无托管时不自动安装更新 |
+| 桌面托盘 | `v0.0.3+` | 登录后常驻，随时打开网页 | 沿用当前账号权限，可从托盘检查更新 |
+| Windows 服务 | `v0.0.3+` | 无人登录也要运行 | 服务账号需要设备和目录权限，应用内安装还要能查询、停止和启动自身服务 |
 
-- **联网与通话**。Docker 默认将 `/sys` 挂为只读。对于已绑定宿主机内核驱动的模组，默认 `usb.transport_mode: auto` 会继续保留内核路径（不会因 `/sys` 只读自动切换），因此需要切换 QMI 接口模式或配置 QMAP 主机侧 VoLTE 时仍可能受阻；这类场景优先用 Linux 原生安装，避免把整个 `/sys` 开放为可写。如果宿主机（如部分 NAS）缺少 `qmi_wwan` 内核驱动、模组处于未绑定驱动状态，默认 `auto` 模式现可经纯 Go 用户态 USB 接入受支持模组（实验性）。**手动将 `usb.transport_mode` 改为 `userspace` 会分离原有内核驱动并可能中断已有连接，请在空闲并确认风险后再操作。**
-- **内存上限**。容器设置了 cgroup 内存限额（64 MiB 及以上）时，nSIM 启动会自动按限额的 75% 设定 Go 内存软上限（显式配置 `GOMEMLIMIT` 时以你的设置为准）。
-- **USB 恢复**。官方 Compose 已挂载 `/sys/devices:/hostsys/devices`。在 `config.yaml` 中配套设置 `usb_recovery.sysfs_write_root` 为 `/hostsys`，仅供 USB 端口恢复和控制自动休眠，无法解决上述 QMI 写入问题。宿主机 udev 规则只能处理自动休眠。
-- **设备和存储**。保留完整的 `/dev:/dev` 和 `./data:/app/data` 挂载。示例的五条设备规则覆盖常见 USB 串口、控制口、读卡器和声卡，PCIe MHI 可能还需额外授权。数据目录用支持 POSIX 权限和执行程序的本地文件系统，`noexec` 会阻止下载的 `sing-box` 和 `evs-codec` 运行。
-- **连接卡住**。`network_mode: host` 下容器可能连到宿主机的 `qmi-proxy`。重启它可能中断其他模组的连接，确认空闲后再在宿主机上重启这个进程。
-- **更新与回退**。容器没有应用内自动安装和 7 天回退，也没有 `loong64` 镜像。重建容器会中断通话和代理，等空闲后选定目标镜像标签，再运行 `docker compose pull && docker compose up -d`。
+建议用本地 NTFS。未指定 `-c` 且工作目录没有 `config\config.yaml` 时，若安装目录只读，托盘和服务分别改用 `%LOCALAPPDATA%\nSIM` 和 `%ProgramData%\nSIM` 存放数据，不能原地更新。
 
-## Windows 原生
+### macOS 原生 <Badge text="实验性" variant="caution" />
 
-[托盘程序和 Windows 服务](/guides/deploy/install-windows/)都使用 `nsim.exe`。运行环境下限为 [Windows 10 或 Windows Server 2016](https://go.dev/wiki/MinimumRequirements)，推荐 Windows 10 / 11。Windows 7、8、8.1 和 Server 2012 R2 及更早版本不支持。[微软的 MBN 文档](https://learn.microsoft.com/en-us/windows/win32/api/mbnapi/nn-mbnapi-imbninterfacemanager)未列出受支持的 Server 版本，不能保证服务器上可用蜂窝数据。
+[Mac 独立程序](/guides/deploy/try-on-mac/)和应用包都能常驻菜单栏，都通过系统 PC/SC 访问读卡器，通过 IOKit 访问兼容模组。两种架构均不需为此安装内核扩展。
 
-### 插卡与接管前
+| 运行方式 | 最低版本 | 适用场景 | 更新与目录 |
+| --- | --- | --- | --- |
+| 独立程序 | `v0.0.8+` | 终端运行或用 LaunchAgent 托管 | 普通终端可从网页安装，空闲自动安装需要 LaunchAgent。启用登录自启前先核对工作目录 |
+| 菜单栏 `.app` | `v0.0.8+` | 习惯从「应用程序」启动 | 默认数据在 `~/Library/Application Support/nSIM`。只检查更新，整包替换以保留应用签名和麦克风授权 |
+| DMG 安装镜像 | `v0.1.0+` | 发行页提供镜像时使用 | 打开镜像，把 `.app` 拖到「应用程序」。没有镜像时选对应芯片的独立程序 |
+
+当前发行程序未经 Developer ID 签名和 Apple 公证。第一次打开若被拦截，先确认下载来源和校验和，再按 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)到「系统设置 › 隐私与安全」确认「仍要打开」。
+
+**实测范围** 在 Apple Silicon 上，`v0.1.0` 搭配移远 EC20 已验证免 root 按卡代理、主机侧 VoLTE 注册和 CoreAudio 声卡识别，用 SCR Prime 验证了 PC/SC 识别。实际 USB 语音通话、直连 CCID、Intel Mac 和其他模组的长期运行仍待验证。
+
+### 在 Windows 或 Mac 上运行 Linux <Badge text="实验性" variant="caution" />
+
+**透传会让宿主机暂时失去设备，可能打断通话和联网。** 空闲后再操作。以下方案从 `v0.0.1+` 起使用与虚拟机架构匹配的 Linux 程序或镜像。透传后用 `nsim probe` 核对 Linux 实际看到的端口、网卡和声卡。
+
+| 环境 | USB 与驱动 | 局限与替代方案 |
+| --- | --- | --- |
+| WSL2 默认内核 | [usbipd-win](https://learn.microsoft.com/en-us/windows/wsl/connect-usb) 的 `bind` 只共享，`attach` 才交给 Linux | 重启或唤醒可能丢失透传，Windows 重新接管。先查 `option`、`qmi_wwan`、`cdc_mbim` 和 `snd_usb_audio` |
+| WSL2 自定义内核 | 缺驱动或 QMAP 时可另配内核和匹配模块 | 无 Windows 托盘。USB/IP 可能隐藏物理端口，开机挂载和局域网访问需自行配置 |
+| Windows Docker Desktop | WSL2 透传后还需把设备交给容器 | 切换 eSIM 后设备可能消失。主机网络也不能直接控制 Windows 网卡，优先用 `nsim.exe` |
+| OrbStack 2.2.3+ Linux 虚拟机 | 将 USB 交给 Linux，直接运行单文件 | 需要 Linux 网卡或自动更新时选它，配 systemd 托管 |
+| OrbStack Docker | 同样透传，再按 Linux Compose 授权 | `/sys` 默认只读，更新靠换镜像。模组 USB 声卡通话待实测 |
+
+Mac 合盖休眠可能中断通话、代理和 USB 透传。若 OrbStack 仍显示 `attached` 但 Linux 看不到设备，先在空闲时重新透传。**多模组自动恢复可能连正常设备也一起断开。** 能接受中断时才按 [OrbStack 指南](/guides/deploy/try-on-mac/)挂载 `/opt/orbstack-guest:/opt/orbstack-guest:ro`。这里停用 Linux USB 复位和端口重启，以免设备从虚拟机消失。
+
+## 硬件接入与驱动
 
 :::caution
-Windows 传统 WWAN 蜂窝数据依赖移动宽带服务（`WwanSvc`）。nSIM 启动前、停止后或电脑休眠唤醒期间，Windows 可能自行联网，**防护仅在 nSIM 运行期间对已唯一绑定的受管 WWAN 网卡生效（不适用于经 WinUSB 用户态 USB 接入的路径），不能承诺零漫游资费**。插境外卡前，先在 Windows「设置 › 网络和 Internet › 手机网络」中关闭自动连接和数据漫游，并核对[插卡顺序](/guides/devices/prevent-roaming-charges/)。
-
-普通账号仍可把代理绑定到对应网卡，但无权调高蜂窝跃点数（路由保护会降级并提示）。即使用管理员或服务权限将单一受管网卡的跃点数调到 `5000`，也只会[降低路由优先级](https://learn.microsoft.com/en-us/windows/win32/rras/routes-and-the-best-route)，并非强隔离；主网断开、IPv6 RA 或 Windows 选中蜂窝路由时仍可能走流量。如需进一步屏蔽单一受管网卡的默认路由，可在[配置文件](/reference/config-file/#windows_guard)中以管理员权限启用默认关闭的实验选项 `windows_guard.experimental_disable_default_routes`（断链或正常关闭时恢复，强杀或断电无法自动恢复）。
+接管模组前先看[漫游防护](/guides/devices/prevent-roaming-charges/)。接管已识别的移远高通模组时，若 AT 通道可用，Linux 版会尝试写入「开机即飞行」并关闭内置 IMS/VoLTE。Windows 和 macOS 经用户态 USB QMI 接入时也会尝试这样做。写入后需重启模组才生效，停止接管不会还原。强制切到 `userspace` 还可能分离 Linux 驱动并立即断网。
 :::
 
-- **漫游数据默认拦截与放行**（实验性，**仅作用于已唯一绑定的受管 Windows WWAN 网卡**，不适用于经 WinUSB 用户态 USB 接入的路径；冷启动、自更新自检、`nsim.exe probe` 与移远 EC25 USB 声卡探测已在 Windows 11 ARM64 实机验证，物理 Windows x64 / ARM64 真机蜂窝数据长跑仍待实测）：对唯一匹配的受管 WWAN 网卡，处于漫游态时 nSIM 默认拦截蜂窝数据（自动拨号、启动已连、在线转漫游、显式启网与换 IP 均会被拦截），不影响语音、短信、AT 控制与已保存的普通「移动数据」偏好；未唯一匹配网卡时不会盲断未知系统接口，并显示诊断提示。确需使用漫游数据时，确认资费后在设备页点「允许本次漫游数据」（API 需 `network:write` 权限与双请求头确认），可随时点「撤销本次漫游放行」（`network:write`）立即断开且不改普通偏好。临时放行仅在本次运行对当前卡有效，退出或重启、换卡、切 eSIM、拔卡、关闭「移动数据」或开启「飞行模式」后立即失效；**仅保存 VoWiFi 偏好不保证撤销**已生效的放行，要立即停用请显式撤销或关闭「移动数据」。
-- **内置 IMS/VoLTE 与通话**：接管已识别的移远高通模组时，如果 AT 通道可用，nSIM 在 Linux 上，以及通过用户态 USB QMI 接入的 Windows 和 macOS 上，还会尝试关闭模组内置 IMS/VoLTE。Windows 传统 AT 串口与 WWAN 网卡模式会保留原有设置（不会自动关闭，也不会自动恢复已被关闭的内置 IMS/VoLTE）。写入成功后需重启模组才能生效，停止接管不会还原。保留既有状态不代表模组原生通话一定可用，实际能否接通仍取决于模组当前固件状态、运营商是否提供可用语音服务以及 WASAPI 音频设备匹配情况；Windows 上建议优先使用 VoWiFi。
-- **WinUSB 驱动引导与用户态接入** <Badge text="实验性" variant="caution" />：对于缺少驱动（`Code 28`）的受支持模组子接口，可在「设置 › 设备接管」的「Windows WinUSB 驱动引导」直接绑定系统自带已签名 `winusb.inf`，免内核驱动接入用户态 QMI / MBIM / AT 并支持实验性主机侧 VoLTE（不经过系统 WWAN 网卡，故不适用上述 WWAN 漫游拦截）。必须运行与宿主 CPU 架构匹配的原生程序，64 位 Windows 上运行 32 位版本（WOW64）或跨架构仿真不支持绑定（接口返回 `422`）。引导默认跳过 USB 音频接口并保留正常托管的 `wmbclass` 移动宽带驱动，绑定结果受系统环境影响，部分情况可能需要重启系统或手动重新扫描。
-- **休眠唤醒联动**：系统从休眠唤醒后，Windows 原生版会立即通知调度器扫描到期的定时与保号自动化任务。
+| 功能 | Linux | Windows | macOS | 条件与限制 |
+| --- | --- | --- | --- | --- |
+| USB 读卡器经 PC/SC | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Linux 用 `pcscd` 和 `libccid`，Windows 用 WinSCard，Mac 用系统框架。支持热插拔 |
+| 直连 USB CCID | `v0.0.1+` | — | `v0.0.8+` † | Linux 可不装 PC/SC。Mac 优先用已实测的 PC/SC，Windows 用 WinSCard |
+| 系统串口 AT | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` † | Linux 常用 `option` 或 `cdc_acm`，Windows 需可用 COM 口。Mac 可匹配系统识别的 CDC-ACM 串口 |
+| 内核 QMI / MBIM | `v0.0.1+` | — | — | USB 用 `qmi_wwan` 或 `cdc_mbim`。PCIe MHI 需控制口和网卡均可见 |
+| 用户态 USB 模组 | `v0.0.8+` † | `v0.0.8+` † | `v0.0.8+` † | Linux 直连 USB、Windows WinUSB、Mac IOKit。能用 AT、QMI 还是 MBIM 取决于实际接口 |
+| SIM PIN / PUK | `v0.0.8+` | `v0.0.8+` | `v0.0.8+` | 连续输错可能锁卡。网页解锁、开关锁和改 PIN 需要 AT、QMI 或 MBIM 支持 |
+| 双卡座切换 | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 切换会中断当前连接。需模组和固件支持，真双卡座仍待实测 |
 
-### 按硬件判断可用功能
+### Windows 模组接入
 
-- **读卡器**用系统 PC/SC（WinSCard），支持热插拔。没有 Linux 直连 CCID 的卡死自动复位。
-- **接管模组**。只有系统移动宽带接口、没有 COM 口的设备也可能显示为 `mbn`，可查信号和驻网状态。发送 AT 命令需要可用的 AT 通道。缺少驱动时可尝试 WinUSB。
-- **移动数据、换 IP 和按卡代理**：传统模式需要唯一匹配的 Windows WWAN 网卡；WinUSB 用户态模式直接走内置用户态网络栈。**模组原生通话**通过 WASAPI 单独匹配该模组的录音和播放设备，并结合 USB 复合父节点关联多台同型号模组（可用 `nsim.exe probe` 核对探测结果，输出不含隐私信息）。多台模组时，无法唯一匹配的网卡或音频设备会被跳过，音频不会改用电脑默认麦克风或扬声器。
-- **控制与排障**：传统 COM 模式无法切到 QMI / MBIM 控制面，也无法读取模组 IMS 注册状态或精细控制 QMI 驻网；WinUSB 用户态模式可按硬件能力提供 QMI / MBIM（实验性）。SIM PIN / PUK 解锁、开关锁与改 PIN 现已支持在网页界面跨 AT / QMI / MBIM 直接操作。没有独立蜂窝彩信下载通道，通知和已验证型号的 AT 文字彩信发送另算。
-- **USB 故障**。可以重建连接或经 AT 软重启，无法像 Linux 那样复位 USB 设备、停用再启用集线器端口、防止自动休眠或提醒外接集线器降速。
+**境外卡插入前**，先关闭 Windows 自动连接和数据漫游。移动宽带服务 `WwanSvc` 在 nSIM 启动前、停止后或电脑唤醒期间仍可能自行联网。
 
-### 纯 AT 模组上的 VoWiFi <Badge text="实验性" variant="caution" />
+| 系统里能看到什么 | 最低版本 | 可用功能与限制 |
+| --- | --- | --- |
+| COM 口和 WWAN 网卡 | `v0.0.3+` | 串口负责 AT，系统移动宽带（MBN）负责数据。只有 COM 口就不能靠它开蜂窝代理。`v0.0.5+` 保留模组内置 IMS 设置 |
+| 只有系统移动宽带，无 COM 口 | `v0.0.9+` † | 按系统能力查信号和驻网、处理 PIN1、短信和数据。没有 AT、直接读卡鉴权、eSIM 管理、主机侧 VoLTE 或原生语音 |
+| 兼容子接口缺驱动（`Code 28`） | `v0.0.8+` † | 用[驱动引导](/guides/deploy/install-windows/)绑定系统自带 WinUSB，无需该接口的厂商驱动。保留 USB 声卡和正常的移动宽带驱动 |
+| 只有 USB 声卡 | — | 只能确认音频设备。检查其他接口的驱动，或改用外接读卡器跑 VoWiFi |
 
-在 Linux 和 Windows 上，固件都要能在飞行模式下通过 SIM 逻辑通道完成鉴权。仅有 AT 口无法判断 VoWiFi 或 eSIM 是否可用，先用 `nsim probe`（Windows 用 `nsim.exe probe`）核对能力。
+**Windows on ARM** 上部分高通模组可能缺匹配的 ARM64 串口或网卡驱动。绑定 WinUSB 需管理员授权和本机架构程序，WOW64 或跨架构仿真不行。Windows 11 ARM64 已验证启动、更新自检、`nsim.exe probe` 和移远 EC25 声卡探测。x64 与 ARM64 的长时间蜂窝连接仍待更多真机验证。
 
-### 目录、更新与托盘
+### Windows 设备保护与恢复 <Badge text="实验性" variant="caution" />
 
-推荐本地 NTFS，保留持久访问权限（ACL）。避开 FAT32、exFAT、SMB、符号链接和目录联接。应用内更新取决于实际写权限、ACL 和服务账号查询、启停自身服务的权限。与 Linux 一样，试运行健康检查限时 120 秒，失败自动回退。手动回退到上一版最长 7 天，下一次更新会提前结束这个期限。
+以下 `v0.1.1+` 功能已通过离线测试，跨账号、实体网卡和读卡器上的行为仍需验证。
 
-未指定 `-c` 且工作目录没有 `config\config.yaml` 时，若安装目录只读，桌面版改用 `%LOCALAPPDATA%\nSIM`，服务版改用 `%ProgramData%\nSIM` 保存数据，应用内更新停用。托盘菜单支持简体中文和英文。`windows/386` 没有飞书通知，近期诊断日志缓存仍为 32 MiB。
+| 功能 | 最低版本 | 生效范围 |
+| --- | --- | --- |
+| 漫游拦截与临时放行 | `v0.0.5+` | 仅在运行期间保护唯一匹配的受管 WWAN 网卡。默认拦截漫游数据，不影响短信和语音。临时放行可能计费，重启、换卡或关闭移动数据后失效。撤销会立即断开漫游数据 |
+| 默认路由保护 | `v0.0.3+` | 管理员或服务可降低蜂窝路由优先级，主网断开仍可能走流量。`v0.0.5+` 的[禁用默认路由选项](/reference/config-file/#windows_guard)默认关闭。WinUSB 不走系统网卡，漫游拦截和路由保护均不适用 |
+| 内置共享 UICC 读卡器 | `v0.0.8+` | Microsoft UICC ISO Reader 默认关闭，受 Windows 和运营商权限限制。只共享访问，不复位。`v0.1.1+` 还需核对默认 WWAN 和活动卡槽。无法确认时用外接读卡器 |
+| 托盘与服务协调设备使用 | `v0.1.1+` | 首次由管理员或 SYSTEM 准备本机共享目录。设备正在使用时不能改绑驱动，权限不足时可先看诊断 |
+| 意外退出后恢复路由 | `v0.1.1+` | 下次启动核对卡、网卡和设置，只撤销能确认由 nSIM 修改且未被别人改过的值。归属不明时暂停数据，唤醒也会重新核对设备 |
+| MBN 只读诊断 | `v0.1.1+` | 可查系统报告的服务能力，不能据此获得读卡权限。被动探测可发现缺驱动接口，不打开卡片 |
+| 外接读卡器冷复位 | `v0.1.1+` | 仅对身份明确、独占的外接单槽 PC/SC 设备，特定读取失败后可尝试一次卡片冷复位。不会给 USB 端口断电 |
+| WinUSB 恢复和电源 | `v0.1.1+` | 可提示外接集线器降速、复位空闲端点。[选择性挂起](/reference/config-file/#usb)默认跟随系统，驱动可能忽略请求 |
 
-## Windows WSL2
+**Windows 版未开放**强制覆盖正常驱动、重启即插即用设备（PnP）或 USB 端口断电重置。这些操作可能影响同一模组的其他接口，仍缺独占设备实测。绑定结果待核验时先查设备管理器，不要反复提交。若明确提示重新插拔，等通话和数据连接结束后再操作。
 
-[用 usbipd-win 透传 USB](https://learn.microsoft.com/en-us/windows/wsl/connect-usb) 时，`usbipd bind` 只共享设备。实际 `attach` 会中断 Windows 上对它的使用，先结束相关通话和连接。只有透传期间 Windows 才无法访问。重启、模组重新枚举或睡眠唤醒后，透传可能断开，`WwanSvc` 可能重新接管模组。境外卡仍需事先关闭 Windows 自动连接和数据漫游。
+## 短信、彩信与 RCS
 
-### 默认内核
+短信、彩信和自动配置短信都可能计费。读卡器收发普通短信需要 VoWiFi 注册成功。模组可用蜂窝短信，也能在注册后走 VoWiFi 或主机侧 VoLTE。
 
-读卡器透传后可尝试直连 CCID 或 `pcscd`。部分旧内核缺少模组和 USB 声卡驱动，[微软的部分 6.18 内核配置](https://github.com/microsoft/WSL2-Linux-Kernel/blob/linux-msft-wsl-6.18.58.1/arch/x86/configs/config-wsl)已把 `qmi_wwan`、`cdc_mbim`、`option` 和 `snd_usb_audio` 编为可加载模块。以实际安装的模块为准。透传后用 `nsim probe` 核对串口、控制口、网卡和声卡。
+| 功能 | Linux | Windows | macOS | 条件与限制 |
+| --- | --- | --- | --- | --- |
+| [短信收发](/guides/sms/send-sms/)、定时、群发、模板 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 收发能力取决于当前通道。定时任务执行时设备和卡都要在线 |
+| 搜索、拦截与[转发](/guides/sms/forward-sms/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 命中转发规则就不再默认推送。「命中即停」还会跳过后续规则 |
+| [短信和推送翻译](/guides/sms/translate-sms/) | `v0.0.2+` | `v0.0.3+` | `v0.0.8+` | 自动翻译默认关闭。正文会交给所选服务，可能计费 |
+| 重启后继续拼接长短信 | `v0.0.9+` | `v0.0.9+` | `v0.0.9+` | 仅指 VoWiFi / VoLTE 分段，先核对原卡和设备 |
+| 彩信通知 | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 可随短信到达。要看图片或视频还需能用下方的下载通道 |
+| AT 文字彩信 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 仅部分模组（如 EC20）已实测。手填彩信中心地址，最多 6 人，不带附件 |
+| VoWiFi 彩信 | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 附件发送需已连上 VoWiFi。`v0.0.9+` 会清理可识别的附件元数据并按容量调整图片 |
+| 内核 QMI 蜂窝彩信下载 | `v0.0.1+` † | — | — | 需 QMAP 和运营商彩信 APN。保持移动数据开启，漫游时不能用此通道 |
+| 用户态 USB 蜂窝彩信下载 | `v0.1.1+` † | `v0.1.1+` † | `v0.1.1+` † | 需 QMI、QMAP、彩信 APN 和已开启的移动数据，且要在归属网正常驻网。传统 WWAN、MBIM、纯 AT 不支持此通道 |
+| RCS | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 按卡默认关闭。需要运营商开通和 IMS 注册，自动配置可能发短信，现网互通待验证 |
 
-### 自定义内核
+## 通话、录音与转写
 
-缺少所需驱动或 QMAP 支持时，可在 `.wslconfig` 用 `kernel=` 指定自编译内核。还需安装匹配的模块，重新透传后用 `nsim probe` 核对，并实测联网和通话。
+先选[通话方式](/concepts/call-types/)，再选网页或 SIP 客户端接听。**浏览器通话用你电脑或手机的麦克风**，只有模组原生通话还要在 nSIM 主机上匹配模组的 USB 声卡。
 
-### 两种内核共有的限制
+| 功能 | Linux | Windows | macOS | 条件与限制 |
+| --- | --- | --- | --- | --- |
+| [VoWiFi 通话与短信](/guides/calls/enable-vowifi/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 用主机的互联网连接。卡要开通服务，模组或读卡器要能完成 SIM 鉴权 |
+| 仅 AT 通道跑 VoWiFi | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 飞行模式下仍须能通过逻辑通道访问 SIM。只有串口不够 |
+| [内核 QMI 主机侧 VoLTE](/guides/calls/enable-volte/) | `v0.0.1+` | — | — | 已在 Linux 真机验证。需兼容高通模组、QMAP 和可配置的驱动 |
+| 用户态 USB 主机侧 VoLTE | `v0.0.8+` † | `v0.0.8+` † | `v0.0.8+` † | 同样需要高通 QMI 和 QMAP。`v0.1.1+` 会逐台核实能否建立独立语音连接。系统 WWAN、MBIM 和读卡器均不支持 |
+| 模组原生语音 | `v0.0.1+` | `v0.0.3+` † | `v0.0.8+` † | 需固件和运营商提供语音。Linux 用 ALSA，Windows 用 WASAPI，Mac 用 CoreAudio 并需授权 nSIM 使用麦克风 |
+| Windows 多模组声卡匹配 | — | `v0.0.3+` † | — | 无法唯一匹配时不借用电脑默认声卡。`v0.0.6+` 改善 USB 声卡识别，`v0.1.1+` 通话中音频设备失效时最多尝试重连 3 次 |
+| [网页 WebRTC 通话](/guides/calls/call-in-browser/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 局域网其他设备用 HTTPS，本机可用回环地址。`v0.0.8+` 无麦克风时可只听 |
+| [SIP 和 Linphone](/guides/calls/linphone/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 已验证 VoWiFi / VoLTE 来电接听和推送唤醒。呼出、原生来电转接和通话中切换仍待实测 |
+| SIP MESSAGE | `v0.0.8+` † | `v0.0.8+` † | `v0.0.8+` † | 兼容的 SIP 客户端可收发短信。呼叫注册成功不代表客户端支持消息 |
+| PBX 中继与 SIP TLS | `v0.0.9+` † | `v0.0.9+` † | `v0.0.9+` † | 需单独配置，普通 Linphone 接听可跳过 |
+| 呼叫转移、呼叫等待和基础语音信箱 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 需运营商支持。可视化语音信箱、通话中转接与[高级通话功能](/reference/advanced-call-features/)仍属实验性 |
+| [录音和通话记录](/guides/calls/call-records/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 录音前先征得对方同意。`v0.0.4+` 可查看话单未读提示 |
+| [语音转写与字幕翻译](/guides/system/ai-transcription/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 双方语音或文字会交给配置的服务，可能计费。需自备识别和翻译服务 |
+| [EVS 自动下载](/guides/calls/enable-evs/) | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 默认关闭，现网通话待验证。Linux 仅 `amd64`、`arm64`、`armv7`，Windows 三种和 Mac 两种架构均覆盖 |
 
-USB/IP 虚拟总线看不到物理集线器端口，端口恢复和低速提醒取决于实际可见的硬件。WSL2 没有 Windows 托盘。自动重连（`--auto-attach`）、任务计划程序自启、在 `/etc/wsl.conf` 启用 `systemd` 托管和空闲自动更新，以及为局域网访问配置镜像网络或端口转发，都需按需自行配置。
+## 蜂窝数据与代理
 
-## Windows Docker Desktop <Badge text="实验性" variant="caution" />
+**入站代理会消耗 SIM 卡套餐流量**，换卡后先确认当前用的是哪张卡。给 VoWiFi 选的前置代理走主机互联网，只有读卡器也能用。
 
-不推荐用来接蜂窝模组或无人值守。WSL2 后端还要把透传设备交给容器，既受内核驱动限制，重启模组或切换 eSIM 后，容器的 `/dev` 也可能找不到重新出现的设备。Hyper-V 后端的 [USB 透传](https://docs.docker.com/desktop/features/usbip/)限制更多，尚未验证蜂窝模组。
+| 功能 | Linux | Windows | macOS | 条件与限制 |
+| --- | --- | --- | --- | --- |
+| 系统网卡联网和换 IP | `v0.0.1+` | `v0.0.3+` | — | Linux 用 QMI / MBIM，Windows 需唯一匹配的 WWAN 网卡。重新拨号会断线，运营商可能分配相同 IP |
+| AT 控制联网 | `v0.0.9+` † | — | — | 限[特定 EC200U 固件](/reference/supported-modems/)、唯一匹配的 Linux 网卡和 IPv4。普通 AT 串口不具备此能力 |
+| 用户态 USB 数据 | `v0.0.8+` † | `v0.0.8+` † | `v0.0.8+` † | 直接在 nSIM 内读写数据，无需系统网卡。Mac 上要让其他程序用这张卡，请配置入站代理 |
+| [按卡入站代理](/guides/proxy/card-proxy/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` † | SOCKS5 支持 TCP / UDP，HTTP 供网页等使用。无需 `sing-box`。`v0.0.8+` 默认拦截私网目标和常用 SMTP 端口 |
+| [流量统计与额度](/guides/devices/traffic-quota/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 可按卡提醒和拒绝代理新连接。采样有延迟，不能据此保证套餐不会超额 |
+| [VoWiFi 出站代理](/guides/proxy/vowifi-egress-nodes/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 需支持 UDP 500 / 4500。可直接用 SOCKS5，HTTP 节点不能转发这条隧道 |
+| [节点订阅](/guides/proxy/import-subscription/)与外置内核 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 部分协议需下载并运行 `sing-box`。无法执行外置组件时可改用支持 UDP 的 SOCKS5 |
 
-[`network_mode: host`](https://docs.docker.com/engine/network/drivers/host/) 仍经过 Desktop 的 Linux 虚拟机和网络转发，不能直接管理 Windows 网卡。容器同样受默认只读 `/sys` 限制，也不能在应用内升级或回退。优先用 `nsim.exe`。需要 Linux 功能时，可直接在核对过驱动的 WSL2 内运行，或选 Linux 小主机、NAS、透传 USB 控制器的 Linux 虚拟机。
+## eSIM 与运营商转移
 
-## macOS 原生 <Badge text="实验性" variant="caution" />
+:::danger
+切换或停用 Profile 会断网、断通话。删除无法撤销，激活码也可能只能用一次。提交运营商转移申请可能使原卡失效，结果不明时先查目标卡，避免重复提交。
+:::
 
-[原生程序](/guides/deploy/try-on-mac/)支持 macOS 13 及以上的 Apple Silicon 和 Intel Mac。当前发行程序尚未使用 Developer ID 签名，也未经 Apple 公证。
+| 功能 | Linux | Windows | macOS | 条件与限制 |
+| --- | --- | --- | --- | --- |
+| [模组内 eSIM](/guides/devices/esim/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 已验证下载、切换和删除 Profile。需可访问 eUICC，只有系统移动宽带接口不够 |
+| 读卡器内 eSIM | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 需支持 eUICC 的卡和读卡器。识别到卡不代表能下载、切换，真卡写入仍待验证 |
+| SM-DS 发现 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 查找运营商已下发的待下载 Profile。查不到时核对运营商提供的二维码或激活码 |
+| [ODSA 资格查询与转移](/guides/devices/esim-transfer/) | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 瑞士 Sunrise / yallo 已有鉴权和资格查询实测。跨设备转移和激活仍待完整实测，入口取决于运营商 |
+| ODSA 专用运营商配置 | `v0.0.5+` † | `v0.0.5+` † | `v0.0.8+` † | `v0.0.6+` 可按需核验和刷新运营商配置。改机型不能绕过资格限制 |
 
-Apple Silicon 上已用移远 EC20 实测免 root 通过 IOKit 使用 QMI/QMAP 按卡代理、主机侧 VoLTE 注册和 CoreAudio 声卡识别，也用 SCR Prime 验证了 PC/SC 读卡器识别。Intel Mac 和实际 USB 语音通话仍需更多验证。
+## 自动化、通知与接口
 
-- **读卡器与模组**：USB 读卡器直接经系统原生 PC/SC 访问，无需额外后台服务（不支持 Linux 直连 CCID 的卡死自动 USB 复位）。受支持蜂窝模组免 root 通过用户态 USB（IOKit）接入，支持移动数据、按卡代理与实验性主机侧 VoLTE。通过用户态 USB QMI 接入已识别的移远高通模组且 AT 通道可用时，nSIM 还会尝试关闭模组内置 IMS/VoLTE（写入成功后需重启模组生效，停止接管不会还原）。
-- **通话与外置组件**：模组原生语音通过 CoreAudio 访问模组 USB 声卡，首次使用需在系统设置中授予 nSIM 麦克风权限。`sing-box` 代理内核与 `evs-codec`（v0.2.3 起）均支持在 macOS 双架构自动下载。
-- **数据目录与菜单栏**：显式 `-c` 优先；独立程序在非根目录且已有 `config/config.yaml` 或当前目录可写时沿用当前目录；从 `.app` 应用包、系统启动路径 `/` 或只读目录运行时，默认将数据保存在 `~/Library/Application Support/nSIM`（须为本地 APFS / POSIX 分区）。桌面模式提供顶部菜单栏与开机自启；合盖休眠完整唤醒后会自动扫描到期保号任务（忽略暗唤醒），但持续收发通话和代理仍建议保持 Mac 唤醒。
-- **更新与故障恢复**：运行在 `.app` 应用包内时自动关闭原地更新以保护应用签名与系统麦克风授权，仅可验签检查新版本并按提示手动替换；独立二进制通过权限检查后支持验签应用内更新（LaunchAgent 托管可空闲自动安装，普通终端启动仅支持网页手动安装）。与 Windows 一样不支持 Linux `usbfs` 复位和 USB 端口断开再接通。
+定时发短信、打电话和切卡都可能产生费用或中断当前连接。自动化只会使用所选卡和设备已有的能力。
 
-## 用 OrbStack 运行 Linux 环境
+| 功能 | Linux | Windows | macOS | 条件与限制 |
+| --- | --- | --- | --- | --- |
+| [自动化任务](/guides/system/automation/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 手动、定时、固定间隔、收到短信或设备事件触发。切换 Profile 仅限前三种 |
+| 保号顺延与重置计时 | `v0.0.2+` | `v0.0.3+` | `v0.0.8+` | 固定间隔任务可在用过卡后顺延。重置计时会清除待重试任务 |
+| 唤醒和等待回复 | `v0.0.8+` | `v0.0.8+` | `v0.0.8+` | 唤醒后检查到期任务，重启后可继续符合条件的等待回复任务。睡眠期间不能保证在线 |
+| [基础通知](/reference/notification-channels/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Telegram、QQ、Bark、邮件、PushPlus、Webhook 等。Webhook 用于发出通知，不能作为通用任务触发器 |
+| 飞书通知 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 不含 Linux `armv6`、`armv7`、`386` 和 Windows `386`，可改用其他渠道 |
+| 企业微信、钉钉、Discord、Slack 交互 | `v0.0.5+` † | `v0.0.5+` † | `v0.0.8+` † | 目前以模拟测试为主。需要稳定接收验证码时先选已验证的渠道 |
+| MQTT 通知与 OIDC 登录 | `v0.0.9+` | `v0.0.9+` | `v0.0.9+` | MQTT 单向发布，不能用它下发命令。OIDC 仍对应单个管理员 |
+| [API Key](/guides/system/api-key/) 与监控 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 按权限和设备范围访问，能看设备不代表能发短信或换 IP |
+| 内置 HTTP MCP | `v0.0.3+` | `v0.0.3+` | `v0.0.8+` | 工具随权限变化。独立 stdio 客户端不随主程序默认分发 |
 
-如果希望在 Mac 上使用 Linux 内核驱动或完整的 Linux 容器环境，仍可选用 OrbStack 2.2.3 或更新版本透传 USB，有两种运行方式（其他 Mac Docker 方案未验证蜂窝模组）。
+## 诊断与 USB 恢复
 
-- **Linux 虚拟机内直接运行**，由 `systemd` 托管可自动更新，不受 Docker 默认只读 `/sys` 限制。
-- **OrbStack Docker** 沿用 Linux Docker 的限制，QMI 模式切换和主机侧 VoLTE 可能受阻，升级和回退靠镜像标签。
+| 功能 | Linux | Windows | macOS | 条件与限制 |
+| --- | --- | --- | --- | --- |
+| 硬件预检 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | `nsim probe`（Windows 用 `nsim.exe probe`）输出已脱敏。识别到接口后还需实测目标功能 |
+| [诊断包](/guides/system/diagnostics-bundle/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 明文仅供本地核对。`v0.1.0+` 仅在实际生成加密包后显示 GitHub 提交入口 |
+| VoWiFi 连接稳定性 | `v0.0.4+` | `v0.0.4+` | `v0.0.8+` | 按卡查看断开和恢复时间，多卡可看总览 |
+| 驻网、移动数据和 VoLTE 记录 | `v0.0.6+` | `v0.0.6+` | `v0.0.8+` | 分开查看掉线时长。没有对应设备或通道时不会产生可用记录 |
+| Linux 直连读卡器自动 USB 复位 | `v0.0.1+` | — | — | Linux 直连 CCID 卡死后可自动复位。PC/SC 不提供同样的 USB 复位，Mac 直连仍待验证 |
+| 集线器端口重启与防休眠 | `v0.0.1+` | — | — | 需可写的物理端口。虚拟机单设备透传可能隐藏端口，可改为透传整块 USB 控制器 |
+| 外接集线器降速提醒 | `v0.0.1+` | `v0.1.1+` † | — | 只在能识别真实集线器时有效。虚拟总线可能看不到上游端口 |
 
-重启模组或切换 eSIM 后，即使 OrbStack 显示 `attached`，Linux 也可能看不到设备。**多台模组时，自动恢复按设备数量判断，可能连正常工作的其他型号也一起断开再接入，打断通话和联网。** 能接受中断时，容器可挂载 `/opt/orbstack-guest:/opt/orbstack-guest:ro`，让 nSIM 调用 `orb usb detach` 和 `orb usb attach` 恢复透传。
+## 更新与回退 <Badge text="实验性" variant="caution" />
 
-在 OrbStack 下手动写入 `port/disable` 或用 `usbfs` 复位可能让设备从虚拟机消失，需重新透传或拔插。nSIM 在这里停用这两种恢复方式。低速提醒也受虚拟机可见的集线器限制。Mac 睡眠或合盖可能暂停虚拟机、断开透传，中断通话、VoWiFi、VoLTE 和代理。连续使用时让 Mac 保持唤醒，或用常开的 Linux 主机。
+**升级、回退和重建容器都会打断通话和代理。还原快照会覆盖现有数据**，快照之后的短信、话单和设置不会合并。先在空闲时[导出加密备份](/guides/deploy/backup-restore/)，并妥善保留备份口令。
 
-### 模组原生通话 <Badge text="实验性" variant="caution" />
+| 功能 | Linux | Windows | macOS | 条件与限制 |
+| --- | --- | --- | --- | --- |
+| 手动和定时备份 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 未设置备份口令时不生成定时备份。更换镜像或手动换包不生成内置回退点 |
+| [应用内安装与回退](/guides/deploy/upgrade/) | `v0.0.3+` | `v0.0.3+` | `v0.0.8+` | 仅限通过环境和权限检查的独立程序。120 秒试运行失败自动回退。上一版最多留 7 天，下次更新可提前替换 |
+| 空闲自动安装 | `v0.0.3+` | `v0.0.3+` | `v0.0.8+` | Linux 需 systemd 或 procd，Windows 用托盘或服务，Mac 独立程序用 LaunchAgent |
+| 回退后跳过该版本 | `v0.0.3+` | `v0.0.3+` | `v0.0.8+` | 避免再次自动装回同一版。`v0.0.7+` 在先检查更新、再手动回退时也会记住要跳过的版本 |
+| 跨版本更新说明 | `v0.1.1+` | `v0.1.1+` | `v0.1.1+` | 更新时可一起查看跨过的多个版本的说明，仍需核对目标版本的数据兼容性 |
 
-OrbStack 上尚未实测模组 USB 声卡（UAC）通话。VoWiFi 通话不依赖这块声卡。
+**Docker 和 Mac 应用包**不支持在程序内替换自身。容器文件随重建更换，用镜像标签升级或回退。`.app` 只能检查更新，需替换整个应用。要自动安装，可在 Linux 虚拟机里直接运行，或在 Mac 上用 LaunchAgent 托管独立程序。

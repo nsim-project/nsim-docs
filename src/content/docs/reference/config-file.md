@@ -185,6 +185,8 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | --- | --- | --- | --- |
 | `transport_mode` | 全局 USB 传输模式：`auto`、`kernel` 或 `userspace`。 | `auto` | Linux 下 `auto` 优先保留已绑定的内核驱动，仅对未绑定内核驱动的受支持模组（如无 `qmi_wwan` 的 NAS 容器或大疆 `2ca3:4006`）启用用户态 USB；容器 `/sys` 只读不会触发自动切换。Windows / macOS 按平台能力接管受支持模组并避开 USB 声卡。`kernel` 强制仅用系统内核驱动。 |
 | `qmap_version` | 用户态 QMAP 协议版本：`auto`、`v1` 或 `v5`。 | `auto` | `auto` 默认用 `v1`，按需协商 `v5`。若固件拒绝 `v5`，会重试 `v1`。 |
+| `winusb_auto_suspend` | `v0.1.1+`，Windows 下已接管的 WinUSB 模组是否允许空闲挂起 | `system` | `system` 沿用系统设置，`enabled` 允许挂起，`disabled` 请求禁止挂起。系统或驱动可能忽略请求。 |
+| `winusb_suspend_delay_ms` | `v0.1.1+`，空闲多久后挂起（毫秒） | `0` | `0` 沿用驱动原值。仅在上项为 `enabled` 时可设为非零值。 |
 
 ## usb_recovery 与 recovery
 
@@ -326,7 +328,7 @@ Linux Docker 示例已挂载 `/sys/devices:/hostsys/devices`。配合下表的 `
 
 | 键 | 作用 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `experimental_disable_default_routes` | 仅在管理员权限下对唯一纳管的单一 WWAN 网卡禁用默认路由，并在断链或正常关闭时恢复原值。 | `false` | 实验性选项，尚未在 Windows 真机上实测（含与按卡代理出站的兼容性）。进程被强杀或断电时无法自动恢复，默认关闭。 |
+| `experimental_disable_default_routes` | 仅在管理员权限下对唯一纳管的单一 WWAN 网卡禁用默认路由，并在断链或正常关闭时恢复原值。 | `false` | 实验性选项，尚未在 Windows 真机上实测（含与按卡代理出站的兼容性）。自待发布的 `v0.1.1` 起，异常退出后下次启动会复核卡、网卡和当前设置，只撤销能确认由 nSIM 做出的改动。 |
 
 ## 命令行参数与子命令
 
