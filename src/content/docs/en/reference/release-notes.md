@@ -11,6 +11,30 @@ In-app updates automatically save a snapshot of the previous database and config
 
 **Restoring data overwrites current content.** If the older version can’t read the new data, you’ll need to restore the pre-upgrade data as well. Save new messages, call records and settings first. They won’t merge back automatically.
 
+## v0.1.1
+
+### New Features and Platform Support
+
+- **AI call summaries.** Once transcription finishes, you can generate key points and action items from [call history](/en/guides/calls/call-records/). Each request needs your confirmation. The selected translation service receives text only, never the recording.
+- **[Per-SIM call screening](/en/guides/calls/call-screening/).** Each SIM has its own allowlist and silence rules. For now, IMS and modem calls that match a silence rule show a label and still ring.
+- **Batch eSIM import.** Paste multiple activation codes or select several QR code images to check for duplicates locally. Preflight checks available space without downloading or enabling a profile.
+- **Offline [automation](/en/guides/system/automation/) replay.** Trace a simulated text message through a read-only flowchart without sending messages, dialing or switching SIMs.
+- **[Windows modem support](/en/reference/platform-support/).** Compatible USB QMI/QMAP modems can open separate connections for cellular MMS and host-side VoLTE. nSIM automatically matches audio devices for modem calls.
+- **[Wake and login on Mac](/en/guides/deploy/try-on-mac/).** nSIM rechecks the reader and SIM after wake. Enabling **Launch at Login** leaves other installations’ login items intact.
+
+### UI & Experience Improvements
+
+- **Faster message browsing.** The list starts with 15 conversations and loads more as you scroll.
+- **Easier SIM selection on phones.** A new bar at the bottom groups communication controls together. The SIM picker shows more card details and carrier icons.
+- **Combined release notes.** You can now read the notes for all intervening releases in English or Chinese under **Software Update**.
+
+### Stability and Security Fixes
+
+- **eSIM transfers.** You can compare the source and target cards side by side. An expired transfer token no longer signs the administrator out.
+- **Data protection.** nSIM prevents overwriting encrypted data if the master key is missing. It checks device permissions when an API client reads or deletes call content or marks calls as read.
+
+Rolling back to v0.1.0 or earlier also requires restoring your pre-upgrade data because the old program won’t start with the new data.
+
 ## v0.1.0
 
 See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for availability and downloads.
@@ -21,7 +45,7 @@ See [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for
 
 ### UI & Experience Improvements
 
-- **Simpler Devices page**: Removed the multi-modem Fleet Matrix view so desktop and mobile consistently default to the clean device list, while keeping All-Device Traffic and Connection Stability views intact.
+- **Simpler Devices page**: Desktop and mobile consistently default to the clean device list, while keeping All-Device Traffic and Connection Stability views intact.
 - **Polished [Voice Dialer](/en/guides/calls/call-in-browser/)**: Always displays carrier names in the device selector and fixes input vertical alignment, cursor glitches, and typing jump.
 - **Consistent carrier names**: Mainland China's four major carriers now follow the active Chinese or English UI language cleanly without affecting roaming or MVNO SIM labels.
 - **70+ visual & interaction fixes**: Refined layouts, touch targets, modals, and contrast across desktop, tablet, and mobile—including SMS reply first-character jump, landscape QR overflow, and narrow-screen clipping.
@@ -96,7 +120,7 @@ If you updated to v0.0.5 in the app and still run that version, first see the [o
 
 ### Windows Roaming, Modem Calls and VoWiFi
 
-- **Roaming data is blocked by default.** This experimental protection applies only while nSIM is running and only to managed mobile broadband adapters it can uniquely identify. Windows may still incur roaming charges if it connects on its own. After checking your rates, select **Allow Roaming Data** on the device page to connect. Permission expires when you restart nSIM or change SIMs.
+- **Roaming data is blocked by default.** This experimental protection applies only while nSIM is running and only to managed mobile broadband adapters it can uniquely identify. Windows may still incur roaming charges if it connects on its own. After checking your rates and potential roaming charges, select **Temporarily Allow Data Roaming** on the device page to connect. Permission expires when you restart nSIM or change SIMs.
 - **Windows preserves the modem’s built-in VoLTE setting.** If VoLTE was already off, the update won’t turn it back on. Native calls also require a matching audio device. See [platform support and limitations](/en/reference/platform-support/).
 - **Fewer repeated VoWiFi reconnections.** nSIM waits for 5 minutes of continuous registration before resetting the retry interval to its shortest value. This reduces repeated attempts on unstable networks.
 

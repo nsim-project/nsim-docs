@@ -66,6 +66,8 @@ sidebar:
 | EVS 编解码 | 可选的外置超宽带语音组件（`evs-codec`），默认停用，同意专利说明后按需下载启用 |
 | SIP 客户端 | 注册到 nSIM SIP 网关以接打电话的软电话应用，例如 Linphone |
 | 补充业务 | 由运营商网络提供的呼叫转移、呼叫等待、呼叫限制等通话功能 |
+| 来电筛选 | 按 SIM 卡维护的白名单与静音规则，见[按 SIM 卡筛选来电](/guides/calls/call-screening/) |
+| AI 通话摘要 | 通话与转写结束后按需手动生成的主题、要点与待办，每次确认仅发文字不发录音，见[用 AI 生成通话摘要](/guides/calls/call-records/#用-ai-生成通话摘要) |
 | 调试域 | VoWiFi 与 VoLTE 协议栈的分类详细日志开关（如 `sip`、`ike`），见[诊断页](/reference/diagnostics/#调试域) |
 
 ## 代理

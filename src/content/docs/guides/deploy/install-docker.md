@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-在 Linux 主机或 NAS 上用 Docker Compose 运行 nSIM 时，升级和回退都靠[更换镜像](/guides/deploy/upgrade/)，不支持应用内安装更新和回退。Windows 上优先用[原生程序](/guides/deploy/install-windows/)，Mac 见[在 macOS 上安装与运行](/guides/deploy/try-on-mac/)。
+在 Linux 主机或 NAS 上用 Docker Compose 运行 nSIM 时，升级和回退都靠[更换镜像](/guides/deploy/upgrade/)，不支持应用内安装更新和回退。选部署方式前先看[各部署方式功能总对照表](/reference/platform-support/#各部署方式功能总对照表)。Windows 上优先用[原生程序](/guides/deploy/install-windows/)，Mac 见[在 macOS 上安装与运行](/guides/deploy/try-on-mac/)。
 
 Docker 默认只读的 `/sys` 会影响已绑定内核驱动模组的 QMAP 配置与 QMI 接口模式切换（`auto` 模式下不会因 `/sys` 只读自动切到用户态 USB），需要成熟内核驱动路径时优先[直接安装 Linux 版](/guides/deploy/install-binary/)。如果宿主机（如部分 NAS）缺少 `qmi_wwan` 内核驱动、模组处于未绑定驱动状态，默认 `usb.transport_mode: auto` 现可通过用户态 USB 接入受支持模组（实验性），详见[平台支持与功能限制](/reference/platform-support/)与[配置文件](/reference/config-file/#usb)。
 

@@ -45,4 +45,4 @@ New SIMs default to **Airplane Mode**. On compatible modems nSIM checks the radi
 
 Windows blocks roaming data and unauthorized auto-connects by default only for uniquely matched managed WWAN adapters. This protection excludes WinUSB. Enabling **Mobile Data** alone does not authorize roaming.
 
-**Roaming can be expensive.** Check rates before confirming **Allow Roaming Data**. Permission applies only to this SIM and session. Restarting, switching or removing SIMs, disabling **Mobile Data** or enabling **Airplane Mode** clears it. Saving a VoWiFi preference alone may leave roaming enabled. To disconnect immediately, choose **Revoke Roaming Data** or disable **Mobile Data**.
+**Roaming can be expensive.** Check rates before confirming **Temporarily Allow Data Roaming**. Permission applies only to this SIM and session. Restarting, switching or removing SIMs, disabling **Mobile Data** or enabling **Airplane Mode** clears it. Saving a VoWiFi preference alone may leave roaming enabled. To disconnect roaming data immediately, choose **Revoke Temporary Access** or disable **Mobile Data**.

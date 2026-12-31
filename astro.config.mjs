@@ -8,6 +8,7 @@ export default defineConfig({
 	trailingSlash: 'always',
 	integrations: [
 		starlight({
+			disable404Route: true, // 使用 src/pages/404.astro 提供中英文共用的错误页。
 			title: {
 				'zh-CN': 'nSIM 文档',
 				en: 'nSIM Docs',

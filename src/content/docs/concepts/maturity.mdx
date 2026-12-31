@@ -44,9 +44,9 @@ nSIM 里一部分功能已经在真实模组和运营商现网上跑通，另一
 | 跨设备订阅与激活 | 需核对两端身份和运营商支持，结果未明时先查实际安装情况，避免重复使用激活码 |
 | 读卡器里的 eSIM 管理 | 读卡器中 eSIM 的 Profile 下载与切换尚未在真卡上实测 |
 | [运营商 eSIM 转移](/guides/devices/esim-transfer/) | 提交可能使原卡失效。部分运营商已验证鉴权和资格查询，完整转移和激活仍待实测 |
-| [应用内安装与回退](/guides/deploy/upgrade/) | Linux、Windows 与 macOS 独立二进制会检查安装权限和托管环境（macOS `.app` 应用包停用原地安装，仅检查更新），升级前仍建议保留独立加密备份 |
+| [应用内安装与回退](/guides/deploy/upgrade/) | 升级前先保留独立的加密备份。Linux、Windows 与 macOS 独立程序会检查安装权限和托管环境。Mac 应用包从 v0.1.1 起支持整包更新，需目标版本提供匹配的整包 |
 | 纯 AT 模组的 VoWiFi | 要看固件能否在飞行模式下完成 SIM 鉴权，见[平台对照](/reference/platform-support/) |
-| 收取彩信、经 VoWiFi 收发彩信 | 独立蜂窝下载需要 QMI、QMAP 和运营商彩信 APN。可用 Linux 内核驱动，待发布的 `v0.1.1` 起三端也可试用[用户态 USB](/reference/platform-support/)。收到通知不代表能下载内容 |
+| 收取彩信、经 VoWiFi 收发彩信 | 独立蜂窝下载需要 QMI、QMAP 和运营商彩信 APN。可用 Linux 内核驱动。从 v0.1.1 起，Linux、Windows 和 macOS 也可试用[用户态 USB](/reference/platform-support/)。收到通知不代表能下载内容 |
 | 外置 EVS 语音编码（`evs-codec`） | 已支持 Linux、Windows 与 macOS 共 8 个平台自动下载，尚未在真实运营商通话中实测 |
 | 非移远、通用 MBIM 与纯 AT 模组 | 基于标准协议与公开规格书适配，尚未逐项真机实测，可用 `nsim probe` 预检 |
 | 双卡座模组切换卡槽 | 尚未在真双卡座模组上实测 |

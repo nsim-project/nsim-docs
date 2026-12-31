@@ -28,11 +28,19 @@ For example, select **Connected an Outbound Call** and make a qualifying call on
 
 If you used the SIM elsewhere, click **Reset Timer** in the editor and enter the activity time within this cycle. **Confirming clears pending retries.** Check **Next Run After Reset** first.
 
-## Run a Test
+## Run a Test, Flowcharts, and Offline Replay
 
 Click the **⋯** menu at the top right of the editor and choose **Test Run**. The page displays each action that would execute and its simulated outcome.
 
 **Test Run** previews the saved version without sending real SMS, incurring charges, or creating a run record — ideal for confirming the target SIM and parameters before going live.
+
+Both the editor and inspector also show a read-only flowchart (**Draft Flow** or **Current Script Flow**) so you can verify step order and branches at a glance. To troubleshoot triggers or reply-matching steps offline, open **Replay with Synthetic SMS** in the inspector (or from a failed run timeline under **Recent Runs**; API access requires `automation:read`):
+
+1. Entry point: click **Replay with Synthetic SMS** in the inspector to replay the saved version from the start. When viewing a failed run whose script version and failed step still match the current version, **Replay Through Failed Step N** opens the replay form targeted to that step (you still enter samples and submit).
+2. Under **Synthetic Sample**, enter fictional data: only **SMS Received** triggers ask for an initial **Sender** and **SMS Text** (other triggers start directly from the saved steps). If your automation includes **Wait for SMS Reply**, click **Add Synthetic Reply** to supply simulated replies.
+3. Click **Start Replay**. nSIM replays the saved script offline and highlights the path taken on the matching version’s flowchart alongside **Step Trace**. If the script changed after a historical run, the flowchart explicitly notes that it shows the current steps only rather than the older run’s path.
+
+Offline replay never contacts real hardware and **never sends SMS, dials calls, or switches SIMs**. Pure **Wait** delays are skipped while **Wait for SMS Reply** steps match against your synthetic replies, and neither samples nor results are stored. Click **Close and Clear Replay** when done.
 
 ## Run Immediately
 

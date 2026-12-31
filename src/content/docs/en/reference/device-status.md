@@ -11,7 +11,7 @@ The **Devices** page shows the live runtime state of every managed modem and car
 
 The device list refreshes every 15 seconds, while the currently selected device updates in real time. You can search by device name, ID, ICCID, IMEI, network interface name, or phone number, and click **Rescan USB Devices** to refresh immediately after plugging or unplugging hardware.
 
-On desktop and mobile, select a device from the list. Open **All Devices Data Usage** above the list to compare SIMs, or open **Connection Stability** and select VoWiFi. Swipe the timeline to inspect outages.
+On both desktop and mobile, select a device from the list, where each row shows the carrier icon, carrier name, phone number, and status summary (mainland China’s four major carriers match the active Chinese or English UI language without altering roaming or MVNO labels). Desktop and mobile use separate layouts for device details: on phones, a bottom communication bar lets you jump straight to **Send SMS** or **Call** for the active SIM, and the SIM picker supports searching by device name, carrier, or number. Open **All Devices Data Usage** above the list to compare SIMs, or open **Connection Stability** and select VoWiFi. Swipe the timeline to inspect outages.
 
 The **Issues** counter and filter at the top count only **devices that need your attention**. A device is counted when any of the following is true:
 

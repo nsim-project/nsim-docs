@@ -9,7 +9,7 @@ After installing nSIM, the first step is to bring a modem under management, conn
 
 ## Before You Begin
 
-- Install nSIM and complete [initial setup](/en/guides/deploy/first-login/). See the [platform comparison](/en/reference/platform-support/) when choosing a host.
+- Install nSIM and complete [initial setup](/en/guides/deploy/first-login/). See the [Deployment Method vs. Feature Matrix](/en/reference/platform-support/#deployment-method-vs-feature-matrix) when choosing a host or deployment method.
 - A supported modem — see [Supported Modems and Hosts](/en/reference/supported-modems/).
 - A local SIM card that can already send and receive SMS in a phone (if a SIM PIN lock is enabled, keep the PIN handy so you can unlock it in nSIM).
 

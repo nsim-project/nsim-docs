@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-nSIM provides experimental native macOS binaries for Apple Silicon (`darwin/arm64`) and Intel (`darwin/amd64`) on macOS 13.0 or later. Native builds access USB smart card readers directly through macOS PC/SC, connect to supported cellular modems over userspace USB without root privileges or kernel extensions, and run from the macOS menu bar. You can also pass USB hardware into [OrbStack](https://orbstack.dev) if you prefer a Linux container or VM.
+nSIM provides experimental native macOS binaries for Apple Silicon (`darwin/arm64`) and Intel (`darwin/amd64`) on macOS 13.0 or later. Native builds access USB smart card readers directly through macOS PC/SC, connect to supported cellular modems over userspace USB without root privileges or kernel extensions, and run from the macOS menu bar. You can also pass USB hardware into [OrbStack](https://orbstack.dev) if you prefer a Linux container or VM. Compare all setups in the [Deployment Method vs. Feature Matrix](/en/reference/platform-support/#deployment-method-vs-feature-matrix).
 
 :::note
 Tests on Apple Silicon with a Quectel EC20 verified rootless QMI/QMAP proxy traffic over IOKit, host-side VoLTE registration and CoreAudio device matching. PC/SC reader detection was verified with an SCR Prime. Intel Macs and live USB audio calls still need more testing. Current releases lack both a Developer ID signature and Apple notarization.
@@ -45,7 +45,7 @@ Before inserting an overseas SIM into a cellular modem, review [Prevent Roaming 
    ```
 
    - **First-run loopback bootstrap and menu bar**: In an interactive desktop session, nSIM places an icon in the macOS menu bar (without occupying the Dock). When no `config/config.yaml`, database, or master key exists yet, it writes a loopback-only config (`server.port: "127.0.0.1:6746"`) and opens `http://127.0.0.1:6746` in your browser for initial setup. Because browsers treat `127.0.0.1` as a secure context, local browser calls can access your microphone right away.
-   - **Menu bar**. Use **Open Web UI**, **Open Data Folder** or **Open Logs Folder**. Quitting interrupts calls and proxies. Wait until idle before choosing **Quit nSIM**.
+   - **Menu bar**. Use **Open Dashboard**, **Open Data Folder** or **Open Logs Folder**. Quitting interrupts calls and proxies. Wait until idle before choosing **Quit nSIM**.
    - **Terminal and headless flags**: Pass `-no-tray` to run without the menu bar icon, or `-console` to stay attached to the current terminal without the menu bar. Run `./nsim probe` anytime for a read-only, redacted hardware check.
 
 ### Data Directory and Start at Login
@@ -54,17 +54,17 @@ Where macOS stores `config/`, `data/`, and `logs/` depends on how nSIM is starte
 
 - **Explicit `-c <path>`**: Keeps the caller's current working directory.
 - **Standalone binary in a writable folder**: When started from a non-root directory that already contains `config/config.yaml` or is writable (such as `cd ~/nsim && ./nsim`), nSIM keeps using that folder.
-- **LaunchAgent, root `/`, read-only folder, or `.app` bundle**: When launched with working directory `/`—including login autostart via **Launch at Login** (`~/Library/LaunchAgents/cc.nsim.agent.plist`)—or from inside an `*.app` bundle or read-only directory without a local `config/config.yaml`, nSIM stores data in `~/Library/Application Support/nSIM` (`0700`).
+- **Root `/`, read-only folder or `.app` bundle**. An app bundle or a launch from `/` uses `~/Library/Application Support/nSIM` by default. The same applies to read-only folders without a local `config/config.yaml`.
 
 To check which directory a running instance is actually using, choose **Open Data Folder** from the macOS menu bar—Finder opens the active `data/` folder, and its parent directory holds both `config/` and `data/` (do not rely on **Settings › About › Config Path**, which displays the relative path `config/config.yaml` by default).
 
-Because the default LaunchAgent (`~/Library/LaunchAgents/cc.nsim.agent.plist`) starts without a `WorkingDirectory`, enabling **Launch at Login** after a manual `cd ~/nsim && ./nsim` run switches the next login start to `~/Library/Application Support/nSIM`. Passing `-c` alone changes only the config file path while `data/nsim.db` still follows the active working directory. To preserve existing messages, settings, and `data/secrets/master.key` when switching to **Launch at Login**, back up first, wait until calls and proxies are idle, quit nSIM and check that the destination has no existing data before moving `config/` and `data/` together into `~/Library/Application Support/nSIM` (or configure `WorkingDirectory` in a custom LaunchAgent plist).
+From v0.1.1, **Launch at Login** saves the current working directory and any required `-c` configuration path in the standalone binary’s LaunchAgent. App bundles use system login items. nSIM checks existing entries to avoid overwriting another installation’s settings. Before moving nSIM, disable **Launch at Login** in the original installation, then enable it at the new location.
 
 ### Updates, Hardware Access, and Optional `.app` Packaging
 
 - **In-app updates**: A standalone binary owned by your user in a directory without group or world write permissions supports signed in-app updates and 7-day rollback under **Settings › About › Software Update**. Idle automatic installation (**Install Automatically When Idle**) requires LaunchAgent supervision (**Launch at Login**); an unsupervised foreground terminal session allows manual in-app installation only.
-- **Modems, readers, audio, and sleep**: USB card readers work out of the box via macOS PC/SC. Supported modem interfaces use IOKit userspace USB (`auto` or `userspace`) without root. Both `sing-box` and `evs-codec v0.2.3` support automatic downloads on both Mac architectures. Placing a modem native call over CoreAudio USB audio prompts macOS for **Microphone** permission (`System Settings › Privacy & Security › Microphone`); VoWiFi and host-side VoLTE browser calls only use your browser's microphone permission. When your Mac wakes from sleep, nSIM automatically triggers a scheduler and session check, though active calls and proxies still drop while the Mac is asleep—keep an always-on host awake.
-- **Optional app bundle**. If you package `nSIM.app` yourself, it can check for updates. [Replace the whole app manually](/en/guides/deploy/upgrade/#manual-upgrade) to preserve its signature and microphone access.
+- **Modems, readers, audio, and sleep**: USB card readers work out of the box via macOS PC/SC. Supported modem interfaces use IOKit userspace USB (`auto` or `userspace`) without root. Both `sing-box` and `evs-codec v0.2.3` support automatic downloads on both Mac architectures. Placing a modem native call over CoreAudio USB audio prompts macOS for **Microphone** permission (`System Settings › Privacy & Security › Microphone`); VoWiFi and host-side VoLTE browser calls only use your browser's microphone permission. Sleep interrupts calls and proxies. On full wake, nSIM checks for scheduled tasks that are due. From v0.1.1 it also verifies the reader and SIM identities before resuming operations on that reader.
+- **Optional app bundle**. [Full app updates](/en/guides/deploy/upgrade/#macos-app-updates) require a supported app and a matching package in the target release. The Mac downloads for v0.1.1 are standalone binaries only. Never copy one into an app bundle.
 
 ## Running Linux in OrbStack
 

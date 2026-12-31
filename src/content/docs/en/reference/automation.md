@@ -132,6 +132,8 @@ In text fields, click **Variable** to insert values produced by the trigger or e
 | **Reset Timer** | Change the starting time used to calculate the next fixed-interval run |
 | **Run Now** | Executes all actions of the saved version for real; may incur charges and cannot be undone. Opens the run timeline immediately |
 | **Test Run** | Simulates the saved version with no charges and no run history record; **Wait** steps do not actually wait |
+| Read-only flowchart | The editor and inspector display **Draft Flow** or **Current Script Flow**; if the script changed since a past run, the view clearly indicates it shows current steps only |
+| **Replay with Synthetic SMS** | Replays the saved version offline with fictional SMS and reply samples, highlighting the path taken on the matching version’s flowchart and **Step Trace**; never contacts hardware, sends SMS, dials, switches SIMs, or saves samples/results (API requires `automation:read`) |
 | **Version History** | Automatically archives every save, keeping the last 20 versions; any version can be restored |
 | **Edit as JSON** | Edits the raw actions array directly — useful for bulk edits or advanced JSON fields |
 | **Delete Automation** | Permanently deletes the automation and cannot be undone |
@@ -154,6 +156,6 @@ Click **Recent Runs** in the editor to view the last 50 runs. Open any run to in
 
 When nSIM restarts while a run is paused at **Waiting for Reply**, the run resumes waiting under its original reply deadline if its saved wait state is valid, the automation remains enabled, and no unconfirmed billed step or incomplete SIM switch blocks safe recovery; otherwise the interruption reason is recorded and the run is marked **Failed**. Recoverable retries in the same cycle retain accepted steps and the original reply deadline, checking replies on the original SIM first. If the outcome is uncertain, check the failed step and SIM switch result before sending again. History cleanup preserves the latest valid deferral time.
 
-Run history is kept for 30 days by default and can be adjusted under **Settings › Data & Backup › Data Retention**. SMS, calls, USSD, and SIM switches triggered by automations are recorded in the audit log — see [Diagnostics](/en/reference/diagnostics/#audit). Managing automations via the API requires `automation:write`; see [API Scopes](/en/reference/api-scopes/).
+Run history is kept for 30 days by default and can be adjusted under **Settings › Data & Backup › Data Retention**. SMS, calls, USSD, and SIM switches triggered by automations are recorded in the audit log — see [Diagnostics](/en/reference/diagnostics/#audit). Managing automations via the API requires `automation:write`, and offline replay diagnostics require `automation:read`; see [API Scopes](/en/reference/api-scopes/).
 
 Device-scoped keys also check the SIMs and devices involved in each action and any other automation referenced by **Reset Timer**.

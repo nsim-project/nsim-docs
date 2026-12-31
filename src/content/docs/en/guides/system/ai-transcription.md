@@ -21,7 +21,7 @@ For full-sentence recognition, prepare an OpenAI `/audio/transcriptions`-compati
 - **Cloud API**: for example, OpenAI (`https://api.openai.com/v1`, model `whisper-1`) or another OpenAI-compatible provider.
 - **Self-hosted on LAN**: run Speaches, `faster-whisper-server`, or a similar service on your NAS or home server (endpoint shaped like `http://<host-ip>:8000/v1`).
 
-**Caption Translation** is optional. Configure it under **Settings › AI Services** if you want translated captions. This service also powers [SMS translation](/en/guides/sms/translate-sms/).
+**Caption Translation** is optional. Configure it under **Settings › AI Services** if you want translated captions. This service also powers [SMS translation](/en/guides/sms/translate-sms/) and on-demand [AI call summaries](/en/guides/calls/call-records/#generate-an-ai-call-summary) (each summary requires manual confirmation and sends text only, never audio).
 
 ## Configure Full-Sentence Recognition
 
@@ -42,7 +42,7 @@ Once enabled, the **AI Service** row displays "Translation not set up; original 
 
 Place a call and watch **Live Captions** appear in the call UI, split by **Other Party** and **This Device** as each sentence finishes.
 
-After hanging up, open the call in **Voice › Call Log** to view the sentence-by-sentence record under **Transcript**. If call recording is also enabled, clicking any transcript line jumps directly to that timestamp in the audio track.
+After hanging up, open the call in **Voice › Call Log** to view the sentence-by-sentence record under **Transcript**. If call recording is also enabled, clicking any transcript line jumps directly to that timestamp in the audio track. With **Caption Translation** enabled, you can also manually generate a topic, key points, and action items under **AI Call Summary**; see [Generate an AI Call Summary](/en/guides/calls/call-records/#generate-an-ai-call-summary).
 
 ## Next Steps
 

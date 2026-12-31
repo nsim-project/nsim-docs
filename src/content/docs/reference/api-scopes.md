@@ -18,12 +18,12 @@ API Key 能调用哪些接口，由创建时勾选的权限范围（scope）决�
 | 「权限」分组 | scope | 「读取」能力 | 「写入」与其他权限 |
 | --- | --- | --- | --- |
 | 「设备」 | `device:read` / `device:write` | 设备列表、硬件、驻网状态、信号、网络详情、单设备对外身份、SIM PIN 状态与 Windows WinUSB 候选接口 | 修改单设备对外身份、名称与本机号码、重新扫描 USB、忽略与取消忽略硬件、停止接管模组、重新开始自愈、重新检测 SIM 卡、验证/修改/开关 SIM PIN 锁与 PUK 解锁、绑定 Windows WinUSB 驱动、控制定位灯、设置补充业务 |
-| 「卡与 eSIM」 | `card:read` / `card:write` | SIM 卡、eSIM Profile、卡策略、ODSA 资格和进度 | 管理运营商订阅迁移、申请令牌，切换/下载/停用/删除 eSIM Profile、重置 eUICC、切换卡槽、修改卡策略/彩信/RCS/语音信箱与短信中心号码、管理读卡器 |
+| 「卡与 eSIM」 | `card:read` / `card:write` | SIM 卡、eSIM Profile、卡策略、eSIM 活体容量预检、ODSA 资格和进度 | 管理运营商订阅迁移、申请令牌，切换/下载/停用/删除 eSIM Profile、重置 eUICC、切换卡槽、修改卡策略/彩信/RCS/语音信箱与短信中心号码、管理读卡器 |
 | 「网络（含换 IP）」 | `network:read` / `network:write` | 选网与 IMS 承载查看 | 换 IP、开关飞行模式、修改 IP 类型与移动数据网络、扫描与选网、发起 USSD、开关 VoLTE IMS 承载、Windows 漫游数据临时放行与撤销 |
 | 「代理」 | `proxy:read` / `proxy:write` | 入站代理实例、流量、出站节点 | 启停代理实例、修改流量额度、管理上游节点与订阅、设置 VoWiFi 出口 |
 | 「短信」 | `sms:read` / `sms:write` / `sms:send` | 消息、会话、译文和翻译设置 | `write` 可标已读、设免打扰与置顶、管理模板、拦截规则和黄页标记、翻译单条短信、修改翻译和推送偏好、下载彩信附件和清空最近删除。`send` 发送短信、彩信、RCS、群发和定时短信（可能计费） |
-| 「语音」 | `voice:read` / `voice:write` / `voice:call` | 通话记录、录音、转写文字 | `write`：录音与转写开关、VoWiFi / VoLTE 开关、删录音与通话内容、管理可视化语音信箱与补充业务。`call`：拨号、接听、挂断、会议、实时文字、控制主机侧 VoLTE 会话（可能计费） |
-| 「自动化」 | `automation:read` / `automation:write` | 自动化列表与运行记录、模拟运行 | 新建、修改、删除自动化、回滚历史版本、手动触发运行、重置计时 |
+| 「语音」 | `voice:read` / `voice:write` / `voice:call` | 通话记录、录音、转写文字、已生成的 AI 通话摘要与按卡来电筛选规则 | `write`：录音与转写开关、VoWiFi / VoLTE 开关、通话记录标已读、管理按卡来电筛选规则、删录音与通话内容、管理可视化语音信箱与补充业务（手动生成 AI 通话摘要仅限网页登录会话，API Key 无权调用）。`call`：拨号、接听、挂断、会议、实时文字、控制主机侧 VoLTE 会话（可能计费） |
+| 「自动化」 | `automation:read` / `automation:write` | 自动化列表、运行记录、模拟运行与合成短信离线回放诊断 | 新建、修改、删除自动化、回滚历史版本、手动触发运行、重置计时 |
 | 「系统」 | `system:read` / `system:write` / `system:update` | 系统信息、全局终端机型、监控指标、OpenAPI 规范、审计日志、软件更新状态与事件流 | `write` 允许订阅浏览器推送、修改全局终端机型和所在地区、开关开发者选项。`update` 允许主动检查更新、修改更新策略、跳过版本、取消更新、安装与回退 |
 | 完整管理权限（界面不提供勾选） | `admin` | 包含上方全部读取权限 | 包含上方全部写入、计费及软件更新权限，以及下方要求 `admin` 权限的管理接口 |
 
@@ -40,13 +40,13 @@ API Key 能调用哪些接口，由创建时勾选的权限范围（scope）决�
 
 `system:update` 和 `system:write` 都包含 `system:read`，两者互不包含，可以同时勾选。例如只授予 `system:write` 不能安装更新，只授予 `system:update` 不能修改所在地区。
 
-在支持应用内更新的部署（Linux、Windows 以及权限检查通过的 macOS 独立正式版二进制）上，调用安装或回退接口返回 HTTP 202 只表示已受理，最终结果需继续查询状态或订阅更新事件。容器部署、macOS `.app` 应用包或目录权限不满足条件时，接口会按能力限制拒绝安装。
+安装或回退接口返回 HTTP 202 只表示已受理，请继续查询状态或订阅更新事件。容器和未通过权限检查的安装目录不支持应用内安装。macOS 应用包还需满足[整包更新条件](/guides/deploy/upgrade/#macos-应用包更新)。
 
 ## 设备白名单与接口速查
 
 创建 API Key 时，`device_ids` 最多填 256 个设备 ID。**省略或传空数组表示不限设备**，已有未设置白名单的 Key 也一样。非空时，REST 与 MCP 只能访问这些设备及其所属 SIM 卡，列表按权限过滤。访问范围外的目标或下表标注「整机」的接口会返回 `403`，即使已授予对应权限。
 
-访问时会核对卡当前所在的设备。卡移到未授权设备后，原 Key 的查询和导出可能看不到该卡的记录。受限 Key 不能订阅整机短信流 `/api/sms/events` 或通话流 `/api/voice/events`，也不能抓取监控指标或访问软件更新接口。
+访问时会核对卡当前所在的设备。卡移到未授权设备后，原 Key 的查询和导出可能看不到该卡的记录。读取或删除通话内容、查看已生成的通话摘要（`GET /api/voice/calls/{call_id}/summary?record_id=…`，需 `voice:read`）、将通话记录标为已读时，同样会核对 API Key 的设备授权；手动生成 AI 通话摘要（`POST /api/voice/calls/{call_id}/summary`）仅限网页登录会话逐次确认，任何 API Key（含 `voice:write` 与 `admin`）均返回 `403`。管理按卡来电筛选规则（`/api/cards/{iccid}/call-screening/rules`）要求 `voice:read` 或 `voice:write`，且受限 Key 必须明确拥有该卡的当前归属授权（仅能查看旧设备历史话单不能管理该卡规则；管理员和不限设备的授权 Key 可凭原 ICCID 撤销离线规则）。受限 Key 不能订阅整机短信流 `/api/sms/events` 或通话流 `/api/voice/events`，也不能抓取监控指标或访问软件更新接口。
 
 **不要自动重试 PIN 或 PUK。** PIN 输错次数过多需要 PUK，PUK 次数用尽会永久锁卡。以下请求中的 PIN 和 PUK 在日志和审计中自动脱敏。
 
@@ -59,6 +59,10 @@ API Key 能调用哪些接口，由创建时勾选的权限范围（scope）决�
 | `POST /api/devices/{device_id}/sim/pin/change` | `device:write` | 修改 PIN |
 | `GET /api/devices/winusb-candidates` | `device:read` | 整机，列出 WinUSB 候选接口 |
 | `POST /api/devices/bind-winusb` | `device:write` | 整机，绑定并重扫，可带 `Idempotency-Key` |
+| `GET /api/cards/{iccid}/call-screening/rules` | `voice:read` | 按卡查询来电筛选规则（`POST` 新增；修改与撤销需在路径追加 `/{id}`，使用 `voice:write`，并在 `PUT` 请求体或 `DELETE` 查询参数中携带最新 `revision`） |
+| `GET /api/voice/calls/{call_id}/summary?record_id=…` | `voice:read` | 查看已生成的 AI 通话摘要（按设备授权校验；`POST` 生成摘要仅限网页登录会话，API Key 返回 `403`） |
+| `POST /api/automation/scripts/{id}/diagnose` | `automation:read` | 合成短信离线回放诊断（受限 Key 按脚本快照核对设备归属） |
+| `POST /api/devices/{device_id}/esim/actions/preflight` | `card:read` | eSIM 活体容量预检（不下载或启用 Profile） |
 | `GET /api/sms/events` | `sms:read` | 整机，SSE 只通知短信有变化，不含号码、正文或验证码 |
 | `GET /api/mcp/skills/nsim-control.zip` | 网页会话或任一业务读取权限 | 下载 MCP 使用说明和权限参考 |
 | `GET /llms.txt` | 无需登录 | 站点根路径下的静态接口导航 |
@@ -69,7 +73,7 @@ API Key 能调用哪些接口，由创建时勾选的权限范围（scope）决�
 
 ## 需要 admin 权限的操作
 
-下表中的管理接口需要 `admin` 权限。**查询当前账号、管理登录会话、解锁登录失败、绑定或解绑身份验证器（含恢复码）**还要求网页登录会话，即使 API Key 持有 `admin` 权限也会返回 `403`。
+下表中的管理接口需要 `admin` 权限。**查询当前账号、管理登录会话、解锁登录失败、绑定或解绑身份验证器（含恢复码），以及手动生成 AI 通话摘要（`POST /api/voice/calls/{call_id}/summary`，需传 `record_id` 与双请求头）**均仅限网页登录会话，即使 API Key 持有 `admin` 或 `voice:write` 权限也会返回 `403`。
 
 | 类别 | 操作 |
 | --- | --- |
@@ -111,6 +115,9 @@ API Key 能调用哪些接口，由创建时勾选的权限范围（scope）决�
 | `sendSms` | `sms:send` | 是 |
 | `deleteRecording` | `voice:write` | 否 |
 | `deleteCallContent` | `voice:write` | 是 |
+| `generateCallSummary` | `voice:write` | 是 |
+| `listCallScreeningRules` | `voice:read` | 否 |
+| `createCallScreeningRule` | `voice:write` | 否 |
 | `translateSmsMessage` | `sms:write` | 否 |
 | `rotateDeviceIP` | `network:write` | 是 |
 | `allowDeviceRoamingData` | `network:write` | 是 |
@@ -119,6 +126,8 @@ API Key 能调用哪些接口，由创建时勾选的权限范围（scope）决�
 | `getSystemUpdateStatus` | `system:read` 或 `system:update` | 否 |
 | `installSystemUpdate` | `system:update` | 是 |
 | `rollbackSystemUpdate` | `system:update` | 是 |
+
+注意：`generateCallSummary`（`POST /api/voice/calls/{call_id}/summary`）虽在 OpenAPI 规格中声明了 `voice:write` 与双请求头（并需传入 `record_id`），但鉴权中间件强制**仅限网页登录会话**逐次确认调用，任何 API Key 均会返回 `403`。
 
 换 IP 会断开该设备上的代理连接。需要 `network:write`。在终端先设好服务地址 `base`、密钥 `key` 和设备 ID `device`，为这一次请求执行一次 `request_id=$(uuidgen)` 并保存结果。确认可中断后再执行以下请求。
 
@@ -137,7 +146,7 @@ curl -sS -i -X POST "${base:?}/api/devices/${device:?}/actions/rotate-ip" \
 | 同键的上一次请求仍在执行中 | 返回 `409`，错误码 `request_in_flight` |
 | 原响应不可用或被截断 | 即使 HTTP 成功也可能收到 `replay_body_unavailable`。先核对结果，不要换新键再提交 |
 
-以下按功能列举部分固定要求双请求头的操作。
+以下按功能列举部分 API Key 可调用且固定要求双请求头的操作（不含仅限网页登录会话的 `generateCallSummary`）。
 
 - **短信、彩信与 RCS**：发短信、重发、群发、定时发信、发彩信、发 RCS 消息与文件、创建 RCS 群组；下载彩信附件、永久删除最近删除的短信与拦截箱记录、退出或移除 RCS 群成员。
 - **语音通话**：拨号（含测试呼叫、模组原生呼叫、WebRTC 语音/视频/实时文字通话）、接听视频或实时文字来电、创建多方会议与加人、遇忙回呼、启停主机侧 VoLTE 会话；修改 VoWiFi / VoLTE 开关、删除整通通话的内容、设置呼叫转移/等待/限制、操作可视化语音信箱（激活、查询、删留言）。

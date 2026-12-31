@@ -1,6 +1,6 @@
 ---
 title: Download, Switch, and Delete eSIM Profiles
-description: Download eSIM profiles via activation code or SM-DS, switch between numbers, and safely delete unused profiles.
+description: Download eSIM profiles via activation code or SM-DS, batch-import codes with capacity preflight, switch between numbers, and safely delete unused profiles.
 sidebar:
   order: 4
 ---
@@ -52,6 +52,15 @@ Switching devices on **Devices** keeps tracking the original download. Return to
 A newly downloaded profile starts as **Not Enabled** and does not become active automatically.
 
 If your carrier asks for your EID to push a profile remotely instead of giving you a QR code, expand **eUICC** to view and copy the full EID and send it to the carrier. Once the carrier pushes the profile, click **Find** under **Find Profiles via SM-DS** in the **eUICC** panel to locate and download it.
+
+## Batch Import and Capacity Preflight
+
+When you have multiple activation codes or QR code images, open **Batch import and preflight** on the **eSIM** tab to check for duplicates locally and verify space on the target card first. **Codes stay local—preflight does not validate codes with carriers and never downloads or enables a profile.**
+
+1. Paste activation codes under **Activation codes, one per line** (up to 2048 characters per line and 64 KiB total text), or click **Import images (up to 12, 8 MiB each)** to select multiple QR code images (one QR code per image). Text lines and images combined are limited to 128 entries.
+2. Review each parsed row: duplicates, invalid formats, rows missing a unique matching ID or default server address, rows requiring a confirmation code, and unreadable images are marked as paused so you can fix them first.
+3. Under **Target and separate verification**, choose the target chip. Optionally enter an **ODSA operation ID** or **Expected ICCIDs (optional, one per line)** (up to 32 ICCIDs of 18–22 digits each), then click **Run preflight**.
+4. Preflight checks whether available space on the target chip meets the single-download threshold and flags if the card changed. Matching against existing profiles on the card runs only when you provide **Expected ICCIDs (optional, one per line)**—supplying only an **ODSA operation ID** does not enumerate or match existing profiles. Once verified, download each profile through the standard flow above.
 
 ## Switch to Another Profile
 

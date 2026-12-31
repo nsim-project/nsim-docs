@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-On a Linux host or NAS, Docker Compose uses [image replacement](/en/guides/deploy/upgrade/) for upgrades and rollback. In-app installation and rollback are unavailable. Prefer [native Windows](/en/guides/deploy/install-windows/) on a PC or [macOS](/en/guides/deploy/try-on-mac/) on a Mac.
+On a Linux host or NAS, Docker Compose uses [image replacement](/en/guides/deploy/upgrade/) for upgrades and rollback. In-app installation and rollback are unavailable. Compare all setups first in the [Deployment Method vs. Feature Matrix](/en/reference/platform-support/#deployment-method-vs-feature-matrix). Prefer [native Windows](/en/guides/deploy/install-windows/) on a PC or [macOS](/en/guides/deploy/try-on-mac/) on a Mac.
 
 Docker mounts `/sys` read-only by default. Under the default `usb.transport_mode: auto`, modems already bound to host Linux kernel drivers (`qmi_wwan` / `cdc_mbim`) stay on the kernel path, where a read-only `/sys` can block QMAP setup for host-side VoLTE and QMI interface mode changes for mobile data. Modems without a bound host kernel driver (or explicitly configured with `usb.transport_mode: userspace`, which detaches the kernel driver) use nSIM's userspace USB mode over `/dev/bus/usb/*` instead. When kernel QMI/QMAP writes are required, prefer the [Linux binary](/en/guides/deploy/install-binary/). See [Platform Support and Limitations](/en/reference/platform-support/).
 

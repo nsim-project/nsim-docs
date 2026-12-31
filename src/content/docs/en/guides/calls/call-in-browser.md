@@ -17,7 +17,7 @@ Select a SIM on the **Voice** page to dial directly using your browser's microph
 
 Calls may incur charges. nSIM does not provide emergency calling. Only recognized emergency numbers are blocked. Use a regular phone in an emergency.
 
-1. Open **Voice › Dialer**. Under **Calling From**, check the carrier beside its icon and the SIM’s number. On mobile, the switch appears with multiple devices. You cannot change devices during a call.
+1. Open **Voice › Dialer**. Under **Calling From**, check the carrier icon, carrier name, and the SIM’s number. With multiple devices, open the SIM picker to search by device name, carrier, or number. On phones, you can also tap **Call** on the bottom communication bar in device details to preselect that SIM. You cannot change devices during a call.
 2. Enter the number. Hold **0** for `+`. Service codes are checked before dialing. For balance inquiries, see [USSD](/en/guides/devices/ussd/).
 3. Click the dial button (it indicates the active path, such as **Call via VoWiFi**, **Call via VoLTE**, or **Call** for modem native voice). On your first call, click **Allow** when the browser asks for microphone access.
 

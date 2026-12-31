@@ -9,7 +9,7 @@ sidebar:
 
 ## 开始之前
 
-- 已装好 nSIM 并完成[首次使用引导](/guides/deploy/first-login/)。选主机时可看[平台对照](/reference/platform-support/)。
+- 已装好 nSIM 并完成[首次使用引导](/guides/deploy/first-login/)。选主机和部署方式时先看[各部署方式功能总对照表](/reference/platform-support/#各部署方式功能总对照表)。
 - 一块支持的模组，见[支持的模组与主机](/reference/supported-modems/)。
 - 一张在手机上能正常收发短信的本地 SIM 卡（如开启了 PIN 锁，接管后也可在界面直接输入 PIN 解锁）。
 

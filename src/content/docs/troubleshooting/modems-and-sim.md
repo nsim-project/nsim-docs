@@ -63,7 +63,7 @@ sidebar:
 1. **卡没插紧或接触不良**：把读卡器和 SIM 卡拔下，检查芯片方向，擦拭卡面金属触点后再插紧。
 2. **被宿主机上其他智能卡工具占用**：nSIM 以独占模式访问读卡器，不会强抢；如果 `lpac`、EasyLPAC、`pySim` 等程序还开着，日志会提示卡片被占用。关掉这些工具后，到「设置 › 设备接管」点「重新扫描」。
 3. **Docker 无权访问 USB**。若日志报 `permission denied` 或打不开 `/dev/bus/usb/*`，对照[安装模板](/guides/deploy/install-docker/)，在现有规则里补齐 `c 189:* rwm`，核对 `/dev:/dev` 挂载。不要拿单条规则替换整份列表。先确认配置、数据和主密钥已持久保存，再按[容器权限排查](#容器里看得见节点但打不开)在空闲时重建。
-4. **读卡器卡死**。只有 Linux 直连 USB CCID 才会在空闲时尝试自动 USB 复位。Linux PC/SC、Windows WinSCard 与 macOS PC/SC 均不支持。
+4. **读卡器卡死**。只有 Linux 直连 USB CCID 才会在空闲时尝试自动 USB 复位。Linux PC/SC、Windows WinSCard 与 macOS PC/SC 均不支持 USB 端口复位（Windows 下已核实且由 nSIM 独占的外接单槽 PC/SC 读卡器在部分读取失败后可尝试一次卡片冷复位，不断电；macOS 唤醒后会重新核对读卡器与卡片身份）。
 5. **PC/SC 服务不可用**。检查套接字和服务状态。停止系统服务会打断其他读卡应用，先排除共享依赖，若宿主机 `pcscd` 不支持该型号，Docker 部署可在确认不影响其他应用且系统套接字已释放后，将 `NSIM_PCSC_MODE` 设为 `bundled` 并按上述要求重建，见[驱动模式](/guides/devices/card-reader/#驱动模式与挂死自动恢复)。
 6. **只在空闲后失联**。检查宿主机 USB 自动挂起。标准 CCID 接口可选装 `60-nsim-modem-autosuspend.rules`，自定义接口请另查电源管理设置。
 7. **PC/SC 读写超时**。先等连接重建并重新读卡，确认在位卡和上次写入结果，再决定是否需要重试。

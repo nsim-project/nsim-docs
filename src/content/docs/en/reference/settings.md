@@ -50,6 +50,7 @@ Also reachable from **Voice › More › Voice Settings**.
 | --- | --- |
 | **Incoming Call Ringtone**, **Keypad Tones** | Per-browser preferences; follows the physical mute switch on iPhone |
 | **Call Transcription** | Global transcription switch; requires configuring **AI Services** first — see [Transcribe Calls with AI](/en/guides/system/ai-transcription/) |
+| **Call Screening** | Per-SIM allowlists and silence rules (experimental; IMS and modem calls matching a rule are currently marked and still ring); see [Screen Incoming Calls per SIM](/en/guides/calls/call-screening/) |
 | **Call Recording** | Global recording toggle and recording file management; see [Call History and Recordings](/en/guides/calls/call-records/) |
 | **Answer with Linphone** | Live start/stop for the SIP gateway, listen addresses and ports, QR setup, and push wake-up; see [Answer Calls with Linphone](/en/guides/calls/linphone/) |
 | **EVS Codec** | External EVS voice codec switch, patent notice agreement, download, and removal; see [Enable the EVS Voice Codec](/en/guides/calls/enable-evs/) |
@@ -83,7 +84,7 @@ Manages installation and runtime state of the external `sing-box` proxy kernel, 
 
 ## AI Services
 
-**Settings › Voice** controls call transcription. **Caption Translation** also serves SMS, which works without transcription. With no target specified, captions follow the interface language and SMS set to **Same as AI Service** uses Simplified Chinese. See [Transcribe Calls with AI](/en/guides/system/ai-transcription/).
+**Settings › Voice** controls call transcription. **Caption Translation** also serves SMS translation and on-demand [AI call summaries](/en/guides/calls/call-records/#generate-an-ai-call-summary) (saving changes affects all features sharing this service; SMS works without transcription, and call summaries require explicit confirmation each time and send text only, never audio). With no target specified, captions follow the interface language and SMS set to **Same as AI Service** uses Simplified Chinese. See [Transcribe Calls with AI](/en/guides/system/ai-transcription/).
 
 | Provider | Protocol & Endpoint | Key Fields & Defaults |
 | --- | --- | --- |
@@ -143,7 +144,7 @@ Data older than its retention window is pruned automatically. Valid values are 0
 | Setting | Description |
 | --- | --- |
 | **Version** and **Build Time** | At the top of the page. You can copy the running version |
-| **Updates & Support** | Opens **Software Update**, **Back Up Data**, and **Export Diagnostic Bundle**. Find **Upgrade and Rollback Guide** under **Software Update › Update Options** |
+| **Updates & Support** | Opens **Software Update**, **Data Backup**, and **Export Diagnostic Bundle**. Find **Upgrade and Rollback Guide** under **Software Update › Update Options** |
 | **Config Path** | Configured path to the loaded `config.yaml` (shown as a relative path when `-c` is omitted; on Windows or macOS desktop sessions, use **Open Data Folder** in the tray or menu bar to open the active data folder) |
 | **Community**, **Channel** | User group and announcement channel links |
 | **Host Environment & Self-Healing** | Shows whether the host supports automatic modem restart, USB reset, and USB port reconnect, plus kernel, runtime environment, USB hub, and QMI status |
@@ -151,7 +152,7 @@ Data older than its retention window is pruned automatically. Valid values are 0
 
 ### Software Update
 
-**Settings › About › Software Update** shows what this deployment supports. Official Linux, Windows, and standalone macOS releases embed both Ed25519 verification keys and check, download, and install signed updates directly from GitHub Releases (`nsim-project/nsim-release`); if the running version or channel head has been revoked by the publisher, the page shows a clear notice and pauses installing revoked releases. macOS `*.app` bundles keep update checks active while disabling in-place installation (**In-app installation unavailable in this environment**) to preserve the bundle signature and Microphone permission. Docker deployments display the Docker Compose command to pull a new image; manual upgrades remain available in [Upgrade and Roll Back](/en/guides/deploy/upgrade/#manual-upgrade).
+**Settings › About › Software Update** shows the update status and options for your installation. Official Linux, Windows and macOS builds check and verify releases from GitHub Releases. Standalone binaries can install updates after environment and permission checks. Mac apps need a [matching full update package](/en/guides/deploy/upgrade/#macos-app-updates). From v0.1.1, you can review all intervening release notes in English or Chinese. This page flags revoked releases and pauses their installation. Docker deployments show the Docker Compose command to [change images](/en/guides/deploy/upgrade/#manual-upgrade).
 
 Success notifications default to off, while failures and automatic rollbacks always notify through alert channels. On supported supervised hosts (`systemd`, `procd`, Windows tray, Windows Service, and macOS LaunchAgent `cc.nsim.agent`), the defaults below take effect once initial setup and the current license terms are completed:
 
@@ -159,13 +160,13 @@ Success notifications default to off, while failures and automatic rollbacks alw
 | --- | --- |
 | **Check Automatically** | On. Turning it off also disables **Download Automatically** and **Install Automatically When Idle**. Manual checks remain available |
 | **Download Automatically** | On when self-updates are supported. Downloads and verifies packages ahead of time. Turning it off leaves **Install Automatically When Idle** unchanged |
-| **Install Automatically When Idle** | On by default (paused until initial setup and license terms are accepted; can be turned off anytime in the web UI or in the Windows tray / macOS menu bar menu). Requires `systemd`, `procd`, Windows tray, Windows Service, or macOS LaunchAgent. Installation restarts the service during the window and waits if calls, SMS activity, or active proxy connections are detected |
+| **Install Automatically When Idle** | On by default (paused until initial setup and license terms are accepted; can be turned off anytime in the web UI or in the Windows tray / macOS menu bar menu). Standalone binaries require supervision as listed above. Mac apps must qualify for automatic updates. Installation restarts the service during the window and waits if calls, SMS activity, or active proxy connections are detected |
 | **Install Window** | Server time, 03:00–05:00 by default. Can cross midnight. Automatic installs normally wait 48 hours after release. Manual installs bypass the delay. See [`auto_update`](/en/reference/config-file/#auto_update) |
 | **Update Channel** | **Stable** by default, with **Beta** available |
 
 Windows updates check actual NTFS write permissions and ACLs. Services must also be able to query, start and stop themselves. See [Recommended Installation Directory](/en/guides/deploy/install-windows/#recommended-installation-directory).
 
-**Auto-Restored** means the restored version is running. The failure notice names the attempted update.
+**Automatically Rolled Back** means the restored version is running. The failure notice names the attempted update.
 
 **Version Rollback** appears only while a rollback point is available. After the health check, the previous version is retained for up to 7 days or until the next update. Rollback restarts nSIM, interrupts calls and proxies and may restore earlier configuration. Back up first. See [Roll Back to the Previous Version](/en/guides/deploy/upgrade/#roll-back-to-the-previous-version).
 

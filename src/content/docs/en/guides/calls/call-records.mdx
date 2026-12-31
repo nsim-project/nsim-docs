@@ -1,6 +1,6 @@
 ---
 title: View Call Logs and Recordings
-description: Filter call history, listen to or download separate call audio tracks, jump to recordings from transcript lines, and delete recordings or transcripts.
+description: Filter call history, listen to or download separate call audio tracks, jump to recordings from transcript lines, generate AI call summaries on demand, and delete recordings, transcripts, and summaries.
 sidebar:
   order: 8
 ---
@@ -31,7 +31,7 @@ The filters stay at the top as you scroll. Open a row to check the number and ca
 
 ## Listen to Recordings and Read Transcripts
 
-Open a call entry to inspect its details. At the top you can click **Call Back** (fills the number into the dialer without dialing immediately). Below, details show **Caller ID** (where you can label the number; see [Identify Callers with Caller ID](/en/guides/calls/caller-id/)), **Call Quality** (score, packet loss, and delay), **Recording**, and **Transcript**.
+Open a call entry to inspect its details. At the top you can click **Call Back** (fills the number into the dialer without dialing immediately). Below, details show **Caller ID** (where you can label the number; see [Identify Callers with Caller ID](/en/guides/calls/caller-id/)), call screening status (**This call · …** on incoming calls; see [Screen Incoming Calls per SIM](/en/guides/calls/call-screening/)), **Call Quality** (score, packet loss, and delay), **Recording**, **Transcript**, and **AI Call Summary**.
 
 ![Call detail view showing Call Back and Show Only This Number above Other Party and This Device recordings and sentence-by-sentence Transcript](../../../guides/calls/images/call-records/record-detail.png)
 
@@ -47,11 +47,25 @@ When AI transcription is enabled, **Transcript** lists each spoken sentence grou
 
 Recordings for each device are grouped by call and direction. Playing voicemail stops recording playback and vice versa. Scroll the page to read longer transcripts of past calls.
 
-## Delete Recordings and Transcripts
+## Generate an AI Call Summary
 
-Deleting recordings and transcripts for a call **cannot be undone**, while the call log entry itself remains (individual call log rows cannot be deleted manually and are pruned according to data retention settings):
+:::caution
+Each summary request sends the call's transcript text (or its translation when original text is missing) to the translation service you select. **Audio recordings are never sent.** The text may still contain personal information and the provider may charge a fee. Hanging up or opening call details never triggers a request automatically—every generation requires your explicit confirmation.
+:::
 
-1. Open the call details and click **Delete Recording and Transcript** (shown only when recordings or a transcript exist).
+Once a call and its transcription finish, you can generate a **Topic**, **Key Points**, and **Action Items** under **AI Call Summary**:
+
+1. Make sure **Caption Translation** is enabled under **Settings › AI Services** (or click **Set Up AI Translation** to open it; saving changes also affects SMS translation and live call captions).
+2. Under **AI Call Summary**, choose an enabled translation service (none is preselected) and check **I agree to send the redacted text for this summary only**.
+3. Click **Generate Summary** (or **Regenerate Summary** when an existing summary is out of date), then click **Send and Generate** in the **Confirm Sending Call Text** dialog.
+
+Check the generated summary against the transcript. If a request times out with an unknown result, click **Refresh Summary** first before trying again to avoid duplicate charges.
+
+## Delete Recordings, Transcripts, and Summaries
+
+Deleting recordings, transcripts, and summaries for a call **cannot be undone**, while the call log entry itself remains (individual call log rows cannot be deleted manually and are pruned according to data retention settings):
+
+1. Open the call details and click **Delete Recording, Transcript, and Summary** (shown only when recordings, a transcript, or a summary exist).
 2. Click **Delete** in the confirmation dialog.
 
 **Settings › Voice › Call Recording › Recording Files** groups recordings by call. **Deleting a group permanently removes both sides of the call.** Download any track you want to keep first.

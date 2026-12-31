@@ -1,0 +1,40 @@
+---
+title: Screen Incoming Calls per SIM
+description: Manage per-SIM allowlists and silence rules, understand current safety boundaries for IMS and modem calls, and read screening labels in Call Log.
+sidebar:
+  order: 7.5
+---
+
+import { Badge } from '@astrojs/starlight/components';
+
+<Badge text="Experimental" variant="caution" />
+
+Each SIM card can keep its own allowlist and silence rules so you can separate expected callers from unwanted calls. Rules are stored by SIM ICCID and follow the card if you move it to another device. Current coverage is primarily simulation and browser testing.
+
+:::note
+Emergency callbacks cannot yet be ruled out for IMS (VoWiFi / VoLTE) or modem calls. **No IMS or modem call is automatically silenced right now**—matching either an allowlist or a silence rule currently marks the call and still rings normally, so you can answer or decline manually. Calls with an unknown caller or unverified SIM identity and protected calls also ring normally. Connected SIP phones (such as Linphone) may still ring as well.
+:::
+
+## Add, Switch, or Revoke Rules
+
+1. Open **Settings › Voice** (or click **More › Voice Settings** from the **Voice** page) and open **Call Screening**.
+2. Choose the SIM under **SIM Card**:
+   - When active SIMs are available, pick one under **Select SIM**, or choose **Enter manually**, enter an offline SIM’s 18–20 digit ICCID, and click **View Rules**.
+   - When no active SIM is available, the ICCID input and **View Rules** appear directly without needing to choose **Enter manually**.
+3. Under **International number**, enter the full international number starting with `+` followed by the country code and digits only (for example, `+12025550188`).
+4. Under **Incoming calls**, choose **Add to Allowlist** or **Silence Alerts**, then click **Add Rule** (if you re-enter a number that is already in the list, the form button changes to **Update Rule**).
+
+Saved rules apply starting from the next incoming call. On existing list rows, click **Silence Alerts** or **Add to Allowlist** directly to switch the rule’s action, or click **Revoke Rule** to remove it.
+
+## Check Screening Status in Call Log
+
+Open an incoming call under **Voice › Call Log**. When screening metadata is present, details show **This call · …** (no label appears when screening metadata is absent):
+
+- Because emergency callbacks cannot yet be ruled out for IMS and modem calls, calls matching either an allowlist or a silence rule on that SIM can appear as **Marked number. Call details or callback status unverified, normal alerts.**
+- Other statuses include **Protected call, normal alerts**, **Unverified call, normal alerts**, **Rules unavailable, normal alerts**, and **Normal alerts**.
+
+If a past call record does not include an explicit country code, nSIM asks you to enter the full international number before saving a rule for it.
+
+## API Permissions
+
+Reading call screening rules via API requires `voice:read`, and creating, updating, or revoking rules requires `voice:write`. Updating and revoking append `/{id}` to the path and pass the last known `revision` in the `PUT` body or `DELETE` query string (returns `409` on conflict). A device-scoped API key must own the SIM in its current authorized scope — access to historical call records on an old device alone does not grant rule management access. An administrator session or an unrestricted key with `voice:write` can also revoke rules for an offline SIM by its original ICCID. See [API Scopes](/en/reference/api-scopes/).

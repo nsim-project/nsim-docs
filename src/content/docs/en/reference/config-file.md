@@ -180,7 +180,7 @@ A backup IMEI must contain 15 digits, pass the Luhn check, and contain at least 
 
 ## usb
 
-Controls routing between OS kernel modem drivers and nSIM's built-in userspace USB modem driver. **Switching an active Linux modem to `userspace` detaches its OS kernel driver and interrupts active calls, mobile data, and proxies on that modem.**
+Controls modem USB access and WinUSB selective suspend on Windows. By default, nSIM selects the transport and QMAP version automatically and leaves WinUSB power settings unchanged. Restart to apply changes. **Switching an active Linux modem to `userspace` detaches its OS kernel driver and interrupts active calls, mobile data, and proxies on that modem.**
 
 | Key | Purpose | Default | Notes |
 | --- | --- | --- | --- |
@@ -307,7 +307,7 @@ Downloads carrier parameters and carrier logos on demand (sends only public netw
 
 Official Linux, Windows, and standalone macOS releases embed both official Ed25519 verification keys (`rel-2026-01` and `ch-2026-01`) and check GitHub Releases (`nsim-project/nsim-release`) out of the box. This section controls whether this deployment can update itself, where it checks, and how it starts the new binary. Change these keys only in `config.yaml` and restart. Neither the web console nor the API can edit them.
 
-The database stores **Check Automatically**, **Download Automatically**, **Install Automatically When Idle**, **Install Window**, **Update Channel**, and **Notify After Automatic Update**. Adjust them in [Settings › About › Software Update](/en/reference/settings/#software-update) (or toggle **Auto-Update** in the Windows system tray or macOS menu bar menu). On supported supervised hosts (`systemd`, `procd`, Windows tray, Windows Service, and macOS LaunchAgent `cc.nsim.agent`), all three automatic switches default to on once initial setup and the license terms are completed. Turn off **Install Automatically When Idle** anytime to control restarts manually. Windows always uses the `flat` layout and enforces NTFS ACL checks; macOS `*.app` bundles disable in-place self-updates while standalone macOS binaries check ownership and `0022` write permissions; see [Upgrade and Roll Back](/en/guides/deploy/upgrade/).
+The database stores **Check Automatically**, **Download Automatically**, **Install Automatically When Idle**, **Install Window**, **Update Channel**, and **Notify After Automatic Update**. Adjust them in [Settings › About › Software Update](/en/reference/settings/#software-update) (or toggle **Auto-Update** in the Windows system tray or macOS menu bar menu). On supported supervised hosts (`systemd`, `procd`, Windows tray, Windows Service, and macOS LaunchAgent `cc.nsim.agent`), all three automatic switches default to on once initial setup and the license terms are completed. Turn off **Install Automatically When Idle** anytime to control restarts manually. Windows checks NTFS permissions on the installation directory. Standalone macOS builds check ownership and write permissions. Terminal launches require manual installation through the web UI. Eligible Mac apps need a matching [full update package](/en/guides/deploy/upgrade/#macos-app-updates) in the target release.
 
 | Key | Default | Effect |
 | --- | --- | --- |
@@ -325,7 +325,7 @@ Applies only to uniquely bound managed Windows WWAN interfaces on native Windows
 
 | Key | Purpose | Default | Notes |
 | --- | --- | --- | --- |
-| `experimental_disable_default_routes` | When running with Administrator privileges, disables default routes on the single managed WWAN interface and restores the previous value on disconnect or normal shutdown. | `false` | Experimental and not yet verified on physical Windows hardware (including compatibility with card-bound egress). From the upcoming `v0.1.1` release, after an unexpected exit nSIM rechecks the SIM, adapter and settings on startup and only undoes changes it can verify as its own. |
+| `experimental_disable_default_routes` | When running with Administrator privileges, disables default routes on the single managed WWAN interface and restores the previous value on disconnect or normal shutdown. | `false` | Experimental and not yet verified on physical Windows hardware (including compatibility with card-bound egress). From `v0.1.1`, nSIM rechecks the SIM, adapter and settings on startup after an unexpected exit. It only undoes changes it can verify as its own. |
 
 ## Command-Line Flags and Subcommands
 

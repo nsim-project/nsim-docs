@@ -36,7 +36,7 @@ systemctl daemon-reload
 </TabItem>
 <TabItem label="Windows">
 
-桌面托盘模式下，右键右下角 nSIM 图标，先取消勾选「开机自启」（如已开启），再点「退出 nSIM」。
+桌面托盘模式下，右键右下角 nSIM 图标，取消勾选「登录时启动」后，点「退出 nSIM」。
 
 如果注册了 Windows 服务，在管理员 PowerShell 中停止并移除服务：
 
@@ -48,7 +48,7 @@ sc.exe delete nSIM
 </TabItem>
 <TabItem label="macOS">
 
-在菜单栏点「打开数据目录」确认位置。关闭「开机自启」，空闲时点「退出 nSIM」，再移除独立程序或整个 `nSIM.app`。应用包的数据通常保存在 `~/Library/Application Support/nSIM`。独立程序可能使用启动目录，只删除确认属于 nSIM 的文件。
+在菜单栏点「打开数据目录」确认位置。关闭「登录时启动」，空闲时点「退出 nSIM」，再移除独立程序或整个 `nSIM.app`。应用包的数据通常保存在 `~/Library/Application Support/nSIM`。独立程序可能使用启动目录，只删除确认属于 nSIM 的文件。
 
 </TabItem>
 </Tabs>

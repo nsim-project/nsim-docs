@@ -66,6 +66,8 @@ Terms you will encounter across nSIM and this documentation are grouped by area 
 | EVS codec | Optional external super-wideband voice codec (`evs-codec`), disabled by default and downloaded on demand after accepting patent terms |
 | SIP client | A softphone app registered to nSIM's SIP gateway to make and answer calls, such as Linphone |
 | Supplementary services | Carrier-side calling features including call forwarding, call waiting, caller ID restriction, and call barring |
+| Call screening | Per-SIM allowlist and silence rules; see [Screen Incoming Calls per SIM](/en/guides/calls/call-screening/) |
+| AI call summary | Topic, key points, and action items generated manually after a call and its transcription finish, sending text only with per-request confirmation; see [Generate an AI Call Summary](/en/guides/calls/call-records/#generate-an-ai-call-summary) |
 | Debug domains | Per-subsystem verbose log switches for the VoWiFi and VoLTE stacks (such as `sip` and `ike`); see [Debug Domains](/en/reference/diagnostics/#debug-domains) |
 
 ## Proxy

@@ -9,6 +9,40 @@ import { Badge } from '@astrojs/starlight/components';
 
 For VoWiFi calls and texts on a provisioned overseas SIM, a [USB card reader](/en/guides/devices/card-reader/) works on all three systems. For cellular data, tower registration or native modem calls, you need a [compatible modem](/en/reference/supported-modems/).
 
+## Deployment Method vs. Feature Matrix
+
+Compare core features side by side across deployment methods. **✓** means verified or available, **△** means conditional on drivers, container permissions or writable partitions (see notes and sections below), **†** marks [experimental features or limited hardware testing](/en/concepts/maturity/), and **—** means unavailable. Opening the web UI from a phone or another computer does not change these host requirements.
+
+| Category | Feature | Linux native / systemd | Linux Docker | OpenWrt / procd | Windows native / Service / Tray | macOS binary / `.app` † | WSL2 / OrbStack † |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Hardware | PC/SC card reader | ✓ (`pcscd`) | ✓ (host or built-in) | ✓ (install `pcscd`) | ✓ (WinSCard) | ✓ (verified on Apple Silicon) | † (USB passthrough) |
+| Hardware | Direct USB CCID reader | ✓ | ✓ | ✓ | — (use WinSCard) | † (prefer PC/SC) | † (USB passthrough) |
+| Hardware | OS serial AT | ✓ | ✓ | ✓ (driver required) | ✓ (COM port) | † (CDC-ACM) | † (depends on kernel drivers) |
+| Hardware | Kernel QMI / MBIM | ✓ | △ (read-only `/sys` blocks QMAP / mode switches) | ✓ (kernel modules required) | — (uses system WWAN / MBN) | — | △ (OrbStack VM ✓; Docker `/sys` read-only) |
+| Hardware | Userspace USB modem (direct / WinUSB / IOKit) | † | † (when unbound) | † | † (WinUSB setup) | † (IOKit; EC20 tested) | † |
+| Data & Proxy | OS adapter data & IP rotation | ✓ | △ (default read-only `/sys` can block QMI mode switch; works if writable) | ✓ | ✓ (unique WWAN match) | — (no macOS cellular adapter) | △ (inside guest VM only) |
+| Data & Proxy | Per-SIM inbound proxy (SOCKS5 / HTTP) | ✓ | ✓ (host network) | ✓ | ✓ | † (userspace USB; EC20 tested) | † |
+| Data & Proxy | VoWiFi outbound proxy & subscriptions | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Data & Proxy | Cellular MMS download | † (kernel QMI+QMAP / userspace USB) | † (read-only `/sys` blocks kernel QMAP without auto-fallback; userspace USB when unbound, or kernel if writable) | † | † (WinUSB QMI+QMAP) | † (IOKit QMI+QMAP) | † |
+| Calls & SMS | VoWiFi calls & SMS | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Calls & SMS | Host-side VoLTE (Qualcomm QMI+QMAP) | ✓ | † (read-only `/sys` blocks kernel QMAP without auto-fallback; userspace USB when unbound, or kernel if writable) | ✓ (QMI / QMAP drivers required) | † (WinUSB QMI+QMAP) | † (IOKit; EC20 registration tested) | † (OrbStack VM supports kernel path) |
+| Calls & SMS | Native modem voice & USB audio | ✓ (ALSA) | ✓ (ALSA) | † (USB audio driver required) | † (WASAPI auto-matching) | † (CoreAudio matching tested) | † (audio passthrough unverified) |
+| Calls & SMS | Browser WebRTC calls | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Calls & SMS | SIP gateway / Linphone | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Calls & SMS | [Per-SIM call screening](/en/guides/calls/call-screening/) † (IMS / modem mark only and still ring) | † | † | † | † | † | † |
+| Calls & SMS | [AI transcription & manual call summaries](/en/guides/calls/call-records/) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| eSIM & Automation | [Modem & reader eSIM](/en/guides/devices/esim/) | ✓ (modem verified; reader †) | ✓ (same) | ✓ (same) | ✓ (AT / WinUSB needed; reader †) | ✓ (IOKit modem needs eUICC access; reader writes †) | † |
+| eSIM & Automation | Local batch eSIM import & capacity preflight | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| eSIM & Automation | [ODSA carrier transfer](/en/guides/devices/esim-transfer/) | † | † | † | † | † | † |
+| eSIM & Automation | [Automation flowcharts & offline replay](/en/guides/system/automation/) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Ops & Updates | USB port reset / power cycle | ✓ (direct CCID reset + port cycle) | ✓ (needs writable `/hostsys` + `sysfs_write_root`) | △ (depends on kernel & port controls) | — (no port power cycle; exclusive external single-slot reader card reset †) | — | △ (disabled on OrbStack, uses reattach; WSL2 depends on passthrough topology & permissions, unverified) |
+| Ops & Updates | USB autosuspend / selective suspend | ✓ (sysfs power control) | ✓ (needs writable `/hostsys` + `sysfs_write_root`) | △ (depends on power-node access) | † (can request disabling WinUSB selective suspend; follows Windows by default, driver may ignore) | — | △ (depends on guest power nodes, unverified) |
+| Ops & Updates | Wake recovery & verification | — (no wake listener; regular periodic checks still run) | — (no wake listener) | — (always-on router; no wake listener) | ✓ (due jobs + route, device & reader check) | ✓ (full wake due jobs + reader & SIM recheck only) | — (sleep breaks passthrough; no Linux wake listener) |
+| Ops & Updates | Start at boot / login | ✓ (systemd) | ✓ (restart policy) | ✓ (procd) | ✓ (Service / Tray at login) | ✓ (LaunchAgent / Login Item) | △ (manual startup & passthrough) |
+| Ops & Updates | [In-app auto-update & 7-day rollback](/en/guides/deploy/upgrade/) † | ✓ (idle install via systemd) | — (replace image; no rollback point) | △ (read-only partition blocks in-place) | ✓ (Tray / Service; NTFS ACL check) | △ (terminal manual only; idle install needs LaunchAgent; `.app` needs matching arch & signing package †, ad-hoc confirms each time) | △ (OrbStack VM ✓; Docker replaces image) |
+
+Note: The v0.1.1 release ships 13 standalone binaries (including both macOS architectures) and does not include a `.app` bundle. See the sections below for minimum versions, prerequisites and hardware test coverage.
+
 ## Quick comparison
 
 | Goal | Recommended setup | What to check |
@@ -17,9 +51,9 @@ For VoWiFi calls and texts on a provisioned overseas SIM, a [USB card reader](/e
 | Share cellular data from a NAS | Linux Docker or Compose | Check that the container sees the modem. A reader has no cellular radio |
 | Use an existing Windows modem | Serial ports and Windows Mobile Broadband (WWAN) with working drivers | Try WinUSB for supported interfaces with missing drivers. A USB audio device alone cannot place calls |
 | Run a per-SIM proxy on a Mac | Native app with direct USB data † | This creates no macOS cellular adapter. Use OrbStack for Linux network drivers |
-| Install updates while idle | Linux service, Windows tray or service, standalone Mac binary with LaunchAgent | Replace the image for Docker or the entire bundle for a Mac `.app` |
+| Install updates while idle | Linux service, Windows tray or service, standalone Mac binary with LaunchAgent | Docker uses image tags. A Mac app needs a matching full update package |
 
-Each OS column gives the minimum nSIM version for that feature. A dash (—) means this path is unavailable. A dagger (†) marks [experimental features or limited hardware testing](/en/concepts/maturity/). Options disabled by default are marked separately. **`v0.1.1+` refers to an upcoming release.** Check the [release notes](/en/reference/release-notes/) and [available packages](https://github.com/nsim-project/nsim-release/releases) before downloading.
+Each OS column gives the minimum nSIM version for that feature. A dash (—) means this path is unavailable. A dagger (†) marks [experimental features or limited hardware testing](/en/concepts/maturity/). Options disabled by default are marked separately. Check the [release notes](/en/reference/release-notes/) and [available packages](https://github.com/nsim-project/nsim-release/releases) before downloading.
 
 Use the column for the OS running nSIM. WSL2, OrbStack and Linux containers follow the Linux column, subject to USB passthrough, drivers and container permissions. Opening the web UI on another computer or phone leaves these requirements unchanged.
 
@@ -70,10 +104,12 @@ Both the [standalone Mac binary](/en/guides/deploy/try-on-mac/) and the app bund
 | Mode | Since | Best for | Updates and storage |
 | --- | --- | --- | --- |
 | Standalone binary | `v0.0.8+` | Terminal or LaunchAgent | Terminal launches allow manual web updates. Idle installation requires LaunchAgent. Check the working directory before enabling login startup |
-| Menu bar `.app` | `v0.0.8+` | Launching from Applications | Defaults to `~/Library/Application Support/nSIM`. Checks only. Replace the whole bundle to preserve signing and microphone permissions |
+| Menu bar `.app` | `v0.0.8+` | Launching from Applications | Defaults to `~/Library/Application Support/nSIM`. Full app updates require `v0.1.1+` and a matching package in the target release |
 | DMG installer | `v0.1.0+` | Releases that include a disk image | Drag the `.app` into Applications. If no image is listed, choose the standalone binary for your chip |
 
-Current builds lack a Developer ID signature and Apple notarization. If macOS blocks the first launch, verify the download source and checksum, then follow [Apple’s instructions](https://support.apple.com/guide/mac-help/mh40616/mac) for **Open Anyway** under **System Settings › Privacy & Security**.
+The [v0.1.1 release](https://github.com/nsim-project/nsim-release/releases/tag/v0.1.1) includes 13 standalone binaries (eight Linux, three Windows and two macOS), with no `.app.tar.gz` package. The Mac builds lack Apple Developer ID signing and notarization. If macOS blocks the first launch, verify the download source and checksum, then follow [Apple’s instructions](https://support.apple.com/guide/mac-help/mh40616/mac) for **Open Anyway** under **System Settings › Privacy & Security**.
+
+From `v0.1.1+`, nSIM checks existing login items before enabling **Launch at Login** to avoid overwriting another installation’s settings. After a full wake, nSIM rechecks the reader and reads the SIM identity again before resuming operations on that reader. Real sleep and SIM changes still need hardware testing.
 
 **Hardware tests** With `v0.1.0`, Apple Silicon tests with a Quectel EC20 verified rootless per-SIM proxy traffic, host-side VoLTE registration and CoreAudio device matching. An SCR Prime confirmed PC/SC detection. Live USB audio calls, direct CCID, Intel Macs and sustained use with other modems need more testing.
 
@@ -94,7 +130,7 @@ Closing the lid or putting a Mac to sleep may interrupt calls, proxies and USB p
 ## Hardware and drivers
 
 :::caution
-Before managing a modem, check [roaming precautions](/en/guides/devices/prevent-roaming-charges/). On Linux and on Windows or macOS with userspace USB QMI, nSIM may set a recognized Qualcomm-based Quectel modem to boot in Airplane Mode and disable its built-in IMS/VoLTE when AT is available. Changes take effect after a modem restart and persist after management ends. Forcing `userspace` may detach Linux drivers and immediately drop data.
+Before managing a modem, check [roaming precautions](/en/guides/devices/prevent-roaming-charges/). When AT is available on a recognized Qualcomm-based Quectel modem, all three OSes (including traditional Windows AT + WWAN mode) attempt to write persistent **Boot in Airplane Mode**. On Linux and on Windows or macOS with userspace USB QMI, nSIM also attempts to disable built-in IMS/VoLTE (traditional Windows AT + WWAN preserves built-in IMS, but other firmware settings may still change). Changes take effect after a modem restart and persist after management ends. Forcing `userspace` may detach Linux drivers and immediately drop data.
 :::
 
 | Feature | Linux | Windows | macOS | Requirements and limits |
@@ -131,8 +167,9 @@ The `v0.1.1+` features below passed offline tests. Cross-account access, physica
 | Shared UICC reader | `v0.0.8+` | Microsoft UICC ISO Reader is off by default. Windows and carrier permissions apply. Shared access only, no reset. From `v0.1.1+`, the default WWAN device and active slot must match. Use an external reader if uncertain |
 | Coordination across tray and service | `v0.1.1+` | An administrator or SYSTEM initializes shared storage. Binding is blocked while devices are busy. Diagnostics remain available with limited permissions |
 | Route recovery after an interrupted session | `v0.1.1+` | At startup nSIM checks the SIM, adapter and settings. It only reverses its own unchanged edits. Ambiguity pauses data. Wake also triggers device checks |
-| Read-only MBN diagnostics | `v0.1.1+` | Reports available services without granting SIM access. Passive probing finds missing drivers without opening the card |
-| External reader cold reset | `v0.1.1+` | Certain read failures allow one card reset on a verified, exclusive, external single-slot PC/SC reader. The USB port stays powered |
+| Multiple cellular data connections over WinUSB | `v0.1.1+` | Compatible USB QMI/QMAP modems can open separate connections for cellular MMS and host-side VoLTE. A Windows WWAN adapter alone cannot do this |
+| Read-only MBN diagnostics | `v0.1.1+` | Reports available services without granting SIM access. Improved USB topology detection helps identify interfaces with missing drivers without opening the card |
+| External reader cold reset | `v0.1.1+` | Certain read failures allow one card reset on a verified external single-slot PC/SC reader that nSIM controls exclusively. The USB port stays powered |
 | WinUSB recovery and power | `v0.1.1+` | External hub speed warnings and idle endpoint resets. [Selective suspend](/en/reference/config-file/#usb) follows Windows by default. Drivers may ignore requests |
 
 **nSIM on Windows does not offer** forced replacement of healthy drivers, Plug and Play (PnP) restarts or USB port power cycling. These can affect other interfaces and still need exclusive hardware tests. If binding is pending verification, check Device Manager before retrying. If prompted to reconnect, wait for calls and data sessions to end first.
@@ -165,7 +202,7 @@ Choose a [calling method](/en/concepts/call-types/) and then a browser or SIP cl
 | [Host VoLTE via kernel QMI](/en/guides/calls/enable-volte/) | `v0.0.1+` | — | — | Verified on Linux. Requires compatible Qualcomm hardware, QMAP and a configurable driver |
 | Host VoLTE via userspace USB | `v0.0.8+` † | `v0.0.8+` † | `v0.0.8+` † | Also needs Qualcomm QMI and QMAP. From `v0.1.1+`, nSIM checks each modem for a separate voice connection. No system WWAN, MBIM or reader support |
 | Native modem voice | `v0.0.1+` | `v0.0.3+` † | `v0.0.8+` † | Requires voice support in firmware and on the network. Linux uses ALSA, Windows WASAPI, Mac CoreAudio with microphone permission for nSIM |
-| Windows multi-modem audio matching | — | `v0.0.3+` † | — | No fallback to default PC audio on ambiguous matches. `v0.0.6+` improves USB audio matching. `v0.1.1+` retries failed audio devices up to three times during calls |
+| Windows multi-modem audio matching | — | `v0.0.3+` † | — | No fallback to default PC audio on ambiguous matches. `v0.0.6+` improves USB audio matching. `v0.1.1+` automatically matches WASAPI audio devices to modems and retries a lost device up to three times during a call |
 | [Browser WebRTC calls](/en/guides/calls/call-in-browser/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Use HTTPS from another LAN device or loopback locally. Listen-only fallback without a microphone from `v0.0.8+` |
 | [SIP and Linphone](/en/guides/calls/linphone/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Incoming VoWiFi / VoLTE calls and push wake verified. Outgoing calls, native call forwarding and mid-call handoff need more tests |
 | SIP MESSAGE | `v0.0.8+` † | `v0.0.8+` † | `v0.0.8+` † | Requires a messaging-capable SIP client. Voice registration alone does not confirm SMS support |
@@ -173,6 +210,8 @@ Choose a [calling method](/en/concepts/call-types/) and then a browser or SIP cl
 | Call forwarding, waiting and basic voicemail | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Carrier support required. Visual voicemail, in-call transfer and [advanced calling](/en/reference/advanced-call-features/) remain experimental |
 | [Recordings and call history](/en/guides/calls/call-records/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Get consent before recording. Unread call indicators from `v0.0.4+` |
 | [Transcripts and translated captions](/en/guides/system/ai-transcription/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Configured services receive audio or text from both sides and may charge. Supply your own recognition and translation services |
+| [Per-SIM call screening](/en/guides/calls/call-screening/) | `v0.1.1+` † | `v0.1.1+` † | `v0.1.1+` † | Allowlist or silence numbers. Because emergency callbacks cannot yet be ruled out for IMS and modem calls, matching calls are currently marked and still ring; you can answer or decline manually |
+| Manual AI call summaries | `v0.1.1+` | `v0.1.1+` | `v0.1.1+` | After transcription, choose an enabled translation service in call details. Confirm each request to send text only, never audio. The service may charge |
 | [Automatic EVS downloads](/en/guides/calls/enable-evs/) | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | Off by default. Live calls unverified. Linux `amd64`, `arm64` and `armv7` only, all three Windows and both Mac targets |
 
 ## Mobile data and proxies
@@ -199,6 +238,7 @@ Switching or disabling a profile drops calls and data. Deletion is irreversible 
 | --- | --- | --- | --- | --- |
 | [eSIM in a modem](/en/guides/devices/esim/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Profile download, switching and deletion verified. Requires eUICC access beyond a system Mobile Broadband interface |
 | eSIM in a reader | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | Requires a compatible reader and eUICC. Detection alone does not establish download or switching support. Writes need real-card tests |
+| Local batch eSIM import | `v0.1.1+` | `v0.1.1+` | `v0.1.1+` | Paste one code per line or select multiple QR images. Duplicates are flagged locally. Preflight checks space for one download without downloading or enabling a profile |
 | SM-DS discovery | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Find pending profiles assigned by the carrier. If none appear, check the QR or activation code from the carrier |
 | [ODSA eligibility and transfer](/en/guides/devices/esim-transfer/) | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | Authentication and eligibility tested on Sunrise / yallo in Switzerland. End-to-end transfer and activation still need testing. Availability depends on the carrier |
 | ODSA carrier settings | `v0.0.5+` † | `v0.0.5+` † | `v0.0.8+` † | On-demand checks and refresh from `v0.0.6+`. A different device profile cannot guarantee eligibility |
@@ -210,8 +250,9 @@ Scheduled texts, calls and SIM changes can incur charges or interrupt connection
 | Feature | Linux | Windows | macOS | Requirements and limits |
 | --- | --- | --- | --- | --- |
 | [Automation tasks](/en/guides/system/automation/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Run manually, on a schedule, at intervals, on incoming SMS or device events. Profile changes only support the first three |
+| Offline replay and read-only flowcharts | `v0.1.1+` | `v0.1.1+` | `v0.1.1+` | Replay simulated SMS and trace the matching rule revision in the editor or inspector. Replay never sends messages, dials or switches SIMs |
 | Defer keep-alive and reset timers | `v0.0.2+` | `v0.0.3+` | `v0.0.8+` | Interval jobs can defer after SIM activity. Resetting the timer clears pending retries |
-| Wake and pending replies | `v0.0.8+` | `v0.0.8+` | `v0.0.8+` | Checks due jobs on wake and resumes eligible reply waits after restart. Sleep can still interrupt service |
+| Wake and pending replies | `v0.0.8+` | `v0.0.8+` | `v0.0.8+` | Windows and macOS check due jobs immediately on wake (Linux has no wake listener and relies on regular periodic checks); all three resume eligible reply waits after restart. Sleep can still interrupt service |
 | [Notifications](/en/reference/notification-channels/) | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Telegram, QQ, Bark, email, PushPlus and Webhook. Webhook delivers notifications and cannot trigger arbitrary tasks |
 | Feishu | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Unavailable on Linux `armv6`, `armv7`, `386` and Windows `386`. Use another channel there |
 | WeCom, DingTalk, Discord and Slack bots | `v0.0.5+` † | `v0.0.5+` † | `v0.0.8+` † | Simulation coverage only. Use a verified channel for time-sensitive codes |
@@ -239,8 +280,9 @@ Scheduled texts, calls and SIM changes can incur charges or interrupt connection
 | --- | --- | --- | --- | --- |
 | Manual and scheduled backups | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Scheduled backups need a passphrase. Image changes and manual replacements create no built-in rollback point |
 | [In-app installation and rollback](/en/guides/deploy/upgrade/) | `v0.0.3+` | `v0.0.3+` | `v0.0.8+` | Eligible standalone builds must pass environment and permission checks. Failed 120-second trials roll back automatically. The previous version is retained for up to seven days or until the next update |
-| Idle installation | `v0.0.3+` | `v0.0.3+` | `v0.0.8+` | Linux needs systemd or procd, Windows the tray or service, standalone Mac builds a LaunchAgent |
+| Full macOS app updates and rollback | — | — | `v0.1.1+` † | First install a supported app manually. Automatic updates require a matching architecture and signing identity in the target release. Ad hoc builds require manual confirmation |
+| Idle installation for standalone binaries | `v0.0.3+` | `v0.0.3+` | `v0.0.8+` | Linux needs systemd or procd, Windows the tray or service, standalone Mac builds a LaunchAgent |
 | Skip the rolled-back version | `v0.0.3+` | `v0.0.3+` | `v0.0.8+` | Manual rollback skips that version. From `v0.0.7+` this also works after a fresh update check |
 | Combined release notes | `v0.1.1+` | `v0.1.1+` | `v0.1.1+` | Review intermediate releases together. Check data compatibility with the target version |
 
-**Docker and Mac app bundles** cannot replace their own binaries in place. Containers take their files from an image, so change the image tag to upgrade or roll back. An `.app` checks for updates only. Replace the whole bundle. For idle updates use a supervised Linux VM binary or a standalone Mac binary under LaunchAgent.
+**Docker** uses image tags for upgrades and rollbacks. **Mac apps** can only install [full app updates](/en/guides/deploy/upgrade/#macos-app-updates). If the target release has no matching package, keep the app intact. Never replace just the executable inside it.

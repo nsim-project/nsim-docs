@@ -25,6 +25,7 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 ## 从哪里读起
 
 <CardGrid>
+	<LinkCard title="各部署方式功能总对照表" description="一表看清 Linux 原生、Docker、OpenWrt、Windows、macOS 与 WSL2 / OrbStack 的主要功能与限制。" href="/reference/platform-support/#各部署方式功能总对照表" />
 	<LinkCard title="用 Docker 安装" description="在 Linux 主机或 NAS 上启动 nSIM，再走完首次使用引导。" href="/guides/deploy/install-docker/" />
 	<LinkCard title="在 Windows 上安装" description="纯 Go 单文件版，支持三架构、WinUSB 驱动引导、系统托盘、Windows 服务与自动更新。" href="/guides/deploy/install-windows/" />
 	<LinkCard title="在 macOS 上安装" description="Apple Silicon 已实测 EC20 主机侧 VoLTE 注册和 PC/SC 读卡器识别。也可用 OrbStack。" href="/guides/deploy/try-on-mac/" />
@@ -34,7 +35,7 @@ import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 	<LinkCard title="升级与回退" description="了解应用内自动更新、自动回退，以及手动升级与恢复步骤。" href="/guides/deploy/upgrade/" />
 </CardGrid>
 
-选主机前，先对照[平台支持与功能限制](/reference/platform-support/)，看读卡器、蜂窝联网和通话需要哪些条件。
+选主机和部署方式前，先对照[各部署方式功能总对照表](/reference/platform-support/#各部署方式功能总对照表)，看读卡器、蜂窝联网、通话与自动更新需要哪些条件。
 
 按现象排查：[模组不出现](/troubleshooting/modems-and-sim/)、[短信发不出](/troubleshooting/sms/)、[通话异常](/troubleshooting/calls/)、[代理连不上](/troubleshooting/proxy/)。
 
