@@ -26,3 +26,7 @@ NSIM_DIR=/path/to/nsim npm run check
 ```
 
 已有构建产物时，可运行 `python3 -I scripts/check-docs.py --require-nsim` 单独检查文档。即使没有设置 `NSIM_DIR`，此模式也会在找不到相邻主仓时返回非零退出码。
+
+## 部署
+
+推送到 `main` 分支后，由 Cloudflare Workers Builds 按 `wrangler.jsonc` 自动执行 `npm run build` 与 `npx wrangler deploy` 发布至 <https://docs.nsim.cc>。
