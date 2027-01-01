@@ -9,7 +9,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 The database holds messages, call records and SIM policies. Keep the matching configuration and master key when moving to another host.
 
-Web exports and scheduled backups use the same encrypted database snapshot format. Check the manifest for the configuration, master key (`data/secrets/master.key`), MMS attachments and Visual Voicemail files. Recordings, logs and download caches are excluded.
+Web exports and scheduled backups use the same encrypted database snapshot format. Check the manifest for the configuration, master key (`data/secrets/master.key`), MMS attachments and Visual Voicemail files. Recordings, logs, download caches, short-lived ODSA redemption secrets, and retained `.pre-restore` / `.pre-rollback-*` files are excluded.
 
 Encrypted web exports suit migration and recovery. Stopping nSIM interrupts calls and proxies. To keep the original version too, wait until idle, then stop nSIM and save the configuration, entire data directory and matching binary or image version. An in-app rollback point lasts up to 7 days or until the next update. Manual upgrades create none. Save any advanced SIP configuration specified by `NSIM_SIPGW_PBX_CONFIG` and its referenced files separately.
 
@@ -35,7 +35,7 @@ Storing backups on the same disk as the database protects against accidental del
 ## Restore from Backup
 
 :::danger
-Restoring interrupts calls and connections and replaces the database. Changes since the backup will be lost. If the archive omits the configuration or master key, nSIM keeps the corresponding local file, but existing MMS and voicemail directories may be moved aside even if absent from the archive. Restored policies can trigger roaming charges. Check the SIMs and save the current data first. Another restore overwrites the previous `.pre-restore` copies.
+Restoring interrupts calls and connections and replaces the database. Changes since the backup will be lost. If the archive omits the configuration or master key, nSIM keeps the corresponding local file, but existing MMS and voicemail directories may be moved aside even if absent from the archive. Restored policies can trigger roaming charges, and ODSA writes freeze automatically until you review carrier records since the snapshot and unfreeze them. Check the SIMs and save the current data first. Another restore overwrites the previous `.pre-restore` copies.
 :::
 
 Save the current data separately and check that the target version supports the backup’s database schema and data format. For a downgrade, choose a backup matching the old binary and [move the current directories aside](/en/guides/deploy/upgrade/#manual-downgrade). Keep backups private, as SMS translations can also contain personal information.
@@ -47,6 +47,10 @@ The entire upload, including form fields, must fit within 512 MiB.
 3. Confirm everything looks right, click **Restore and Restart**, and type `Restore` when prompted. The page shows "Restoring and Restarting" and is briefly unavailable.
 
 After the restart, sign in using the active configuration and check SIM policies, messages and attachments.
+
+:::note
+Replacing the database automatically freezes ODSA writes to prevent duplicate carrier requests. Even if the **ODSA Orders** list is empty, review carrier transfer records since the backup, then have a full-device administrator open **ODSA Orders** from the **Devices** list, check the confirmation box, and click **Unfreeze After Review**. See [ODSA Freeze and Retained Files After Restore or Rollback](/en/guides/deploy/upgrade/#odsa-freeze-and-retained-files-after-restore-or-rollback).
+:::
 
 ### Undo an Accidental Restore
 

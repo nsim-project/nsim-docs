@@ -41,7 +41,7 @@ Debug domains control whether verbose VoWiFi and VoLTE protocol stack logs are w
 
 | Feature | Entry Point | Redacted | Details |
 | --- | --- | --- | --- |
-| **Diagnostic Bundle** | **Settings › Feedback & Logs** | Redaction applied | **GitHub Encrypted** up to 20 MiB, **Local Plaintext** up to 50 MiB. [Check the result before attaching it](/en/guides/system/diagnostics-bundle/). |
+| **Diagnostic Bundle** | **Settings › Feedback & Logs** | Redaction applied | **GitHub Encrypted** up to 20 MiB, **Local Plaintext** up to 50 MiB; includes only ODSA order phase counts (no redemption secrets or retained `.pre-restore` / `.pre-rollback-*` files). [Check the result before attaching it](/en/guides/system/diagnostics-bundle/). |
 | **Flight Records** | **Diagnostics › Flight Records** (under **⋯** on mobile) | **Unredacted** | Recent in-memory logs saved automatically on errors, reconnect storms, device disconnects, or unexpected exits, or manually via **Save Snapshot Now**. For local troubleshooting only. |
 
 Check the count, size, and notes in the saved records list. Notes can contain up to 500 characters. Keep personal details out.
@@ -83,6 +83,7 @@ Before sharing logs or screenshots publicly, distinguish between redacted output
 | Category | Contents | Sharing Guidance |
 | --- | --- | --- |
 | Review before sharing | Summaries, log excerpts and **Frontend Records** | Remove identifiers and addresses. Share only reviewed excerpts and verified encrypted GitHub bundles. |
+| ODSA carrier support bundle | Support bundle generated under **ODSA Orders** | Contains full card numbers and target EID (excludes activation codes and other redemption secrets) — **share only with your carrier over a trusted channel**, never in public issues |
 | Unredacted raw data | Downloaded **Flight Records**, full **Signaling** messages, **Audit** details, host `logs/app.log`, and `config.yaml` | Local inspection only — export a **Diagnostic Bundle** instead when reporting issues |
 | UI screenshots | Screenshots of Devices, SMS, or eSIM pages | Enable **Hide Numbers and Card IDs** under **Settings › Appearance** before taking screenshots to hide phone numbers and card identifiers directly |
 
