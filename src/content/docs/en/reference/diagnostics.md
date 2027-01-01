@@ -84,6 +84,6 @@ Before sharing logs or screenshots publicly, distinguish between redacted output
 | --- | --- | --- |
 | Review before sharing | Summaries, log excerpts and **Frontend Records** | Remove identifiers and addresses. Share only reviewed excerpts and verified encrypted GitHub bundles. |
 | Unredacted raw data | Downloaded **Flight Records**, full **Signaling** messages, **Audit** details, host `logs/app.log`, and `config.yaml` | Local inspection only — export a **Diagnostic Bundle** instead when reporting issues |
-| UI screenshots | Screenshots of Devices, SMS, or eSIM pages | Enable **Hide Numbers and Card IDs** under **Settings › Appearance** before taking screenshots to blur phone numbers and card identifiers |
+| UI screenshots | Screenshots of Devices, SMS, or eSIM pages | Enable **Hide Numbers and Card IDs** under **Settings › Appearance** before taking screenshots to hide phone numbers and card identifiers directly |
 
 For a checklist of what to gather before asking for help, see [Before Asking for Help](/en/troubleshooting/get-help/).

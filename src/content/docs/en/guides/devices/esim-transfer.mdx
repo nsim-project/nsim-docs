@@ -15,24 +15,66 @@ Submitting a transfer request can deactivate your physical SIM immediately. Clos
 
 ## Check Transfer Eligibility <Badge text="Experimental" variant="caution" />
 
-Some eligibility checks have been tested with carriers. Physical SIM conversion and cross-device transfers still need end-to-end verification. For a regular SIM in a modem or reader, open **SIM › Carrier Transfer (ODSA)**. An eUICC also offers the **eSIM** tab. An empty eUICC in a reader can redeem a token.
+Some eligibility checks have been tested with carriers, while physical SIM conversion, cross-device transfers, and post-install activation still need end-to-end verification. For a regular SIM in a modem or reader, open **SIM › Carrier eSIM Transfer**. An eUICC also provides **Carrier eSIM Transfer** on the **eSIM** tab, and an empty eUICC in a reader can redeem a token or run a controlled plan restore.
 
-Compare **Source SIM** and the target card, carrier, and device capabilities side by side in the dialog. Opening the dialog reads the local carrier configuration cache first without interrupting active calls or registrations. If **Entitlement Server** reports that the local cache lacks dedicated ODSA entries, click **Check Carrier Config Update** to fetch signed updates on demand, or ask your carrier for the HTTPS server address and enter it manually. Each candidate endpoint binds its own protocol version and request method, and multi-application responses (such as primary device `ap2009` and companion `ap2006`) are isolated per endpoint—clear any outdated advanced overrides when switching endpoints. Verify the address and select **Check Eligibility**. The carrier can still decline a transfer after a successful check.
+Opening the dialog reads the local carrier configuration cache first without interrupting active calls or registrations, and automatically checks for unfinished active transfer sessions in memory. If **Unfinished Transfer Session Found** appears at the top, click **Resume Session** to continue downloading or view the activation code again—closing the transfer dialog does not immediately discard an active session or destroy issued credentials.
 
-The summary card shows the outbound **ODSA Terminal Identity**. When your global or device profile is Apple/iOS (such as the default iPhone 18 Pro Max), ODSA automatically uses a standard Android flagship profile (Galaxy S24 Ultra) by default **without affecting VoWiFi, VoLTE, or eSIM download TAC**. To override the profile or terminal fields for a single request, expand **Advanced Protocol & Terminal Options** and adjust **Terminal Profile Preset**. If the SIM changes or becomes unstable while the dialog is open, nSIM clears the previous SIM’s URLs, number, form fields, and session state automatically to prevent cross-card submission—click **Rediscover** before continuing.
+Compare **Source SIM**, the target card, carrier, and device capabilities side by side:
 
-The dialog keeps direct transfers and cross-device token steps separate across **Convert & Transfer**, **Export Token**, and **Redeem Token**. Managed target devices show their EID read-only (for multiple chips, select **Target Chip (SE)** and verify the last digits of the EID); manual 32-digit hexadecimal EID input appears only when targeting an external phone, and single-chip self-transfers are prevented. With privacy masking on, choose **Edit** to check the phone number or the source ICCID and IMEI for token redemption. The fields are masked again when you leave them. The carrier receives the actual values.
+- **Verify the server URL**: If **Carrier Authorization Server** reports that the local cache lacks dedicated ODSA entries, click **Check Carrier Config Update** to fetch signed updates on demand, or enter the carrier’s HTTPS server URL manually. Each candidate endpoint binds its own protocol version and request method, and multi-application responses (such as primary device `ap2009` and companion `ap2006`) are isolated per endpoint—clear any outdated advanced overrides when switching endpoints. Verify the address and select **Check Eligibility**; passing the check does not guarantee the carrier will approve the transfer.
+- **Check outbound terminal identity**: The summary card shows **ODSA Terminal Identity**. When your global or device profile is Apple/iOS (such as the default iPhone 18 Pro Max), ODSA uses a standard Android flagship profile (Galaxy S24 Ultra) by default **without affecting VoWiFi, VoLTE, or eSIM download TAC**. To override the profile or terminal fields for a single request, expand **Advanced Protocol & Terminal Options** and adjust **Terminal Profile Preset**. If the SIM changes or becomes unstable while the dialog is open, nSIM clears the previous SIM’s URLs, number, form fields, and session state automatically to prevent cross-card submission—click **Rediscover** before continuing.
+- **Pick the target and review hidden fields**: Direct transfers and cross-device token steps are separated across **Convert & Transfer**, **Export Token**, and **Redeem Token**. Managed targets show their chip EID read-only alongside profile count, free space, and active VoWiFi status (for multi-chip devices, select **Target Chip (SE)** and verify the last digits of the EID); manual 32-digit hexadecimal EID input appears only when choosing **External Phone (Manual EID)**, and single-chip self-transfers are prevented. Writing to a managed eUICC installs the profile disabled by default (**Installed disabled; VoWiFi stays active**), so active calls or VoWiFi on the target device are not dropped during download. With **Hide Numbers and Card IDs** enabled, choose **Edit** to inspect the phone number or the source ICCID and IMEI for token redemption; the fields hide again when you leave them, while the carrier receives the actual values.
 
 ## Choose a Transfer Method
 
-- **Physical SIM to eSIM.** Under **Convert & Transfer**, choose **Convert pSIM / Transfer eSIM** and verify the original number and target eUICC. The source SIM must be able to authenticate with the carrier.
-- **Same-carrier transfer.** To move an eSIM to another device, confirm the carrier allows transfers and check the source profile and the new device’s EID. Keep the source profile until the carrier confirms the transfer. Keep the old profile while you wait for the carrier’s response.
-- **Cross-device token.** If the source SIM and target chip are on different devices, check that each device offers the corresponding option. Anyone with the **Transfer Token** may be able to request a transfer while it is valid. Keep it out of screenshots, messages and support reports. Under **Export Token** on the source device, select **Generate Transfer Token** and note the HTTPS server URL returned alongside it. Use **Redeem Token** only on your own target eUICC with both the token and that source server URL (standalone API redemption calls also require the source `server_url`). Closing the dialog clears the display without necessarily invalidating the token. If a transfer token expires, the export tab offers **Request Again** and the redeem tab prompts you to request a new token—neither signs the administrator out.
+- **Physical SIM to eSIM and same-carrier transfer**: Under **Convert & Transfer**, choose **Convert pSIM / Transfer eSIM** and verify the original number and target eUICC. The source SIM must be able to authenticate with the carrier. When moving an existing eSIM to another device, keep the old profile while waiting for the carrier’s result.
+- **4FF local temporary-token conversion**: When a carrier’s signed configuration supports it for a verified physical SIM and managed target eUICC, you can enable **4FF Safe Local Temporary-Token Conversion** (single-attempt write protection). If the connection drops mid-request, click **Check Conversion Intent** rather than resubmitting; a missing record after a restart or expiration does not prove the carrier ignored the request—verify with the carrier first.
+- **Controlled OIDC sign-in and empty-card restore**: For carriers whose signed config declares support, use **Controlled OIDC Sign-In & Empty-Card Restore** to authenticate via OIDC or restore a plan onto an empty eUICC using **Home PLMN (MCCMNC)**. Interactive external OIDC sign-in stays disabled by default until you configure [`odsa.oidc_callback_allowed_hosts`](/en/reference/config-file/#odsa) in `config.yaml` and restart nSIM.
+- **Cross-device token**: Anyone holding a **Transfer Token** may be able to initiate a transfer while it is valid—keep it out of screenshots, messages, and support reports. Under **Export Token** on the source device, select **Generate Transfer Token** and note the HTTPS server URL returned alongside it. Use **Redeem Token** only on your own target eUICC with both the token and that source server URL (standalone API redemption calls also require the source `server_url`). Closing the dialog clears the display without necessarily invalidating the token. If a token expires, the export tab offers **Request Again** and the redeem tab prompts you to request a new token—neither signs the administrator out.
 
-Check the target once more, then select **Start Carrier Transfer** or **Redeem & Start Transfer**. If web confirmation is required, select **Open Carrier WebSheet**. Verify the number, charges and terms on the carrier’s page and return to check the result. Within a single operation, revealing the plaintext activation code for an external phone disables direct download to the local target eUICC to prevent duplicate downloads.
+Check the target once more, then select **Start Carrier Transfer** or **Redeem & Start Transfer**.
 
-## Check the Request Status
+### Complete Verification in the Carrier WebSheet
 
-Check pending requests at the time specified by the carrier. Install on the target device only when the profile is available. A cross-device installation starts disabled. Activation interrupts service and may trigger roaming charges. Check rates and wait until idle before enabling it. Test registration, SMS and calls separately. Ask the carrier whether the source SIM is still active.
+If the carrier requires web confirmation, select **Open Carrier WebSheet** and review the number, charges, and terms in the sandboxed page.
 
-If the source SIM stops working before the new one is ready, use your alternate contact method to check the request with the carrier. Do not delete profiles or reset the chip to retry. For detection or download issues, see [eSIM troubleshooting](/en/troubleshooting/esim/). Redact phone numbers, SIM identifiers, activation codes and tokens before sharing details.
+- To return to the main dialog temporarily or once credentials arrive, click **Minimize (Keep Session)** (which changes to **Back to Download** once download credentials arrive) or close the WebSheet window—the server-side session stays alive so you can reopen it later.
+- Click **End Verification** and confirm only when you want to terminate the carrier verification session.
+
+Within a single operation, clicking **Reveal / Copy Activation Code** for an external phone disables **Download to Target eUICC** directly to prevent duplicate downloads.
+
+## Download, Activate, and Hand Off VoWiFi
+
+Wait until the status reaches **Download Credentials Ready**, then select **Download to Target eUICC**. If the carrier reports delayed provisioning, click **Check Provisioning Status** at the recommended interval instead of submitting a new transfer.
+
+:::danger
+**Do not cancel or retry blindly after credentials are issued or a download starts.**
+- Once the status is **Download Credentials Ready**, the carrier may already have started an irreversible SIM swap. Clicking **Cancel Session** and confirming **Discard Issued Activation Code?** destroys the locally stored activation code, and starting another transfer may be rejected or fail with HTTP 500. Complete the download first, or use **Reveal / Copy Activation Code** to back it up before discarding.
+- If the status shows **Profile Download In Progress or Needs Reconciliation**, **do not resubmit the transfer or download again**. Close the dialog, refresh the target device’s **eSIM** tab to check whether the profile is already installed, and click **Cancel Session After Verification** only after confirming it was not installed.
+:::
+
+### Complete Carrier Activation After Installation
+
+Most carriers activate the new eSIM automatically once it is downloaded and enabled. If the carrier reports that the service is still not activated or activating, the dialog shows **Carrier Activation Still Required**:
+
+:::caution
+Clicking **Complete Carrier Activation** sends activation confirmation to the carrier and may switch the target eUICC to the newly installed profile for re-authentication, interrupting active calls, VoWiFi, and mobile data on that device. Wait until the target device is idle before confirming.
+:::
+
+If the carrier reports activation is still in progress, click **Refresh Status** shortly to recheck.
+
+### Post-Transfer Activation and VoWiFi Handoff
+
+After a transfer finishes, nSIM **never deletes the old profile or changes SIM policies automatically**. Even if the carrier WebSheet advises deleting the old profile, nSIM only displays **Carrier Advisory to Delete Old Profile (Not Executed)** so you can verify service first.
+
+:::caution
+Enabling the new profile immediately interrupts active calls, VoWiFi, and mobile data on the target device, and may trigger roaming charges if **Airplane Mode** is off. Check plan rates and wait until the device is idle before enabling it.
+:::
+
+Under **Post-Transfer Activation & VoWiFi Handoff**, choose how to proceed:
+
+- **Enable and copy source VoWiFi settings**: Click **Enable New Profile & Copy Source VoWiFi Settings** (or **Enable New Profile**) and confirm to apply the source card’s VoWiFi and egress settings and switch the target device to the new profile without deleting any old profile.
+- **Disable VoWiFi on the old SIM**: Click **Disable VoWiFi on Transferred Old SIM** to stop repeated authentication errors on the transferred card without deleting the old profile or changing other settings.
+- **Check manually first**: Click **Open Target Device eSIM Tab** to review the profile and SIM policy before enabling it.
+
+Verify registration, SMS, and calls separately on the new eSIM. Delete the old profile manually only after confirming the new eSIM works and checking with the carrier. If the source SIM stops working before the new one is ready, use your alternate contact method to check the request with the carrier—do not delete profiles or reset the chip to retry. For troubleshooting, see [eSIM troubleshooting](/en/troubleshooting/esim/), and redact phone numbers, card IDs, activation codes, and tokens before sharing details.

@@ -13,7 +13,7 @@ Official standalone builds for Linux, Windows and macOS support in-app updates a
 Upgrades and rollbacks restart nSIM and interrupt calls, messaging and proxy connections. Pick a quiet time, note the current version and [export an encrypted backup](/en/guides/deploy/backup-restore/) under **Settings › Data & Backup**. Keep the passphrase.
 :::
 
-On first startup after upgrading from v0.1.0 to v0.1.1, nSIM updates the database automatically and keeps existing messages, contacts and call records. [Rolling back to v0.1.0 or earlier](#roll-back-to-the-previous-version) requires the pre-upgrade data.
+On first startup after upgrading across releases, nSIM applies any required database migrations in sequence and keeps existing messages, contacts, and call records. Because v0.1.2 standardized SMS timestamp storage, [rolling back from v0.1.2 or later to v0.1.1 or earlier](#roll-back-to-the-previous-version) requires restoring the pre-upgrade database snapshot; rolling back from v0.1.3 to v0.1.2 keeps the current database compatible.
 
 If you use a cellular proxy for private network access or outgoing mail, check which addresses and SMTP ports [`inbound_proxy`](/en/reference/config-file/#inbound_proxy) blocks by default.
 
@@ -23,7 +23,7 @@ Check, download and install updates in **Settings › About › Software Update*
 
 ### macOS app updates <Badge text="Experimental" variant="caution" />
 
-The Mac downloads for v0.1.1 are standalone binaries only. There is no `.app.tar.gz` update package for this release. Never copy a standalone binary into `nSIM.app`.
+When a target release provides standalone Mac binaries without a `.app.tar.gz` full update package, never copy a standalone binary into `nSIM.app`.
 
 When a release offers a full package, first manually install a single-architecture app that supports full updates in `/Applications` or `~/Applications`. Use the default data directory. The app must belong to your regular user account. The target release must provide a full package for your Mac’s architecture with a compatible signature. Developer ID builds must retain the same team and app identity.
 
@@ -53,7 +53,7 @@ nSIM checks signatures, the program digest and free space, tests the upgrade on 
 
 After switching to the new version, nSIM runs a 120-second trial and commits the update as healthy only after `/ready` continuously reports `status=ok`. Startup database maintenance (audit log scrubbing and full database compaction) is deferred until after healthy commit so large databases do not trigger false rollbacks; manual checks during the trial still report newer releases (installation unlocks once the trial finishes). If startup fails or crashes during the trial, the external guard automatically rolls back to the previous version and notifies through your alert channels (success notifications default to off and can be turned on under **Update Options**). Under the `symlink` layout, obsolete binaries beyond the active version and 7-day rollback target are cleaned up automatically.
 
-**Automatically Rolled Back** means nSIM is running the previous version. The version in the failure notice is the one nSIM tried to install.
+**Automatically Rolled Back** means nSIM is running the previous version. If the shutdown handoff could not complete safely, the UI reports **Update not applied. Still running …** so you can return to Software Update and retry. The version in the failure notice is the one nSIM tried to install.
 
 ### Windows Update Permissions
 
@@ -65,7 +65,7 @@ Manual upgrades interrupt calls, SMS processing and proxies and **do not create 
 
 Upgrades apply intervening database migrations in sequence. Review each skipped release in the [Release Notes](/en/reference/release-notes/) first.
 
-The Linux examples use `/opt/nsim` and the Windows examples use `%LOCALAPPDATA%\nSIM`. Replace `<version>` with the published version number (Docker tags omit the leading `v`, e.g. `0.1.1`). Docker must mount the configuration and all of `data` at `/app/data`, including `data/secrets/master.key`.
+The Linux examples use `/opt/nsim` and the Windows examples use `%LOCALAPPDATA%\nSIM`. Replace `<version>` with the published version number (Docker tags omit the leading `v`, e.g. `0.1.3`). Docker must mount the configuration and all of `data` at `/app/data`, including `data/secrets/master.key`.
 
 :::caution
 The full-directory backup archives below are unencrypted and include your master key. Restrict read access to yourself and encrypt them before moving them off the host. Stop immediately if any step fails.
@@ -155,7 +155,7 @@ Choose **Open Data Folder** in the menu bar to locate the active `data` folder a
 Choose the matching installation type.
 
 - **App bundles**. Replacing the executable alone can break the signature and affect microphone permission. Replace the entire `nSIM.app` and reopen it.
-- **Standalone builds** only need the verified binary. For example, adjust `install -m 0755 ./nsim_v0.1.1_darwin_arm64 "$HOME/nsim/nsim"` for your architecture and path. Restart from the original folder or reload the LaunchAgent.
+- **Standalone builds** only need the verified binary. For example, adjust `install -m 0755 ./nsim_v<version>_darwin_arm64 "$HOME/nsim/nsim"` for your architecture and path. Restart from the original folder or reload the LaunchAgent.
 
 </TabItem>
 </Tabs>
@@ -189,9 +189,7 @@ To proceed, enter the target version as prompted and confirm. On Windows, the ex
 
 Manual upgrades create no in-app rollback point. Before downgrading, confirm whether the target version supports the current database schema and configuration.
 
-To go from v0.1.1 to v0.1.0 or earlier, stop nSIM and restore the previous program or image, configuration, pre-upgrade database snapshot and matching keys together. Never mix a database and WAL files from different snapshots.
-
-You can keep your database when going directly from v0.1.0 to v0.0.9. Returning to v0.0.8 or earlier also requires that version’s snapshot.
+You can keep your database when going directly from v0.1.3 back to v0.1.2. To go from v0.1.2 or later back to v0.1.1 or earlier, stop nSIM and restore the previous program or image, configuration, pre-upgrade database snapshot, and matching keys together. Never mix a database and WAL files from different snapshots.
 
 :::danger
 Restoring the pre-upgrade backup replaces configuration and data. Newer messages and changes will not merge back in. Old SIM policies may trigger roaming fees. Check your plans, save current data and wait for calls and tasks to finish before stopping nSIM.

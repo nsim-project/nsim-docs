@@ -40,7 +40,7 @@ Stored locally in the current browser only — changes do not affect other devic
 | --- | --- | --- |
 | **Appearance** | **Automatic**, **Light**, **Dark** | Applies immediately |
 | **Language** | **简体中文**, **English** | Also serves as the default target language for caption translation |
-| **Hide Numbers and Card IDs** | On / Off | Blurs phone numbers, ICCID, EID, and IMSI across the UI (synced with the matching toggle on the Dialer and eSIM pages); does not alter raw logs |
+| **Hide Numbers and Card IDs** | On / Off | Hides phone numbers, ICCID, EID, and IMSI directly across the UI without blurring (including the Dialer and eSIM download and batch import pickers); does not alter raw logs |
 
 ## Voice
 

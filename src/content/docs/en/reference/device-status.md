@@ -85,14 +85,14 @@ The top banner reflects the device's current state, with pills showing active SI
 
 | Banner State | Meaning |
 | --- | --- |
-| Carrier name + radio tech & data state | Registered on cellular (**Data connected** or **Voice and SMS only**) |
+| Carrier name + radio tech & data state | Registered on cellular (**Data connected**, **Voice and SMS only**, or **SMS only**) |
 | **VoWiFi · Connected** / **VoWiFi · Connecting** | Radio off; VoWiFi is connected or establishing |
 | **VoWiFi Not Established** | Egress or target node is unavailable; click **Set Egress** in the banner to adjust |
 | **VoWiFi Needs Attention** / **VoLTE Needs Attention** | Carrier rejected authentication or registration, with the reason code, advice, and next automatic retry time |
 | **Airplane Mode** | Both cellular radio and VoWiFi are off; click **Go to SIM Settings** to change |
 | **No SIM** / **SIM Locked** / **Unable to Read SIM** | Check the slot and contacts first. A locked SIM retains the last known ICCID. See PIN and PUK management below. |
 | **Verifying Modem Identity** / **Modem Identity Not Verified** | Control plane just connected and is checking the IMEI, or failed to read it; write operations are rejected until verified |
-| **Searching for Network** / **Registration Denied** / **Not Registered** | Radio is on, but not registered |
+| **Searching for Network** / **Registration Denied** / **Not Registered** / **Emergency bearer only** / **Network status unknown** | Radio is on, but not normally registered |
 
 Two key entries live inside the status section:
 

@@ -175,6 +175,15 @@ VoWiFi 开关由每张卡的[卡策略](/reference/card-policy/)控制，这里�
 | --- | --- | --- | --- |
 | `qmi_transport_mode` | QMI 后端读写 eSIM 的底层模式：`shared_mux`（复用主连接）或 `legacy_separate`（使用独立 `qmi-proxy` 连接）。 | `shared_mux` | 仅在 QMI eSIM 切换遇到兼容性问题时应急切回 `legacy_separate`，改后需重启。 |
 
+## odsa
+
+GSMA TS.43 运营商 eSIM 转移（ODSA）的站点级主机白名单，仅支持在 `config.yaml` 中修改，重启后生效。默认全部留空，不影响普通 EAP-AKA 转移与跨设备迁移令牌；仅在需要启用外部交互式 302 OIDC 登录或额外放行运营商 WebSheet 主机时填写。
+
+| 键 | 作用 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `oidc_callback_allowed_hosts` | 允许交互式 302 OIDC 回调的可信主机列表（纯主机名或 `host:port`，不含协议、路径或通配符，`:443` 等价于默认 HTTPS 端口）。 | `[]` | 留空时默认关闭外部交互式 OIDC 登录。 |
+| `websheet_trusted_hosts` | 显式信任的运营商 WebSheet 主机列表（纯主机名或 `host:port`，不含协议、路径或通配符，`:443` 等价于默认 HTTPS 端口）。 | `[]` | 留空时不额外信任签名端点之外的主机。 |
+
 ## usb
 
 控制模组的 USB 接入方式和 Windows 下的 WinUSB 空闲挂起策略。省略本段时，传输模式与 QMAP 版本自动选择，WinUSB 沿用系统设置。修改后需重启生效。

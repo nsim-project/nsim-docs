@@ -178,6 +178,15 @@ A backup IMEI must contain 15 digits, pass the Luhn check, and contain at least 
 | --- | --- | --- | --- |
 | `qmi_transport_mode` | Low-level QMI eSIM access mode: `shared_mux` (reuse primary connection) or `legacy_separate` (separate `qmi-proxy` connection). | `shared_mux` | Fall back to `legacy_separate` only as a workaround for QMI eSIM switching compatibility issues; restart required. |
 
+## odsa
+
+Site-wide host allowlists for GSMA TS.43 Carrier eSIM Transfer (ODSA), editable only in `config.yaml` (restart required). Both lists default to empty and do not affect standard EAP-AKA transfers or cross-device transfer tokens. Configure them only when enabling interactive 302 OIDC sign-in or trusting additional carrier WebSheet hosts.
+
+| Key | Purpose | Default | Notes |
+| --- | --- | --- | --- |
+| `oidc_callback_allowed_hosts` | Trusted hosts allowed for interactive 302 OIDC callbacks (bare hostname or `host:port`, without scheme, path, or wildcards; `:443` matches default HTTPS). | `[]` | Leave empty to keep interactive external OIDC sign-in disabled by default. |
+| `websheet_trusted_hosts` | Explicitly trusted carrier WebSheet hosts (bare hostname or `host:port`, without scheme, path, or wildcards; `:443` matches default HTTPS). | `[]` | Leave empty to trust no extra hosts beyond signed carrier endpoints. |
+
 ## usb
 
 Controls modem USB access and WinUSB selective suspend on Windows. By default, nSIM selects the transport and QMAP version automatically and leaves WinUSB power settings unchanged. Restart to apply changes. **Switching an active Linux modem to `userspace` detaches its OS kernel driver and interrupts active calls, mobile data, and proxies on that modem.**

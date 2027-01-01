@@ -17,7 +17,7 @@ sidebar:
 
 修改「默认对外机型」后，未单独指定机型的设备在建立新连接时立即生效，**不会中断正在运行的通话或注册**。如果有继承全局默认机型的 VoWiFi 或主机侧 VoLTE 会话正在运行，「设置」行副标题与保存提示会显示需要重连切换的活跃会话数。
 
-建立 IMS 会话时，nSIM 按生效机型自动选用 SIP User-Agent。Apple 使用 iOS 格式，Google Pixel 和 Samsung Galaxy 各有自己的规则，不需要手填。单个运营商的 Apple 标识还不能单独透传。使用实验性[运营商 eSIM 转移 (ODSA)](/guides/devices/esim-transfer/) 时，若当前生效机型为 Apple / iOS，ODSA 会仅在自身协议内默认改用标准 Android 旗舰机型，不影响 VoWiFi、VoLTE 与 eSIM 下载 TAC（仍可在 ODSA 弹窗内按次覆盖）；修改全局或单设备对外机型也会自动清除受影响卡的 ODSA 缓存会话令牌。
+建立 IMS 会话时，nSIM 按生效机型自动选用 SIP User-Agent。Apple 使用 iOS 格式，Google Pixel 和 Samsung Galaxy 各有自己的规则，不需要手填。单个运营商的 Apple 标识还不能单独透传。使用实验性[运营商 eSIM 转移](/guides/devices/esim-transfer/)时，若当前生效机型为 Apple / iOS，ODSA 会仅在自身协议内默认改用标准 Android 旗舰机型，不影响 VoWiFi、VoLTE 与 eSIM 下载 TAC（仍可在转移窗口内按次覆盖）；修改全局或单设备对外机型也会自动清除受影响卡的 ODSA 缓存会话令牌。
 
 ## 只改一台设备
 

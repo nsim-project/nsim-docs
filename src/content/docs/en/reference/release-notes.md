@@ -11,6 +11,42 @@ In-app updates automatically save a snapshot of the previous database and config
 
 **Restoring data overwrites current content.** If the older version can’t read the new data, you’ll need to restore the pre-upgrade data as well. Save new messages, call records and settings first. They won’t merge back automatically.
 
+## v0.1.3
+
+This release includes no new database migrations. Rolling back to v0.1.2 preserves the current database; rolling back to v0.1.1 or earlier still requires restoring the pre-upgrade database snapshot.
+
+### Carrier eSIM Transfer (ODSA) Experience and Safeguards
+
+- **Automatic unfinished session detection and recovery.** Opening [Carrier eSIM Transfer](/en/guides/devices/esim-transfer/) automatically detects active unfinished sessions in memory so you can click **Resume Session** to continue downloading or view the activation code again. The carrier WebSheet defaults to **Minimize (Keep Session)** when closed, terminating verification only after confirming **End Verification**.
+- **High-risk cancellation warning and download reconciliation.** Once the carrier has issued an activation code, clicking **Cancel Session** requires confirming a high-risk warning because canceling destroys local credentials while the carrier transfer cannot be revoked. While a download is in progress or unconfirmed, duplicate submissions are blocked until you check the target **eSIM** tab.
+- **Post-install activation and VoWiFi handoff.** When a carrier requires post-install activation confirmation, click **Complete Carrier Activation** in the dialog to complete activation and any required re-authentication. After transfer, nSIM never deletes the old profile automatically; it offers confirmation actions to **Enable New Profile & Copy Source VoWiFi Settings** or **Disable VoWiFi on Transferred Old SIM**, along with a read-only notice if the carrier advises deleting the old profile.
+- **Error classification, cooldown retries, and host allowlists.** Transfer error cards distinguish network/proxy reachability, carrier `5xx` maintenance or rate-limit cooldowns, active session conflicts, and reconciliation states, with countdown retries and copyable technical details. Carrier SPA WebSheet compatibility is improved, and `config.yaml` adds optional [`odsa`](/en/reference/config-file/#odsa) host allowlists (empty by default).
+
+### Voice, VoWiFi, and Stability
+
+- **Voice stack and VoWiFi.** Upgraded the built-in IMS stack to `v0.6.6`, fixed an encrypted tunnel initialization edge case, and improved VoWiFi retry backoff log accuracy.
+- **Shutdown and proxy handling.** Improved error handling and connection cleanup during service shutdown and device teardown, and tightened WebSheet and ODSA proxy connection lifecycle and boundary checks.
+
+## v0.1.2
+
+This release standardizes how SMS timestamps are stored. Rolling back to v0.1.1 or earlier requires restoring the pre-upgrade database snapshot; later changes do not merge automatically.
+
+### Updates and SMS Timestamps
+
+- **In-app updates and rollback.** Improved shutdown handoff and rollback snapshot validation, added explicit **Update not applied** feedback and audit log labels when handoff aborts, and fixed failed manual rollbacks waiting until timeout.
+- **SMS timestamps and unread counts.** Standardized parsing and storage for mixed-timezone (including western-hemisphere) SMS timestamps and fixed historical messages being marked unread in bulk after an upgrade restart.
+
+### Cellular, Voice, and eSIM
+
+- **Cellular registration status.** Fixed modems with signal and mobile data disabled falsely reporting **Searching for Network**, and completed 3GPP registration states such as **SMS only** and **Emergency bearer only**.
+- **Voice, VoWiFi, and device connections.** Upgraded the built-in IMS stack to `v0.6.5`, clarified VoWiFi and voice failure messages, and fixed disconnected old devices blocking updates or leaving voice connections open during reconnect or shutdown.
+- **ODSA 4FF conversion and controlled OIDC plan restore.** Added local 4FF temporary-token conversion and controlled OIDC sign-in transfer / empty-eUICC plan restore (no database migration required).
+
+### Interface and Privacy
+
+- **Direct number and ID hiding without blur.** Unified **Hide Numbers and Card IDs** to hide identifiers directly with no remaining blur placeholders, and extended hiding to eSIM download and batch import pickers.
+- **Responsive layout and visual polish.** Refined dark-mode contrast, focus-ring clipping, Software Update action hierarchy, and SIM picker, dialog, dialer alias hint, and scroll overflow behavior across portrait/landscape phones, tablets, and desktops.
+
 ## v0.1.1
 
 ### New Features and Platform Support

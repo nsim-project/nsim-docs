@@ -41,7 +41,7 @@ Compare core features side by side across deployment methods. **✓** means veri
 | Ops & Updates | Start at boot / login | ✓ (systemd) | ✓ (restart policy) | ✓ (procd) | ✓ (Service / Tray at login) | ✓ (LaunchAgent / Login Item) | △ (manual startup & passthrough) |
 | Ops & Updates | [In-app auto-update & 7-day rollback](/en/guides/deploy/upgrade/) † | ✓ (idle install via systemd) | — (replace image; no rollback point) | △ (read-only partition blocks in-place) | ✓ (Tray / Service; NTFS ACL check) | △ (terminal manual only; idle install needs LaunchAgent; `.app` needs matching arch & signing package †, ad-hoc confirms each time) | △ (OrbStack VM ✓; Docker replaces image) |
 
-Note: The v0.1.1 release ships 13 standalone binaries (including both macOS architectures) and does not include a `.app` bundle. See the sections below for minimum versions, prerequisites and hardware test coverage.
+Note: Check [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) for the exact assets shipped with each release (standalone binaries, container images, and whether a `.app` bundle is included). See the sections below for minimum versions, prerequisites, and hardware test coverage.
 
 ## Quick comparison
 
@@ -107,7 +107,7 @@ Both the [standalone Mac binary](/en/guides/deploy/try-on-mac/) and the app bund
 | Menu bar `.app` | `v0.0.8+` | Launching from Applications | Defaults to `~/Library/Application Support/nSIM`. Full app updates require `v0.1.1+` and a matching package in the target release |
 | DMG installer | `v0.1.0+` | Releases that include a disk image | Drag the `.app` into Applications. If no image is listed, choose the standalone binary for your chip |
 
-The [v0.1.1 release](https://github.com/nsim-project/nsim-release/releases/tag/v0.1.1) includes 13 standalone binaries (eight Linux, three Windows and two macOS), with no `.app.tar.gz` package. The Mac builds lack Apple Developer ID signing and notarization. If macOS blocks the first launch, verify the download source and checksum, then follow [Apple’s instructions](https://support.apple.com/guide/mac-help/mh40616/mac) for **Open Anyway** under **System Settings › Privacy & Security**.
+Official releases ship 13 standalone binaries by default (eight Linux, three Windows, and two macOS); check [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) to see whether a `.app.tar.gz` bundle or `.dmg` image is included for a given version. The Mac builds lack Apple Developer ID signing and notarization. If macOS blocks the first launch, verify the download source and checksum, then follow [Apple’s instructions](https://support.apple.com/guide/mac-help/mh40616/mac) for **Open Anyway** under **System Settings › Privacy & Security**.
 
 From `v0.1.1+`, nSIM checks existing login items before enabling **Launch at Login** to avoid overwriting another installation’s settings. After a full wake, nSIM rechecks the reader and reads the SIM identity again before resuming operations on that reader. Real sleep and SIM changes still need hardware testing.
 
@@ -240,7 +240,7 @@ Switching or disabling a profile drops calls and data. Deletion is irreversible 
 | eSIM in a reader | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | Requires a compatible reader and eUICC. Detection alone does not establish download or switching support. Writes need real-card tests |
 | Local batch eSIM import | `v0.1.1+` | `v0.1.1+` | `v0.1.1+` | Paste one code per line or select multiple QR images. Duplicates are flagged locally. Preflight checks space for one download without downloading or enabling a profile |
 | SM-DS discovery | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | Find pending profiles assigned by the carrier. If none appear, check the QR or activation code from the carrier |
-| [ODSA eligibility and transfer](/en/guides/devices/esim-transfer/) | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | Authentication and eligibility tested on Sunrise / yallo in Switzerland. End-to-end transfer and activation still need testing. Availability depends on the carrier |
+| [ODSA eligibility and transfer](/en/guides/devices/esim-transfer/) | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | Authentication and eligibility tested on Sunrise / yallo in Switzerland. `v0.1.2+` adds local 4FF conversion and controlled OIDC / empty-card restore; `v0.1.3+` adds unfinished session recovery, post-install activation completion, and post-transfer VoWiFi handoff. End-to-end live transfers still need testing |
 | ODSA carrier settings | `v0.0.5+` † | `v0.0.5+` † | `v0.0.8+` † | On-demand checks and refresh from `v0.0.6+`. A different device profile cannot guarantee eligibility |
 
 ## Automation, notifications and integrations

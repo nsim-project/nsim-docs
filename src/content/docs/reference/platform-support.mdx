@@ -41,7 +41,7 @@ import { Badge } from '@astrojs/starlight/components';
 | 运维与更新 | 开机 / 登录自启 | ✓（systemd） | ✓（容器重启策略） | ✓（procd） | ✓（服务 / 托盘登录自启） | ✓（LaunchAgent / 登录项） | △（需自配透传与自启） |
 | 运维与更新 | [应用内自动更新与 7 天回退点](/guides/deploy/upgrade/) † | ✓（systemd 空闲自装） | —（换镜像，无回退点） | △（只读分区不支持原地更新） | ✓（托盘 / 服务，NTFS 校验） | △（终端仅手动安装；空闲自装需 LaunchAgent；`.app` 需匹配架构与签名整包 †，临时签名逐次确认） | △（OrbStack VM ✓；Docker 换镜像） |
 
-说明：v0.1.1 发行包仅提供 13 个独立程序（含 macOS 双架构独立程序），不含 `.app` 整包。各功能所需的最低版本号、详细前提条件与实测范围见下方分项说明。
+说明：各版本的实际发行文件（含独立程序、容器镜像及是否提供 `.app` 整包）以 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 为准。各功能所需的最低版本号、详细前提条件与实测范围见下方分项说明。
 
 ## 选型速查
 
@@ -107,7 +107,7 @@ import { Badge } from '@astrojs/starlight/components';
 | 菜单栏 `.app` | `v0.0.8+` | 习惯从「应用程序」启动 | 默认数据在 `~/Library/Application Support/nSIM`。`v0.1.1+` 支持整包更新，需目标版本提供匹配的应用包 |
 | DMG 安装镜像 | `v0.1.0+` | 发行页提供镜像时使用 | 打开镜像，把 `.app` 拖到「应用程序」。没有镜像时选对应芯片的独立程序 |
 
-[v0.1.1 发行页](https://github.com/nsim-project/nsim-release/releases/tag/v0.1.1)提供 13 个独立程序（Linux 8 个、Windows 3 个、macOS 2 个），没有 `.app.tar.gz` 整包。Mac 版未经 Apple Developer ID 签名和公证。第一次打开若被拦截，先确认下载来源和校验和，再按 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)到「系统设置 › 隐私与安全」确认「仍要打开」。
+当前各正式版默认提供 13 个独立程序（Linux 8 个、Windows 3 个、macOS 2 个），是否附带 `.app.tar.gz` 整包或 `.dmg` 镜像以 [GitHub Releases](https://github.com/nsim-project/nsim-release/releases) 实际文件为准。Mac 版未经 Apple Developer ID 签名和公证。第一次打开若被拦截，先确认下载来源和校验和，再按 [Apple 的说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)到「系统设置 › 隐私与安全」确认「仍要打开」。
 
 `v0.1.1+` 在启用「登录时启动」前会检查已有登录项的归属，避免覆盖其他安装的设置。Mac 完全唤醒后，nSIM 会重新核对读卡器，读出并确认卡片身份后才恢复该读卡器上的操作。休眠期间换卡等场景仍待真机验证。
 
@@ -240,7 +240,7 @@ Mac 合盖休眠可能中断通话、代理和 USB 透传。若 OrbStack 仍显�
 | 读卡器内 eSIM | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 需支持 eUICC 的卡和读卡器。识别到卡不代表能下载、切换，真卡写入仍待验证 |
 | eSIM 本地批量导入 | `v0.1.1+` | `v0.1.1+` | `v0.1.1+` | 逐行粘贴激活码或选择多张二维码图片，在本地查重。预检会核对单次下载所需空间，不下载或启用 Profile |
 | SM-DS 发现 | `v0.0.1+` | `v0.0.3+` | `v0.0.8+` | 查找运营商已下发的待下载 Profile。查不到时核对运营商提供的二维码或激活码 |
-| [ODSA 资格查询与转移](/guides/devices/esim-transfer/) | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 瑞士 Sunrise / yallo 已有鉴权和资格查询实测。跨设备转移和激活仍待完整实测，入口取决于运营商 |
+| [ODSA 资格查询与转移](/guides/devices/esim-transfer/) | `v0.0.1+` † | `v0.0.3+` † | `v0.0.8+` † | 瑞士 Sunrise / yallo 已有鉴权和资格查询实测。`v0.1.2+` 新增 4FF 本地转换与受控 OIDC / 空卡恢复，`v0.1.3+` 支持未完结会话恢复、安装后完成激活与转移后 VoWiFi 衔接；完整现网转移仍待实测 |
 | ODSA 专用运营商配置 | `v0.0.5+` † | `v0.0.5+` † | `v0.0.8+` † | `v0.0.6+` 可按需核验和刷新运营商配置。改机型不能绕过资格限制 |
 
 ## 自动化、通知与接口
